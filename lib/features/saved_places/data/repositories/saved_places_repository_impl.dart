@@ -10,4 +10,10 @@ class SavedPlacesRepositoryImpl implements SavedPlacesRepository {
   List<SavedPlace> getPlaces() => List.unmodifiable(_places);
   @override
   void addPlace(SavedPlace place) => _places.add(place);
+
+  @override
+  void updatePlace(int index, SavedPlace place) => _places[index] = place;
+
+  @override
+  void deletePlace(int index) => _places.removeAt(index);
 }

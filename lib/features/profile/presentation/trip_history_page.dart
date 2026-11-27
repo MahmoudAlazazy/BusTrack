@@ -24,13 +24,55 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
   static const _orange = Color(0xFFFF6A00);
 
   static const _trips = [
-    Trip('السبت، 23 نوفمبر 2024', '05:20 م - 05:45 م', '12.5', '25', TripStatus.completed),
-    Trip('الجمعة، 22 نوفمبر 2024', '04:10 م - 04:35 م', '10.8', '22', TripStatus.completed),
-    Trip('الخميس، 21 نوفمبر 2024', '07:15 م - 07:40 م', '14.2', '28', TripStatus.completed),
-    Trip('الأربعاء، 20 نوفمبر 2024', '08:10 ص - 08:35 ص', '9.6', '20', TripStatus.ongoing),
-    Trip('الثلاثاء، 19 نوفمبر 2024', '03:25 م - 03:50 م', '11.3', '23', TripStatus.cancelled),
-    Trip('الإثنين، 18 نوفمبر 2024', '06:50 ص - 07:15 ص', '13.0', '26', TripStatus.completed),
-    Trip('الأحد، 17 نوفمبر 2024', '09:00 ص - 09:30 ص', '8.4', '18', TripStatus.cancelled),
+    Trip(
+      'السبت، 23 نوفمبر 2024',
+      '05:20 م - 05:45 م',
+      '12.5',
+      '25',
+      TripStatus.completed,
+    ),
+    Trip(
+      'الجمعة، 22 نوفمبر 2024',
+      '04:10 م - 04:35 م',
+      '10.8',
+      '22',
+      TripStatus.completed,
+    ),
+    Trip(
+      'الخميس، 21 نوفمبر 2024',
+      '07:15 م - 07:40 م',
+      '14.2',
+      '28',
+      TripStatus.completed,
+    ),
+    Trip(
+      'الأربعاء، 20 نوفمبر 2024',
+      '08:10 ص - 08:35 ص',
+      '9.6',
+      '20',
+      TripStatus.ongoing,
+    ),
+    Trip(
+      'الثلاثاء، 19 نوفمبر 2024',
+      '03:25 م - 03:50 م',
+      '11.3',
+      '23',
+      TripStatus.cancelled,
+    ),
+    Trip(
+      'الإثنين، 18 نوفمبر 2024',
+      '06:50 ص - 07:15 ص',
+      '13.0',
+      '26',
+      TripStatus.completed,
+    ),
+    Trip(
+      'الأحد، 17 نوفمبر 2024',
+      '09:00 ص - 09:30 ص',
+      '8.4',
+      '18',
+      TripStatus.cancelled,
+    ),
   ];
 
   // null = الكل
@@ -117,82 +159,84 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
   }
 
   Widget _header() => SizedBox(
-        height: 48,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            const Text(
-              'سجل الرحلات',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
+    height: 48,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        const Text(
+          'سجل الرحلات',
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF1E1E1E),
+          ),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: GestureDetector(
+            onTap: () => Navigator.maybePop(context),
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x1A000000),
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.chevron_right_rounded,
+                size: 30,
                 color: Color(0xFF1E1E1E),
               ),
             ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: GestureDetector(
-                onTap: () => Navigator.maybePop(context),
-                child: Container(
-                  width: 46,
-                  height: 46,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x1A000000),
-                        blurRadius: 8,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 30,
-                    color: Color(0xFF1E1E1E),
-                  ),
-                ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _moreButton() => Material(
+    color: Colors.white,
+    elevation: 2,
+    shadowColor: const Color(0x22000000),
+    shape: const StadiumBorder(),
+    child: InkWell(
+      customBorder: const StadiumBorder(),
+      onTap: () => setState(() => _expanded = !_expanded),
+      child: SizedBox(
+        height: 54,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              _expanded
+                  ? 'عرض أقل'
+                  : 'عرض المزيد',
+              style: const TextStyle(
+                color: Color(0xFF1E1E1E),
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
               ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              _expanded
+                  ? Icons.keyboard_arrow_up_rounded
+                  : Icons.keyboard_arrow_down_rounded,
+              color: _orange,
+              size: 22,
             ),
           ],
         ),
-      );
-
-  Widget _moreButton() => Material(
-        color: Colors.white,
-        elevation: 2,
-        shadowColor: const Color(0x22000000),
-        shape: const StadiumBorder(),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: () => setState(() => _expanded = !_expanded),
-          child: SizedBox(
-            height: 54,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  _expanded ? 'عرض أقل' : 'عرض المزيد',
-                  style: const TextStyle(
-                    color: Color(0xFF1E1E1E),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  _expanded
-                      ? Icons.keyboard_arrow_up_rounded
-                      : Icons.keyboard_arrow_down_rounded,
-                  color: _orange,
-                  size: 22,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+      ),
+    ),
+  );
 }
 
 class _EmptyState extends StatelessWidget {
@@ -200,18 +244,18 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 60),
-        child: Center(
-          child: Text(
-            'لا توجد رحلات في هذا القسم',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF8A8079),
-            ),
-          ),
+    padding: EdgeInsets.symmetric(vertical: 60),
+    child: Center(
+      child: Text(
+        'لا توجد رحلات في هذا القسم',
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF8A8079),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _Filter extends StatelessWidget {
@@ -227,32 +271,31 @@ class _Filter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          decoration: BoxDecoration(
-            color: active ? const Color(0xFFFF6A00) : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color:
-                    active ? const Color(0x44FF6A00) : const Color(0x14000000),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+    onTap: onTap,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      decoration: BoxDecoration(
+        color: active ? const Color(0xFFFF6A00) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: active ? const Color(0x44FF6A00) : const Color(0x14000000),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: active ? Colors.white : const Color(0xFF1E1E1E),
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+        ],
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: active ? Colors.white : const Color(0xFF1E1E1E),
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _TripCard extends StatelessWidget {
@@ -265,116 +308,116 @@ class _TripCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        height: 126,
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x14000000),
-              blurRadius: 12,
-              offset: Offset(0, 3),
-            ),
-          ],
+    height: 126,
+    padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x14000000),
+          blurRadius: 12,
+          offset: Offset(0, 3),
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFE9DC),
-                shape: BoxShape.circle,
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Image.asset('assets/bus.png', fit: BoxFit.cover),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+      ],
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 80,
+          height: 80,
+          decoration: const BoxDecoration(
+            color: Color(0xFFFFE9DC),
+            shape: BoxShape.circle,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Image.asset('assets/bus.png', fit: BoxFit.cover),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
+                  Expanded(
+                    child: Text(
+                      trip.date,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: _dark,
+                      ),
+                    ),
+                  ),
+                  _StatusBadge(status: trip.status),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  trip.time,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF3A3A3A),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              IntrinsicHeight(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Center(
                         child: Text(
-                          trip.date,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          '${trip.distance} كم',
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: 15,
                             fontWeight: FontWeight.w800,
                             color: _dark,
                           ),
                         ),
                       ),
-                      _StatusBadge(status: trip.status),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      trip.time,
-                      maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF3A3A3A),
+                    ),
+                    Container(
+                      width: 1,
+                      height: 22,
+                      color: const Color(0xFFE0DAD6),
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: trip.price,
+                                style: const TextStyle(color: _orange),
+                              ),
+                              const TextSpan(text: ' جنيه'),
+                            ],
+                          ),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: _dark,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  IntrinsicHeight(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Center(
-                            child: Text(
-                              '${trip.distance} كم',
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: _dark,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Container(
-                          width: 1,
-                          height: 22,
-                          color: const Color(0xFFE0DAD6),
-                        ),
-                        Expanded(
-                          child: Center(
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: trip.price,
-                                    style: const TextStyle(color: _orange),
-                                  ),
-                                  const TextSpan(text: ' جنيه'),
-                                ],
-                              ),
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: _dark,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 class _StatusBadge extends StatelessWidget {
@@ -385,12 +428,21 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, bg, fg) = switch (status) {
-      TripStatus.completed =>
-        ('مكتملة', const Color(0xFFDDF5E4), const Color(0xFF1FA64A)),
-      TripStatus.ongoing =>
-        ('قيد التنفيذ', const Color(0xFFFFE9D6), const Color(0xFFFF6A00)),
-      TripStatus.cancelled =>
-        ('ملغاة', const Color(0xFFFDE2E2), const Color(0xFFD93025)),
+      TripStatus.completed => (
+        'مكتملة',
+        const Color(0xFFDDF5E4),
+        const Color(0xFF1FA64A),
+      ),
+      TripStatus.ongoing => (
+        'قيد التنفيذ',
+        const Color(0xFFFFE9D6),
+        const Color(0xFFFF6A00),
+      ),
+      TripStatus.cancelled => (
+        'ملغاة',
+        const Color(0xFFFDE2E2),
+        const Color(0xFFD93025),
+      ),
     };
 
     return Container(
@@ -401,11 +453,7 @@ class _StatusBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          color: fg,
-          fontSize: 13,
-          fontWeight: FontWeight.w800,
-        ),
+        style: TextStyle(color: fg, fontSize: 13, fontWeight: FontWeight.w800),
       ),
     );
   }

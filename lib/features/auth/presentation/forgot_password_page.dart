@@ -17,12 +17,20 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   void _sendResetLink() {
     if (!_email.text.contains('@')) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('أدخل بريدًا إلكترونيًا صحيحًا')),
+        const SnackBar(
+          content: Text(
+            'أدخل بريدًا إلكترونيًا صحيحًا',
+          ),
+        ),
       );
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم إرسال رابط إعادة تعيين كلمة المرور')),
+      const SnackBar(
+        content: Text(
+          'تم إرسال رابط إعادة تعيين كلمة المرور',
+        ),
+      ),
     );
   }
 

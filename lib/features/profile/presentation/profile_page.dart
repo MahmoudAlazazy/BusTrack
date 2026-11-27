@@ -7,6 +7,7 @@ import '../../../core/settings/app_settings_controller.dart';
 import '../../auth/presentation/login_page.dart';
 import 'about_page.dart';
 import 'legal_pages.dart';
+import '../../support/presentation/support_page.dart';
 import 'trip_history_page.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -40,7 +41,9 @@ class _ProfilePageState extends State<ProfilePage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('تسجيل الخروج'),
-        content: const Text('هل أنت متأكد من تسجيل الخروج؟'),
+        content: const Text(
+          'هل أنت متأكد من تسجيل الخروج؟',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -49,7 +52,9 @@ class _ProfilePageState extends State<ProfilePage> {
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(backgroundColor: orange),
-            child: const Text('تسجيل الخروج'),
+            child: const Text(
+              'تسجيل الخروج',
+            ),
           ),
         ],
       ),
@@ -95,11 +100,11 @@ class _ProfilePageState extends State<ProfilePage> {
                     decoration: const BoxDecoration(color: Colors.transparent),
                     child: ClipRRect(
                       borderRadius: const BorderRadius.only(
-                        bottomLeft: Radius.circular(40),
-                        bottomRight: Radius.circular(40),
+                        bottomLeft: Radius.circular(64),
+                        bottomRight: Radius.circular(64),
                       ),
                       child: Image.asset(
-                        'assets/trip_completed.png',
+                        'assets/رسم الأتوبيس والمدينة.png',
                         width: double.infinity,
                         height: 240,
                         fit: BoxFit.cover,
@@ -153,6 +158,16 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               _item(
                 context,
+                Icons.headset_mic_outlined,
+                '\u0627\u0644\u062f\u0639\u0645 \u0627\u0644\u0641\u0646\u064a',
+                '\u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u0646\u0627 \u0644\u0644\u0645\u0633\u0627\u0639\u062f\u0629 \u0648\u0627\u0644\u0627\u0633\u062a\u0641\u0633\u0627\u0631\u0627\u062a',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SupportPage()),
+                ),
+              ),
+              _item(
+                context,
                 Icons.info_outline,
                 'عن التطبيق',
                 'تعرّف على BusTrack',
@@ -197,7 +212,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     ? Icons.dark_mode_outlined
                     : Icons.light_mode_outlined,
                 'الثيم',
-                settings.themeMode == ThemeMode.dark ? 'داكن' : 'فاتح',
+                settings.themeMode == ThemeMode.dark
+                    ? 'داكن'
+                    : 'فاتح',
                 settings.toggleTheme,
               ),
               const SizedBox(height: 8),
@@ -552,7 +569,9 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                     color: Color(0xFFFF6500),
                   ),
                 ),
-                title: const Text('التقاط صورة بالكاميرا'),
+                title: const Text(
+                  'التقاط صورة بالكاميرا',
+                ),
                 onTap: () => Navigator.pop(context, ImageSource.camera),
               ),
               ListTile(
@@ -563,7 +582,9 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                     color: Color(0xFF1263A3),
                   ),
                 ),
-                title: const Text('اختيار صورة من الاستوديو'),
+                title: const Text(
+                  'اختيار صورة من الاستوديو',
+                ),
                 onTap: () => Navigator.pop(context, ImageSource.gallery),
               ),
             ],

@@ -3,98 +3,72 @@ import 'package:flutter/material.dart';
 class SupportPage extends StatelessWidget {
   const SupportPage({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFFFF9F5),
-    body: SafeArea(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
-            child: Row(
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      backgroundColor: const Color(0xFFFFF9F5),
+      extendBodyBehindAppBar: true,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: Column(
+          children: [
+            Stack(
               children: [
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_forward_ios),
-                ),
-                const Expanded(
-                  child: Text(
-                    'الدعم الفني',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+                SizedBox(
+                  width: double.infinity,
+                  height: 290,
+                  child: Image.asset(
+                    'assets/support_agent.png',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
                   ),
                 ),
-                const SizedBox(width: 48),
-              ],
-            ),
-          ),
-          SizedBox(
-            height: 220,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  width: 210,
-                  height: 210,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFFE1CF),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                Image.asset(
-                  'assets/support_agent.png',
-                  width: 170,
-                  height: 170,
-                ),
-                Positioned(
-                  right: 12,
-                  top: 32,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 22,
-                      vertical: 16,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.all(Radius.circular(30)),
-                    ),
-                    child: const Text(
-                      '•••',
-                      style: TextStyle(
-                        color: Color(0xFFFF6500),
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
+                SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => Navigator.maybePop(context),
+                          icon: const Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            size: 22,
+                          ),
+                        ),
+                        const Spacer(),
+                        const SizedBox(width: 48),
+                      ],
                     ),
                   ),
                 ),
               ],
             ),
-          ),
-          const Text(
-            'كيف يمكننا مساعدتك؟',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'اختر طريقة التواصل المناسبة لك',
-            style: TextStyle(fontSize: 16, color: Colors.black54),
-          ),
-          const SizedBox(height: 24),
-          const _SupportOption(
-            icon: Icons.headset_mic_rounded,
-            title: 'إرسال شكوى',
-          ),
-          const _SupportOption(
-            icon: Icons.help_outline_rounded,
-            title: 'الأسئلة الشائعة',
-          ),
-          const _SupportOption(
-            icon: Icons.phone,
-            title: 'تواصل عبر واتساب',
-            color: Color(0xFF0BAA55),
-            assetPath: 'assets/call.png',
-          ),
-        ],
+            const Text(
+              '\u0643\u064a\u0641 \u064a\u0645\u0643\u0646\u0646\u0627 \u0645\u0633\u0627\u0639\u062f\u062a\u0643\u061f',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 3),
+            const Text(
+              '\u0627\u062e\u062a\u0631 \u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u062a\u0648\u0627\u0635\u0644 \u0627\u0644\u0645\u0646\u0627\u0633\u0628\u0629 \u0644\u0643',
+              style: TextStyle(fontSize: 13, color: Color(0xFF756B66)),
+            ),
+            const SizedBox(height: 18),
+            _SupportOption(
+              title: '\u0625\u0631\u0633\u0627\u0644 \u0634\u0643\u0648\u0649',
+              icon: Icons.headset_mic_rounded,
+            ),
+            _SupportOption(
+              title: '\u0627\u0644\u0623\u0633\u0626\u0644\u0629 \u0627\u0644\u0634\u0627\u0626\u0639\u0629',
+              icon: Icons.help_outline_rounded,
+            ),
+            _SupportOption(
+              title: '\u062a\u0648\u0627\u0635\u0644 \u0639\u0628\u0631 \u0648\u0627\u062a\u0633\u0627\u0628',
+              icon: Icons.phone_rounded,
+              color: const Color(0xFF0BAA55),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -102,50 +76,42 @@ class SupportPage extends StatelessWidget {
 
 class _SupportOption extends StatelessWidget {
   const _SupportOption({
-    required this.icon,
     required this.title,
+    required this.icon,
     this.color = const Color(0xFF202431),
-    this.assetPath,
   });
-  final IconData icon;
   final String title;
+  final IconData icon;
   final Color color;
-  final String? assetPath;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(28, 0, 28, 12),
-    child: SizedBox(
-      height: 54,
-      width: double.infinity,
-      child: FilledButton.icon(
-        onPressed: () => showDialog<void>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(title),
-            content: const Text('سيتم فتح قناة التواصل قريبًا.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('حسنًا'),
+    padding: const EdgeInsets.fromLTRB(34, 0, 34, 10),
+    child: Material(
+      color: Colors.white,
+      elevation: 1,
+      borderRadius: BorderRadius.circular(30),
+      child: InkWell(
+        onTap: () {},
+        borderRadius: BorderRadius.circular(30),
+        child: SizedBox(
+          height: 50,
+          child: Row(
+            children: [
+              const SizedBox(width: 18),
+              Icon(icon, color: color, size: 25),
+              Expanded(
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ),
+              const SizedBox(width: 43),
             ],
           ),
-        ),
-        icon: assetPath == null
-            ? Icon(icon, color: color, size: 30)
-            : Image.asset(assetPath!, width: 30, height: 30),
-        label: Text(
-          title,
-          style: const TextStyle(
-            color: Color(0xFF202431),
-            fontSize: 19,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        style: FilledButton.styleFrom(
-          backgroundColor: Colors.white,
-          elevation: 1,
-          shape: const StadiumBorder(),
         ),
       ),
     ),

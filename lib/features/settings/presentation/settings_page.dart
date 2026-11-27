@@ -24,19 +24,20 @@ class SettingsPage extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Card(
-              child: RadioListTile<ThemeMode>(
-                value: ThemeMode.light,
-                groupValue: controller.themeMode,
-                onChanged: (v) => controller.setTheme(v!),
-                title: Text(context.l10n.get('lightMode')),
-              ),
-            ),
-            Card(
-              child: RadioListTile<ThemeMode>(
-                value: ThemeMode.dark,
-                groupValue: controller.themeMode,
-                onChanged: (v) => controller.setTheme(v!),
-                title: Text(context.l10n.get('darkMode')),
+              child: SwitchListTile.adaptive(
+                value: controller.themeMode == ThemeMode.dark,
+                onChanged: (_) => controller.toggleTheme(),
+                secondary: Icon(
+                  controller.themeMode == ThemeMode.dark
+                      ? Icons.dark_mode_outlined
+                      : Icons.light_mode_outlined,
+                ),
+                title: Text(
+                  controller.themeMode == ThemeMode.dark
+                      ? context.l10n.get('darkMode')
+                      : context.l10n.get('lightMode'),
+                ),
+                subtitle: Text(context.l10n.get('appearance')),
               ),
             ),
             const SizedBox(height: 24),

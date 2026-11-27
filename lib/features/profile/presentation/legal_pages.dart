@@ -8,7 +8,9 @@ class LegalPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = isPrivacy ? 'سياسة الخصوصية' : 'الشروط والأحكام';
+    final title = isPrivacy
+        ? 'سياسة الخصوصية'
+        : 'الشروط والأحكام';
     final sections = isPrivacy ? _privacySections : _termsSections;
     return Directionality(
       textDirection: TextDirection.rtl,

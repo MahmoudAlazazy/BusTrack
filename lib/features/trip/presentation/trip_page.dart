@@ -110,7 +110,9 @@ class _TripPageState extends State<TripPage> {
                             backgroundColor: const Color(0xFFFF6500),
                             shape: const StadiumBorder(),
                           ),
-                          child: const Text('إنهاء الرحلة'),
+                          child: const Text(
+                            'إنهاء الرحلة',
+                          ),
                         ),
                       ),
                     ),
@@ -275,7 +277,8 @@ class _ProgressSummary extends StatelessWidget {
             ),
             Expanded(child: _ProgressLine()),
             _ProgressNode(
-              label: 'المحطة الحالية',
+              label:
+                  'المحطة الحالية',
               icon: Icons.directions_bus,
               active: true,
               useBusImage: true,

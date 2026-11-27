@@ -4,6 +4,9 @@ import '../../../shared/widgets/app_bottom_navigation_bar.dart';
 import '../../destination/presentation/destination_page.dart';
 import '../../profile/presentation/profile_page.dart';
 import '../../profile/presentation/trip_history_page.dart';
+import '../../saved_places/data/repositories/saved_places_repository_impl.dart';
+import '../../saved_places/domain/entities/saved_place.dart';
+import '../../saved_places/domain/repositories/saved_places_repository.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -36,6 +39,7 @@ class _SavedPlacesPage extends StatefulWidget {
 }
 
 class _SavedPlacesPageState extends State<_SavedPlacesPage> {
+  final SavedPlacesRepository _repository = SavedPlacesRepositoryImpl();
   final List<_SavedPlace> _places = [
     const _SavedPlace(
       Icons.home_rounded,
@@ -59,8 +63,15 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
     setState(() {
       if (index == null) {
         _places.add(result);
+        _repository.addPlace(
+          SavedPlace(name: result.title, address: result.address),
+        );
       } else {
         _places[index] = result;
+        _repository.updatePlace(
+          index,
+          SavedPlace(name: result.title, address: result.address),
+        );
       }
     });
   }
@@ -110,8 +121,10 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
                             _PlaceTile(
                               place: entry.value,
                               onEdit: () => _edit(entry.key),
-                              onDelete: () =>
-                                  setState(() => _places.removeAt(entry.key)),
+                              onDelete: () => setState(() {
+                                _places.removeAt(entry.key);
+                                _repository.deletePlace(entry.key);
+                              }),
                             ),
                             if (entry.key != _places.length - 1)
                               const SizedBox(height: 14),
@@ -306,7 +319,7 @@ class _PlaceDialogState extends State<_PlaceDialog> {
       ),
       ElevatedButton(
         onPressed: () {
-          if (_formKey.currentState!.validate())
+          if (_formKey.currentState!.validate()) {
             Navigator.pop(
               context,
               _SavedPlace(
@@ -315,6 +328,7 @@ class _PlaceDialogState extends State<_PlaceDialog> {
                 _address.text.trim(),
               ),
             );
+          }
         },
         child: const Text('\u062d\u0641\u0638'),
       ),

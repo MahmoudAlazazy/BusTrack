@@ -161,7 +161,9 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                             onPressed: () => ScaffoldMessenger.of(context)
                                 .showSnackBar(
                                   const SnackBar(
-                                    content: Text('جاري الاتصال بالسائق...'),
+                                    content: Text(
+                                      'جاري الاتصال بالسائق...',
+                                    ),
                                   ),
                                 ),
                             icon: const Icon(Icons.phone),
@@ -197,8 +199,16 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
     ),
     child: Row(
       children: [
-        _Stat('2 min', 'الوقت المتبقي', true),
-        _Stat('محطة', 'حتى الوصول', false),
+        _Stat(
+          '2 min',
+          'الوقت المتبقي',
+          true,
+        ),
+        _Stat(
+          'محطة',
+          'حتى الوصول',
+          false,
+        ),
         Expanded(
           child: Image.asset(
             'assets/bus.png',
@@ -207,7 +217,10 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
             fit: BoxFit.contain,
           ),
         ),
-        Text('خط 245', style: TextStyle(fontWeight: FontWeight.w900)),
+        Text(
+          'خط 245',
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
         SizedBox(width: 12),
       ],
     ),
@@ -364,7 +377,9 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
                         onPressed: () => ScaffoldMessenger.of(context)
                             .showSnackBar(
                               const SnackBar(
-                                content: Text('جاري الاتصال بالسائق...'),
+                                content: Text(
+                                  'جاري الاتصال بالسائق...',
+                                ),
                               ),
                             ),
                         icon: const Icon(Icons.phone, size: 28),

@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/bus_map_view.dart';
 import '../../transport/domain/entities/bus.dart';
 import '../../transport/presentation/bus_details_page.dart';
+import '../../notifications/presentation/notifications_page.dart';
 
 class DestinationPage extends StatefulWidget {
   const DestinationPage({super.key});
@@ -13,8 +14,14 @@ class DestinationPage extends StatefulWidget {
   State<DestinationPage> createState() => _DestinationState();
 }
 
-class _DestinationState extends State<DestinationPage> {
+class _DestinationState extends State<DestinationPage>
+    with SingleTickerProviderStateMixin {
   final controller = AppDependencies.createBusController();
+  int? _minimumSeats;
+  late final AnimationController _bellAnimation = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat();
 
   @override
   void initState() {
@@ -24,13 +31,48 @@ class _DestinationState extends State<DestinationPage> {
 
   @override
   void dispose() {
+    _bellAnimation.dispose();
     controller.dispose();
     super.dispose();
   }
 
+  Future<void> _openFilter() async {
+    final selected = await showModalBottomSheet<int?>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'تصفية الأتوبيسات',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+              ),
+              for (final option in <(int?, String)>[
+                (null, 'كل الأتوبيسات'),
+                (1, 'بها مقاعد متاحة'),
+              ])
+                RadioListTile<int?>(
+                  value: option.$1,
+                  groupValue: _minimumSeats,
+                  title: Text(option.$2),
+                  onChanged: (value) => Navigator.pop(context, value),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _minimumSeats = selected);
+  }
+
   @override
   Widget build(BuildContext context) {
-    // الصفحة كلها RTL: أول عنصر في أي Row يبقى يمين
+    // الصفحة كلها RTL: أول عنصر في أي Row يبقى يمي�?
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -55,48 +97,81 @@ class _DestinationState extends State<DestinationPage> {
                         ),
                       ),
                     ),
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFFBF2),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFFFFD45A),
-                              width: 1.5,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.notifications_rounded,
-                            color: Color(0xFFFFC83D),
-                            size: 24,
-                          ),
+                    GestureDetector(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const NotificationsPage(),
                         ),
-                        Positioned(
-                          right: -2,
-                          top: -4,
-                          child: Container(
-                            width: 18,
-                            height: 18,
-                            alignment: Alignment.center,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFE53935),
+                      ),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFFBF2),
                               shape: BoxShape.circle,
+                              border: Border.all(
+                                color: const Color(0xFFFFD45A),
+                                width: 1.5,
+                              ),
                             ),
-                            child: const Text(
-                              '3',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
+                            child: AnimatedBuilder(
+                              animation: _bellAnimation,
+                              child: const Icon(
+                                Icons.notifications_rounded,
+                                color: Color(0xFFFFC83D),
+                                size: 24,
+                              ),
+                              builder: (context, child) {
+                                final progress = _bellAnimation.value;
+                                final angle = progress < .18
+                                    ? (progress / .18) * .48
+                                    : progress < .36
+                                    ? ((progress - .18) / .18) * -.96 + .48
+                                    : progress < .54
+                                    ? ((progress - .36) / .18) * .48 - .48
+                                    : 0.0;
+                                final scale = progress < .54
+                                    ? 1 + (progress / .54) * .2
+                                    : progress < .72
+                                    ? 1.2 - ((progress - .54) / .18) * .2
+                                    : 1.0;
+                                return Transform.scale(
+                                  scale: scale,
+                                  child: Transform.rotate(
+                                    angle: angle,
+                                    child: child,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          Positioned(
+                            right: -2,
+                            top: -4,
+                            child: Container(
+                              width: 18,
+                              height: 18,
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFE53935),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Text(
+                                '3',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -140,7 +215,7 @@ class _DestinationState extends State<DestinationPage> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: Row(
-                  children: const [
+                  children: [
                     _QuickChip(
                       icon: Icons.star_border_rounded,
                       label: 'أماكن محفوظة',
@@ -154,7 +229,7 @@ class _DestinationState extends State<DestinationPage> {
 
               // ===== الخريطة + العناصر اللي فوقها =====
               SizedBox(
-                height: 230,
+                height: 250,
                 child: Stack(
                   children: [
                     const Positioned.fill(child: BusMapView()),
@@ -176,42 +251,6 @@ class _DestinationState extends State<DestinationPage> {
                         ),
                       ),
                     ),
-                    if (false)
-                      Positioned(
-                        bottom: 18,
-                        left: 14,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 9,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(22),
-                            boxShadow: const [
-                              BoxShadow(color: Colors.black12, blurRadius: 4),
-                            ],
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'تحديد موقعي',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              SizedBox(width: 6),
-                              Icon(
-                                Icons.my_location,
-                                size: 18,
-                                color: AppColors.primary,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -220,16 +259,24 @@ class _DestinationState extends State<DestinationPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(22, 14, 22, 8),
                 child: Row(
-                  children: const [
+                  children: [
                     Text(
                       'الأتوبيسات المتاحة',
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: 20,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     Spacer(),
-                    Icon(Icons.tune, color: Colors.black54, size: 22),
+                    IconButton(
+                      onPressed: _openFilter,
+                      tooltip: 'تصفية',
+                      icon: const Icon(
+                        Icons.tune,
+                        color: Colors.black54,
+                        size: 27,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -237,20 +284,26 @@ class _DestinationState extends State<DestinationPage> {
               Expanded(
                 child: AnimatedBuilder(
                   animation: controller,
-                  builder: (_, _) => controller.isLoading
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.primary,
-                          ),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-                          itemCount: controller.buses.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 12),
-                          itemBuilder: (_, i) =>
-                              _BusTile(bus: controller.buses[i]),
-                        ),
+                  builder: (_, _) {
+                    final buses = _minimumSeats == null
+                        ? controller.buses
+                        : controller.buses
+                              .where((bus) => bus.seats >= _minimumSeats!)
+                              .toList();
+                    return controller.isLoading
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                              color: AppColors.primary,
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+                            itemCount: buses.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (_, i) => _BusTile(bus: buses[i]),
+                          );
+                  },
                 ),
               ),
             ],
@@ -278,11 +331,11 @@ class _QuickChip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         // RTL: الأيقونة يمين النص
-        Icon(icon, size: 18, color: AppColors.primary),
+        Icon(icon, size: 20, color: AppColors.primary),
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ],
     ),
@@ -309,7 +362,7 @@ class _BusTile extends StatelessWidget {
         height: 88,
         child: Row(
           children: [
-            // الصورة: أقصى اليمين
+            // الصورة: أقصى اليمي�?
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: ClipOval(
@@ -321,7 +374,7 @@ class _BusTile extends StatelessWidget {
                 ),
               ),
             ),
-            // النص: محاذي يمين
+            // النص: محاذي يمي�?
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,

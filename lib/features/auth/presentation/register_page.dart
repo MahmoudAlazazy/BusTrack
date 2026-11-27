@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'verification_page.dart';
 
@@ -11,6 +14,154 @@ class RegisterPage extends StatefulWidget {
 
 class _RegisterPageState extends State<RegisterPage> {
   bool accepted = true;
+  bool obscurePass = true;
+  bool obscureConfirm = true;
+
+  File? idImage; // الصورة اللي اختارها المستخدم
+  final _picker = ImagePicker();
+
+  final nameCtrl = TextEditingController();
+  final emailCtrl = TextEditingController();
+  final passwordCtrl = TextEditingController();
+  final confirmCtrl = TextEditingController();
+
+  static const _orange = Color(0xFFFF5D00);
+  static const _navy = Color(0xFF172A38);
+
+  void _submit() {
+    final name = nameCtrl.text.trim();
+    final email = emailCtrl.text.trim();
+    final pass = passwordCtrl.text;
+    final confirm = confirmCtrl.text;
+    String? error;
+
+    if (name.isEmpty || email.isEmpty) {
+      error = 'أدخل الاسم والبريد الإلكتروني';
+    } else if (pass.isEmpty || confirm.isEmpty) {
+      error = 'أدخل كلمة المرور وتأكيدها';
+    } else if (pass.length < 6) {
+      error = 'كلمة المرور يجب ألا تقل عن 6 أحرف';
+    } else if (pass != confirm) {
+      error = 'كلمتا المرور غير متطابقتين';
+    } else if (idImage == null) {
+      error = 'ارفع صورة كارنيه الطالب';
+    }
+
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const VerificationPage()),
+    );
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final picked = await _picker.pickImage(
+        source: source,
+        imageQuality: 85,
+        maxWidth: 1600,
+      );
+      if (picked == null) return;
+
+      final file = File(picked.path);
+      final size = await file.length();
+      if (size > 5 * 1024 * 1024) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'حجم الصورة يجب ألا يتعدى 5 MB',
+            ),
+          ),
+        );
+        return;
+      }
+      setState(() => idImage = file);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'تعذر الوصول للكاميرا أو المعرض',
+          ),
+        ),
+      );
+    }
+  }
+
+  void _showPickerSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 42,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDDDDDD),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.photo_camera_rounded,
+                    color: _orange,
+                  ),
+                  title: const Text(
+                    'تصوير بالكاميرا',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _pickImage(ImageSource.camera);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.photo_library_rounded,
+                    color: _orange,
+                  ),
+                  title: const Text(
+                    'اختيار من المعرض',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _pickImage(ImageSource.gallery);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    nameCtrl.dispose();
+    emailCtrl.dispose();
+    passwordCtrl.dispose();
+    confirmCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Directionality(
@@ -21,18 +172,15 @@ class _RegisterPageState extends State<RegisterPage> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_forward_ios_rounded,
-            color: Color(0xFF172A38),
-          ),
+          icon: const Icon(Icons.arrow_forward_ios_rounded, color: _navy),
           onPressed: () => Navigator.pop(context),
         ),
         centerTitle: true,
         title: const Text(
           'إنشاء حساب',
           style: TextStyle(
-            color: Color(0xFF172A38),
-            fontSize: 18,
+            color: _navy,
+            fontSize: 20,
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -42,137 +190,205 @@ class _RegisterPageState extends State<RegisterPage> {
           padding: const EdgeInsets.fromLTRB(18, 2, 18, 16),
           child: Column(
             children: [
+              // صورة البروفايل الدائرية
+              Container(
+                width: 150,
+                height: 150,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFE6D6),
+                  shape: BoxShape.circle,
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const Icon(Icons.person_rounded, size: 100, color: _orange),
+                    Positioned(
+                      bottom: 14,
+                      left: 14,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: _orange,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFFFFF9F5),
+                            width: 3,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.add_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
               const Text(
                 'أدخل بياناتك للانضمام إلى BusTrack',
                 style: TextStyle(
-                  color: Color(0xFF172A38),
+                  color: _navy,
                   fontSize: 13,
                   fontWeight: FontWeight.w900,
                 ),
               ),
               const SizedBox(height: 22),
-              const _RegisterField(
+
+              _RegisterField(
                 hint: 'الاسم الثلاثي',
                 icon: Icons.person_rounded,
+                controller: nameCtrl,
               ),
-              const SizedBox(height: 10),
-              const _RegisterField(
+              const SizedBox(height: 12),
+              _RegisterField(
                 hint: 'البريد الإلكتروني',
                 icon: Icons.email_rounded,
+                controller: emailCtrl,
+                keyboardType: TextInputType.emailAddress,
               ),
-              const SizedBox(height: 10),
-              InkWell(
-                onTap: () {},
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  height: 158,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: const Color(0xFFBDBDBD),
-                      style: BorderStyle.solid,
-                      width: 1,
-                    ),
-                    borderRadius: BorderRadius.circular(14),
+              const SizedBox(height: 12),
+              _RegisterField(
+                hint: 'كلمة المرور',
+                icon: Icons.lock_rounded,
+                controller: passwordCtrl,
+                obscureText: obscurePass,
+                suffix: IconButton(
+                  onPressed: () => setState(() => obscurePass = !obscurePass),
+                  icon: Icon(
+                    obscurePass
+                        ? Icons.visibility_off_rounded
+                        : Icons.visibility_rounded,
+                    color: const Color(0xFF9A9A9A),
+                    size: 20,
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _RegisterField(
+                hint: 'تأكيد كلمة المرور',
+                icon: Icons.lock_outline_rounded,
+                controller: confirmCtrl,
+                obscureText: obscureConfirm,
+                suffix: IconButton(
+                  onPressed: () =>
+                      setState(() => obscureConfirm = !obscureConfirm),
+                  icon: Icon(
+                    obscureConfirm
+                        ? Icons.visibility_off_rounded
+                        : Icons.visibility_rounded,
+                    color: const Color(0xFF9A9A9A),
+                    size: 20,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // مربع الرفع  <->  الصورة المختارة (نفس المكان)
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: idImage != null
+                    ? _UploadedIdCard(
+                        key: const ValueKey('uploaded'),
+                        image: idImage!,
+                        onRemove: () => setState(() => idImage = null),
+                      )
+                    : _UploadBox(
+                        key: const ValueKey('upload'),
+                        onTap: _showPickerSheet,
+                      ),
+              ),
+
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerRight,
+                child: InkWell(
+                  onTap: () => setState(() => accepted = !accepted),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.cloud_upload_rounded,
-                        color: Color(0xFF858585),
-                        size: 30,
+                        accepted
+                            ? Icons.check_box_rounded
+                            : Icons.check_box_outline_blank_rounded,
+                        color: accepted ? _orange : const Color(0xFF777777),
+                        size: 26,
                       ),
-                      Text(
-                        'ارفع كارنيه الطالب الجامعي',
+                      const SizedBox(width: 6),
+                      const Text(
+                        'أوافق على ',
                         style: TextStyle(
-                          color: Color(0xFF172A38),
-                          fontWeight: FontWeight.w900,
-                          fontSize: 12,
+                          color: _navy,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
                         ),
                       ),
-                      Text(
-                        'أو بطاقة الكلية',
+                      const Text(
+                        'الشروط والأحكام',
                         style: TextStyle(
-                          color: Color(0xFF172A38),
+                          color: _orange,
                           fontWeight: FontWeight.w900,
-                          fontSize: 12,
+                          fontSize: 13,
                         ),
-                      ),
-                      Text(
-                        '(JPG, PNG - وحجم 5 MB)',
-                        style: TextStyle(color: Color(0xFF777777), fontSize: 9),
-                      ),
-                      const SizedBox(height: 8),
-                      Image.asset(
-                        'assets/identity_uploaded.png',
-                        height: 55,
-                        fit: BoxFit.contain,
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  GestureDetector(
-                    onTap: () => setState(() => accepted = !accepted),
-                    child: Icon(
-                      accepted
-                          ? Icons.check_box_rounded
-                          : Icons.check_box_outline_blank_rounded,
-                      color: accepted
-                          ? const Color(0xFFFF5D00)
-                          : const Color(0xFF777777),
-                      size: 22,
+              const SizedBox(height: 14),
+
+              // زر إنشاء الحساب
+              Opacity(
+                opacity: accepted ? 1 : 0.5,
+                child: Container(
+                  width: double.infinity,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFF8A1F), Color(0xFFFF5D00)],
+                      begin: Alignment.centerRight,
+                      end: Alignment.centerLeft,
                     ),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _orange.withOpacity(0.30),
+                        blurRadius: 12,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 5),
-                  const Text(
-                    'أوافق على الشروط والأحكام',
-                    style: TextStyle(
-                      color: Color(0xFF172A38),
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: 53,
-                child: FilledButton(
-                  onPressed: accepted
-                      ? () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const VerificationPage(),
-                          ),
-                        )
-                      : null,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF5D00),
-                    disabledBackgroundColor: const Color(0xFFFFC5A5),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(17),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      SizedBox(width: 20),
-                      Text(
-                        'إنشاء الحساب',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: accepted ? _submit : null,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            SizedBox(width: 24),
+                            Expanded(
+                              child: Text(
+                                'إنشاء الحساب',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_left_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                          ],
                         ),
                       ),
-                      Icon(Icons.arrow_forward_ios_rounded, size: 18),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -184,31 +400,195 @@ class _RegisterPageState extends State<RegisterPage> {
   );
 }
 
+/// مربع الرفع بحدود منقطة
+class _UploadBox extends StatelessWidget {
+  const _UploadBox({super.key, required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(18),
+    child: CustomPaint(
+      painter: _DashedBorderPainter(color: const Color(0xFFBDBDBD), radius: 18),
+      child: Container(
+        height: 170,
+        width: double.infinity,
+        alignment: Alignment.center,
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.cloud_upload_outlined,
+              color: Color(0xFF6B6B6B),
+              size: 46,
+            ),
+            SizedBox(height: 10),
+            Text(
+              'ارفع كارنيه الطالب الجامعي',
+              style: TextStyle(
+                color: Color(0xFF172A38),
+                fontWeight: FontWeight.w900,
+                fontSize: 13,
+              ),
+            ),
+            Text(
+              'أو بطاقة الدكتور',
+              style: TextStyle(
+                color: Color(0xFF172A38),
+                fontWeight: FontWeight.w900,
+                fontSize: 13,
+              ),
+            ),
+            SizedBox(height: 4),
+            Text(
+              '(JPG, PNG - الحد الأقصى 5 MB)',
+              style: TextStyle(color: Color(0xFF777777), fontSize: 10),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// عرض الصورة اللي اختارها المستخدم مكان مربع الرفع
+class _UploadedIdCard extends StatelessWidget {
+  const _UploadedIdCard({
+    super.key,
+    required this.image,
+    required this.onRemove,
+  });
+  final File image;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 170,
+    width: double.infinity,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Image.file(image, fit: BoxFit.cover),
+          ),
+        ),
+        // زر X لإزالة الصورة
+        Positioned(
+          top: -8,
+          left: -8,
+          child: GestureDetector(
+            onTap: onRemove,
+            child: Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: const Color(0xFF172A38),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: const Icon(
+                Icons.close_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _RegisterField extends StatelessWidget {
-  const _RegisterField({required this.hint, required this.icon});
+  const _RegisterField({
+    required this.hint,
+    required this.icon,
+    this.keyboardType,
+    this.controller,
+    this.obscureText = false,
+    this.suffix,
+  });
   final String hint;
   final IconData icon;
+  final TextInputType? keyboardType;
+  final TextEditingController? controller;
+  final bool obscureText;
+  final Widget? suffix;
+
   @override
   Widget build(BuildContext context) => TextField(
+    controller: controller,
+    obscureText: obscureText,
     textAlign: TextAlign.right,
+    keyboardType: keyboardType,
     decoration: InputDecoration(
       hintText: hint,
       hintStyle: const TextStyle(
-        color: Color(0xFF777777),
+        color: Color(0xFF8A8A8A),
         fontWeight: FontWeight.w700,
       ),
-      prefixIcon: Icon(icon, color: const Color(0xFF777777), size: 20),
+      prefixIcon: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Container(
+          width: 40,
+          decoration: BoxDecoration(
+            color: const Color(0xFFEDEDED),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: const Color(0xFF6B6B6B), size: 22),
+        ),
+      ),
+      suffixIcon: suffix,
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(16),
         borderSide: const BorderSide(color: Color(0xFFE0DCDC)),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(16),
         borderSide: const BorderSide(color: Color(0xFFFF6500), width: 1.5),
       ),
     ),
   );
+}
+
+/// رسم الحدود المنقطة
+class _DashedBorderPainter extends CustomPainter {
+  _DashedBorderPainter({required this.color, required this.radius});
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
+      );
+
+    const dashWidth = 7.0;
+    const dashSpace = 5.0;
+    for (final metric in path.computeMetrics()) {
+      double distance = 0;
+      while (distance < metric.length) {
+        canvas.drawPath(
+          metric.extractPath(distance, distance + dashWidth),
+          paint,
+        );
+        distance += dashWidth + dashSpace;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

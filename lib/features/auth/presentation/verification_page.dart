@@ -136,12 +136,20 @@ class _VerificationPageState extends State<VerificationPage> {
     final code = _controllers.map((c) => c.text).join();
     if (code.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('أدخل رمز التحقق المكون من 6 أرقام')),
+        const SnackBar(
+          content: Text(
+            'أدخل رمز التحقق المكون من 6 أرقام',
+          ),
+        ),
       );
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم التحقق من البريد الإلكتروني بنجاح')),
+      const SnackBar(
+        content: Text(
+          'تم التحقق من البريد الإلكتروني بنجاح',
+        ),
+      ),
     );
     Navigator.pop(context);
   }

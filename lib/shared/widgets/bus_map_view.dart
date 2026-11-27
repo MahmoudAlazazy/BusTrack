@@ -63,7 +63,7 @@ class BusMapView extends StatelessWidget {
             ),
           if (showRecenter)
             Positioned(
-              bottom: 50,
+              bottom: 30,
               left: 14,
               child: InkWell(
                 onTap: onRecenter,

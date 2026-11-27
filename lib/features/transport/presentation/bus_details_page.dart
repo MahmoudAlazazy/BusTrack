@@ -111,9 +111,21 @@ class BusDetailsPage extends StatelessWidget {
     ),
     child: Row(
       children: [
-        const _Info('8 min', 'الوقت المتوقع', orange),
-        _Info('خط ${bus.line}', 'اتجاه: ميدان التحرير', Colors.black87),
-        const _Info('18', 'مقاعد متاحة', Colors.black87),
+        const _Info(
+          '8 min',
+          'الوقت المتوقع',
+          orange,
+        ),
+        _Info(
+          'خط ${bus.line}',
+          'اتجاه: ميدان التحرير',
+          Colors.black87,
+        ),
+        const _Info(
+          '18',
+          'مقاعد متاحة',
+          Colors.black87,
+        ),
       ],
     ),
   );
@@ -145,7 +157,10 @@ class BusDetailsPage extends StatelessWidget {
                   'أحمد محمد',
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
                 ),
-                Text('4.8 ⭐', style: TextStyle(fontWeight: FontWeight.bold)),
+                Text(
+                  '4.8 ⭐',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
               ],
             ),
           ),
@@ -157,7 +172,10 @@ class BusDetailsPage extends StatelessWidget {
           const Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('رقم الأتوبيس', style: TextStyle(color: Colors.black54)),
+              Text(
+                'رقم الأتوبيس',
+                style: TextStyle(color: Colors.black54),
+              ),
               Text(
                 'A7263',
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),

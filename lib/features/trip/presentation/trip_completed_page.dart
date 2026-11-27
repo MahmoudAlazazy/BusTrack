@@ -121,8 +121,7 @@ class _TripCompletedState extends State<TripCompletedPage> {
                                           ),
                                           textDirection: TextDirection.rtl,
                                           decoration: InputDecoration(
-                                            hintText:
-                                                'اكتب ملاحظاتك هنا (اختياري)',
+                                            hintText: 'اكتب ملاحظاتك هنا (اختياري)',
                                             filled: true,
                                             fillColor: const Color(0xFFF7F4F3),
                                             border: OutlineInputBorder(
@@ -189,7 +188,9 @@ class _TripCompletedState extends State<TripCompletedPage> {
                               setState(() => editingNotes = false);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text('تم إرسال التقييم بنجاح'),
+                                  content: Text(
+                                    'تم إرسال التقييم بنجاح',
+                                  ),
                                 ),
                               );
                             },
@@ -251,7 +252,11 @@ class _SummaryCard extends StatelessWidget {
           label: 'الوقت المستغرق',
           icon: Icons.access_time,
         ),
-        _SummaryItem(value: '12.5 km', label: 'المسافة', icon: Icons.route),
+        _SummaryItem(
+          value: '12.5 km',
+          label: 'المسافة',
+          icon: Icons.route,
+        ),
       ],
     ),
   );
