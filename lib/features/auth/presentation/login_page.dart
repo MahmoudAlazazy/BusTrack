@@ -22,11 +22,7 @@ class _LoginPageState extends State<LoginPage> {
   void _login() {
     if (email.text.trim().isEmpty || password.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'أدخل البريد الإلكتروني وكلمة المرور',
-          ),
-        ),
+        const SnackBar(content: Text('أدخل البريد الإلكتروني وكلمة المرور')),
       );
       return;
     }
@@ -55,13 +51,19 @@ class _LoginPageState extends State<LoginPage> {
           child: Stack(
             children: [
               // صورة الأتوبيس والمدينة
-              SizedBox(
-                height: imageHeight,
-                width: double.infinity,
-                child: Image.asset(
-                  'assets/رسم الأتوبيس والمدينة.png',
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
+              ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(52),
+                  bottomRight: Radius.circular(52),
+                ),
+                child: SizedBox(
+                  height: imageHeight,
+                  width: double.infinity,
+                  child: Image.asset(
+                    'assets/رسم الأتوبيس والمدينة.png',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                  ),
                 ),
               ),
               // الكارت الأبيض/الكريمي بحافة دائرية

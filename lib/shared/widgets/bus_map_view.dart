@@ -8,6 +8,7 @@ class BusMapView extends StatelessWidget {
   final List<Bus> buses;
   final VoidCallback? onRecenter;
   final String? destination;
+  final LatLng? userLocation;
   final bool showRecenter;
 
   const BusMapView({
@@ -15,6 +16,7 @@ class BusMapView extends StatelessWidget {
     this.buses = const [],
     this.onRecenter,
     this.destination,
+    this.userLocation,
     this.showRecenter = true,
   });
 
@@ -27,8 +29,8 @@ class BusMapView extends StatelessWidget {
       child: Stack(
         children: [
           FlutterMap(
-            options: const MapOptions(
-              initialCenter: _cairo,
+            options: MapOptions(
+              initialCenter: userLocation ?? _cairo,
               initialZoom: 13.5,
               interactionOptions: InteractionOptions(
                 flags: InteractiveFlag.all,
@@ -63,7 +65,7 @@ class BusMapView extends StatelessWidget {
             ),
           if (showRecenter)
             Positioned(
-              bottom: 30,
+              bottom: 12,
               left: 14,
               child: InkWell(
                 onTap: onRecenter,
@@ -105,7 +107,7 @@ class BusMapView extends StatelessWidget {
       LatLng(30.032, 31.252),
       LatLng(30.071, 31.229),
     ];
-    return List.generate(buses.isEmpty ? 3 : buses.length, (i) {
+    final busMarkers = List.generate(buses.isEmpty ? 3 : buses.length, (i) {
       return Marker(
         point: positions[i % positions.length],
         width: 44,
@@ -117,6 +119,20 @@ class BusMapView extends StatelessWidget {
         ),
       );
     });
+    if (userLocation == null) return busMarkers;
+    return [
+      ...busMarkers,
+      Marker(
+        point: userLocation!,
+        width: 48,
+        height: 48,
+        child: const Icon(
+          Icons.my_location,
+          color: Color(0xFFFF6500),
+          size: 38,
+        ),
+      ),
+    ];
   }
 }
 

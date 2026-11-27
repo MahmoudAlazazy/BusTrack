@@ -242,7 +242,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 18),
               const Center(
                 child: Text(
-                  '© 2024 - جميع الحقوق محفوظة',
+                  '© 2027 - جميع الحقوق محفوظة',
                   style: TextStyle(
                     color: Colors.black54,
                     fontWeight: FontWeight.bold,

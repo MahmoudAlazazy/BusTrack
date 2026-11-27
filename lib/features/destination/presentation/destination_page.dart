@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../core/di/app_dependencies.dart';
 import '../../../core/theme/app_colors.dart';
@@ -18,6 +20,9 @@ class _DestinationState extends State<DestinationPage>
     with SingleTickerProviderStateMixin {
   final controller = AppDependencies.createBusController();
   int? _minimumSeats;
+  LatLng? _currentLocation;
+  String _destination = '';
+  final _locationCardKey = GlobalKey<_LocationSearchCardState>();
   late final AnimationController _bellAnimation = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
@@ -180,9 +185,16 @@ class _DestinationState extends State<DestinationPage>
               // ===== البحث: النص يمين والأيقونة شمال =====
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: TextField(
+                child: _LocationSearchCard(
+                  key: _locationCardKey,
+                  onLocationSelected: (location) =>
+                      setState(() => _currentLocation = location),
+                  onDestinationChanged: (value) =>
+                      setState(() => _destination = value.trim()),
+                ),
+                /*
                   decoration: InputDecoration(
-                    hintText: 'اكتب وجهتك',
+                    hintText: _firstIsCurrentLocation ? 'موقعك الحالي' : 'اكتب وجهتك',
                     suffixIcon: const Icon(
                       Icons.search,
                       color: AppColors.primary,
@@ -207,7 +219,7 @@ class _DestinationState extends State<DestinationPage>
                       borderSide: const BorderSide(color: AppColors.primary),
                     ),
                   ),
-                ),
+                ),*/
               ),
               const SizedBox(height: 10),
 
@@ -232,7 +244,14 @@ class _DestinationState extends State<DestinationPage>
                 height: 250,
                 child: Stack(
                   children: [
-                    const Positioned.fill(child: BusMapView()),
+                    Positioned.fill(
+                      child: BusMapView(
+                        key: ValueKey(_currentLocation),
+                        userLocation: _currentLocation,
+                        onRecenter: () =>
+                            _locationCardKey.currentState?._locateDirect(),
+                      ),
+                    ),
                     // احذف الـ Positioned دول لو BusMapView عندها نفس العناصر
                     Positioned(
                       top: 22,
@@ -285,11 +304,16 @@ class _DestinationState extends State<DestinationPage>
                 child: AnimatedBuilder(
                   animation: controller,
                   builder: (_, _) {
-                    final buses = _minimumSeats == null
-                        ? controller.buses
-                        : controller.buses
-                              .where((bus) => bus.seats >= _minimumSeats!)
-                              .toList();
+                    final buses = controller.buses.where((bus) {
+                      final matchesDestination =
+                          _destination.isEmpty ||
+                          bus.route.toLowerCase().contains(
+                            _destination.toLowerCase(),
+                          );
+                      final matchesSeats =
+                          _minimumSeats == null || bus.seats >= _minimumSeats!;
+                      return matchesDestination && matchesSeats;
+                    }).toList();
                     return controller.isLoading
                         ? const Center(
                             child: CircularProgressIndicator(
@@ -312,6 +336,301 @@ class _DestinationState extends State<DestinationPage>
       ),
     );
   }
+}
+
+class _LocationSearchCard extends StatefulWidget {
+  const _LocationSearchCard({
+    super.key,
+    required this.onLocationSelected,
+    required this.onDestinationChanged,
+  });
+  final ValueChanged<LatLng> onLocationSelected;
+  final ValueChanged<String> onDestinationChanged;
+
+  @override
+  State<_LocationSearchCard> createState() => _LocationSearchCardState();
+}
+
+class _LocationSearchCardState extends State<_LocationSearchCard> {
+  final _firstController = TextEditingController();
+  final _secondController = TextEditingController();
+  bool _firstIsCurrentLocation = true;
+
+  Future<void> _locateDirect() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('شغّل خدمة الموقع من إعدادات الجهاز')),
+          );
+        }
+        return;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.deniedForever ||
+          permission == LocationPermission.denied) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('اسمح للتطبيق بالوصول إلى موقعك')),
+          );
+        }
+        return;
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+      final location = LatLng(position.latitude, position.longitude);
+      final locationText =
+          '${position.latitude.toStringAsFixed(5)}, '
+          '${position.longitude.toStringAsFixed(5)}';
+      (_firstIsCurrentLocation ? _firstController : _secondController).text =
+          locationText;
+      widget.onLocationSelected(location);
+      setState(() {});
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر تحديد موقعك حاليًا')),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _firstController.dispose();
+    _secondController.dispose();
+    super.dispose();
+  }
+
+  void _swapLocations() {
+    final first = _firstController.text;
+    _firstController.text = _secondController.text;
+    _secondController.text = first;
+    _firstIsCurrentLocation = !_firstIsCurrentLocation;
+    setState(() {});
+  }
+
+  Future<void> _chooseCurrentLocation() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_location_alt_outlined),
+              title: const Text('كتابة العنوان'),
+              onTap: () => Navigator.pop(context, 'type'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.map_outlined),
+              title: const Text('تحديد على الخريطة'),
+              onTap: () => Navigator.pop(context, 'map'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'map') {
+      try {
+        var permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+        if (permission == LocationPermission.deniedForever ||
+            permission == LocationPermission.denied) {
+          return;
+        }
+        final position = await Geolocator.getCurrentPosition();
+        final location = LatLng(position.latitude, position.longitude);
+        final locationText =
+            '${position.latitude.toStringAsFixed(5)}, '
+            '${position.longitude.toStringAsFixed(5)}';
+        (_firstIsCurrentLocation ? _firstController : _secondController).text =
+            locationText;
+        widget.onLocationSelected(location);
+        setState(() {});
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذر تحديد موقعك حاليًا')),
+          );
+        }
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 86,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: const Color(0xFFE7E2DE)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x12000000),
+          blurRadius: 8,
+          offset: Offset(0, 3),
+        ),
+      ],
+    ),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 18,
+          child: Column(
+            children: [
+              _firstIsCurrentLocation
+                  ? const Icon(
+                      Icons.location_on_rounded,
+                      color: AppColors.primary,
+                      size: 16,
+                    )
+                  : Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF202020),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+              Expanded(
+                child: Container(width: 1, color: const Color(0xFFD8D8D8)),
+              ),
+              _firstIsCurrentLocation
+                  ? Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF202020),
+                        shape: BoxShape.circle,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.location_on_rounded,
+                      color: AppColors.primary,
+                      size: 16,
+                    ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              SizedBox(
+                height: 30,
+                child: TextField(
+                  controller: _firstController,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: _firstIsCurrentLocation
+                        ? 'موقعك الحالي'
+                        : 'اكتب وجهتك',
+                    hintStyle: const TextStyle(
+                      color: Color(0xFF9A9A9A),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(vertical: 6),
+                    suffixIcon: _firstIsCurrentLocation
+                        ? IconButton(
+                            onPressed: _chooseCurrentLocation,
+                            tooltip: 'اختيار الموقع',
+                            icon: const Icon(
+                              Icons.location_on_outlined,
+                              color: AppColors.primary,
+                              size: 0,
+                            ),
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 2),
+                child: Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Color(0xFFE8E4E1),
+                ),
+              ),
+              SizedBox(
+                height: 30,
+                child: TextField(
+                  controller: _secondController,
+                  onChanged: widget.onDestinationChanged,
+                  textAlign: TextAlign.right,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: _firstIsCurrentLocation
+                        ? 'اكتب وجهتك'
+                        : 'موقعك الحالي',
+                    hintStyle: TextStyle(
+                      color: Color(0xFF9A9A9A),
+                      fontSize: 12,
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(vertical: 6),
+                    suffixIcon: !_firstIsCurrentLocation
+                        ? IconButton(
+                            onPressed: _chooseCurrentLocation,
+                            tooltip: 'اختيار الموقع',
+                            icon: const Icon(
+                              Icons.location_on_outlined,
+                              color: AppColors.primary,
+                              size: 0,
+                            ),
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: _swapLocations,
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFFF5EC),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.swap_vert_rounded,
+                color: AppColors.primary,
+                size: 19,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _QuickChip extends StatelessWidget {
