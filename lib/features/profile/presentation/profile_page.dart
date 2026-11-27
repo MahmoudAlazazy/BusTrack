@@ -73,35 +73,43 @@ class _ProfilePageState extends State<ProfilePage> {
         textDirection: TextDirection.rtl,
         child: Scaffold(
           backgroundColor: const Color(0xFFFFF9F5),
+          extendBodyBehindAppBar: true,
           appBar: AppBar(
+            /*
             title: const Text('عن التطبيق والشروط'),
+            */
             centerTitle: true,
             backgroundColor: Colors.transparent,
+            elevation: 0,
           ),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
-              Container(
-                height: 180,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFE4D4),
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: const Center(
-                  child: Icon(Icons.directions_bus, color: orange, size: 120),
-                ),
-              ),
-              const SizedBox(height: 10),
-              const Center(
-                child: Text(
-                  'BusTrack',
-                  style: TextStyle(
-                    color: orange,
-                    fontSize: 36,
-                    fontWeight: FontWeight.w900,
+              Transform.translate(
+                offset: const Offset(-16, 0),
+                child: FractionallySizedBox(
+                  widthFactor: 1.125,
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    height: 240,
+                    decoration: const BoxDecoration(color: Colors.transparent),
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.only(
+                        bottomLeft: Radius.circular(40),
+                        bottomRight: Radius.circular(40),
+                      ),
+                      child: Image.asset(
+                        'assets/trip_completed.png',
+                        width: double.infinity,
+                        height: 240,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
                   ),
                 ),
               ),
+              const SizedBox(height: 20),
+              /*
               const Center(
                 child: Text(
                   'تعرّف بذكاء .. وتوصل أسرع',
@@ -122,7 +130,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              */
               _item(
                 context,
                 Icons.person_outline,
