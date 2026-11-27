@@ -22,7 +22,7 @@ class AppLocalizations {
       'locationBody': 'لإظهار موقعك على الخريطة\nومعرفة أقرب الأتوبيسات',
       'allowNow': 'السماح الآن',
       'later': 'لاحقاً',
-      'home': 'الخريطة',
+      'home': 'الرئيسية',
       'saved': 'المحفوظة',
       'support': 'الدعم',
       'notifications': 'الإشعارات',

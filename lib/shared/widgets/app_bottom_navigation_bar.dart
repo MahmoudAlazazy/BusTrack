@@ -56,7 +56,11 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
     final dark = Theme.of(context).brightness == Brightness.dark;
     final accent = widget.indicatorColor ?? AppColors.primary;
     final count = AppBottomNavigationBar._items.length;
+    // The dome always sits on the button of the screen we are actually in.
     final target = widget.selectedIndex.clamp(0, count - 1).toDouble();
+    // In RTL (Arabic) the Row lays items out right-to-left, so the dome's
+    // x position must be mirrored to stay on the same button.
+    final rtl = Directionality.of(context) == TextDirection.rtl;
 
     return SafeArea(
       top: false,
@@ -77,7 +81,7 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
                       dark: dark,
                       accent: accent,
                       lightProgress: _lightController.value,
-                      activePosition: position,
+                      activePosition: rtl ? (count - 1) - position : position,
                       itemCount: count,
                     ),
                     child: Row(
