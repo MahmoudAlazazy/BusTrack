@@ -1,0 +1,875 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../../core/settings/app_settings_controller.dart';
+import '../../auth/presentation/login_page.dart';
+import 'about_page.dart';
+import 'legal_pages.dart';
+import 'trip_history_page.dart';
+
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  static const orange = Color(0xFFFF6500);
+  File? _profileImage;
+  File? _universityCardImage;
+
+  Future<void> _pickProfileImage() async {
+    final image = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (image != null && mounted) {
+      setState(() => _profileImage = File(image.path));
+    }
+  }
+
+  Future<void> _pickUniversityCard() async {
+    final image = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (image != null && mounted) {
+      setState(() => _universityCardImage = File(image.path));
+    }
+  }
+
+  Future<void> _logout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تسجيل الخروج'),
+        content: const Text('هل أنت متأكد من تسجيل الخروج؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: orange),
+            child: const Text('تسجيل الخروج'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginPage()),
+        (_) => false,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = AppSettingsController.instance;
+    return AnimatedBuilder(
+      animation: settings,
+      builder: (_, _) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          backgroundColor: const Color(0xFFFFF9F5),
+          appBar: AppBar(
+            title: const Text('عن التطبيق والشروط'),
+            centerTitle: true,
+            backgroundColor: Colors.transparent,
+          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+            children: [
+              Container(
+                height: 180,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFE4D4),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: const Center(
+                  child: Icon(Icons.directions_bus, color: orange, size: 120),
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Center(
+                child: Text(
+                  'BusTrack',
+                  style: TextStyle(
+                    color: orange,
+                    fontSize: 36,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              const Center(
+                child: Text(
+                  'تعرّف بذكاء .. وتوصل أسرع',
+                  style: TextStyle(
+                    color: Colors.black54,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Center(
+                child: Text(
+                  'الإصدار 1.0.0',
+                  style: TextStyle(
+                    color: Colors.black54,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              _item(
+                context,
+                Icons.person_outline,
+                'معلوماتي',
+                'الاسم ورقم الهاتف والبريد وكارنيه الجامعة',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ProfileInfoPage()),
+                ),
+              ),
+              _item(
+                context,
+                Icons.history_rounded,
+                'سجل الرحلات',
+                'راجع رحلاتك السابقة وتفاصيلها',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const TripHistoryPage()),
+                ),
+              ),
+              _item(
+                context,
+                Icons.info_outline,
+                'عن التطبيق',
+                'تعرّف على BusTrack',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AboutPage()),
+                ),
+              ),
+              _item(
+                context,
+                Icons.description_outlined,
+                'الشروط والأحكام',
+                'شروط استخدام الخدمة',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const LegalPage(type: LegalType.terms),
+                  ),
+                ),
+              ),
+              _item(
+                context,
+                Icons.shield_outlined,
+                'سياسة الخصوصية',
+                'كيف نحمي بياناتك',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const LegalPage(type: LegalType.privacy),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              _setting(
+                Icons.language,
+                'اللغة',
+                settings.isArabic ? 'العربية' : 'English',
+                settings.toggleLocale,
+              ),
+              _setting(
+                settings.themeMode == ThemeMode.dark
+                    ? Icons.dark_mode_outlined
+                    : Icons.light_mode_outlined,
+                'الثيم',
+                settings.themeMode == ThemeMode.dark ? 'داكن' : 'فاتح',
+                settings.toggleTheme,
+              ),
+              const SizedBox(height: 8),
+              Card(
+                color: Colors.white,
+                elevation: 0,
+                margin: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: ListTile(
+                  onTap: _logout,
+                  leading: const Icon(Icons.logout_rounded, color: Colors.red),
+                  title: const Text(
+                    'تسجيل الخروج',
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_left, color: Colors.red),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Center(
+                child: Text(
+                  '© 2024 - جميع الحقوق محفوظة',
+                  style: TextStyle(
+                    color: Colors.black54,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ignore: unused_element
+  Widget _myInfoSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Padding(
+        padding: EdgeInsets.only(right: 4, bottom: 8),
+        child: Text(
+          'معلوماتي',
+          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
+        ),
+      ),
+      Card(
+        color: Colors.white,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: _pickProfileImage,
+                    child: Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 38,
+                          backgroundColor: const Color(0xFFFFE4D4),
+                          backgroundImage: _profileImage == null
+                              ? null
+                              : FileImage(_profileImage!),
+                          child: _profileImage == null
+                              ? const Icon(
+                                  Icons.person,
+                                  color: orange,
+                                  size: 42,
+                                )
+                              : null,
+                        ),
+                        Positioned(
+                          bottom: 0,
+                          left: 0,
+                          child: CircleAvatar(
+                            radius: 13,
+                            backgroundColor: orange,
+                            child: const Icon(
+                              Icons.camera_alt,
+                              color: Colors.white,
+                              size: 15,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'الاسم',
+                          style: TextStyle(color: Colors.black45, fontSize: 12),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'اسم المستخدم',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: _pickProfileImage,
+                    icon: const Icon(Icons.add_a_photo_outlined, color: orange),
+                    tooltip: 'إضافة صورة',
+                  ),
+                ],
+              ),
+              const Divider(height: 26),
+              const _InfoRow(
+                icon: Icons.phone_outlined,
+                label: 'رقم الهاتف',
+                value: '01XXXXXXXXX',
+              ),
+              const SizedBox(height: 13),
+              const _InfoRow(
+                icon: Icons.email_outlined,
+                label: 'البريد الإلكتروني',
+                value: 'example@email.com',
+              ),
+              const SizedBox(height: 16),
+              GestureDetector(
+                onTap: _pickUniversityCard,
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF4EC),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFFFE1CD)),
+                  ),
+                  child: Row(
+                    children: [
+                      if (_universityCardImage == null)
+                        Image.asset(
+                          'assets/identity_uploaded.png',
+                          width: 52,
+                          height: 38,
+                        )
+                      else
+                        ClipRRect(
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(8),
+                          ),
+                          child: Image(
+                            image: FileImage(_universityCardImage!),
+                            width: 52,
+                            height: 38,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'كارنيه الجامعة',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 16,
+                              ),
+                            ),
+                            SizedBox(height: 3),
+                            Text(
+                              'أضف صورة كارنيه الجامعة',
+                              style: TextStyle(
+                                color: Colors.black54,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_left, color: orange),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+
+  static Widget _item(
+    BuildContext c,
+    IconData icon,
+    String title,
+    String sub,
+    VoidCallback tap,
+  ) => Card(
+    color: Colors.white,
+    elevation: 0,
+    margin: const EdgeInsets.only(bottom: 9),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    child: ListTile(
+      onTap: tap,
+      leading: Icon(icon, color: orange),
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+      ),
+      subtitle: Text(sub),
+      trailing: const Icon(Icons.chevron_left),
+    ),
+  );
+  static Widget _setting(
+    IconData icon,
+    String title,
+    String value,
+    VoidCallback tap,
+  ) {
+    return Card(
+      color: Colors.white,
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 9),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: ListTile(
+        onTap: tap,
+        leading: Icon(icon, color: orange),
+        title: Text(
+          title,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                color: Colors.black54,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.swap_horiz, color: orange),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFFCFA),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFFFFD8C0), width: 1.2),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, color: _ProfilePageState.orange, size: 22),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(color: Colors.black45, fontSize: 12),
+              ),
+              const SizedBox(height: 2),
+              Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class ProfileInfoPage extends StatefulWidget {
+  const ProfileInfoPage({super.key});
+
+  @override
+  State<ProfileInfoPage> createState() => _ProfileInfoPageState();
+}
+
+class _ProfileInfoPageState extends State<ProfileInfoPage>
+    with SingleTickerProviderStateMixin {
+  File? _profileImage;
+  File? _universityCardImage;
+  late final AnimationController _cardAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _cardAnimation = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _cardAnimation.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickImage({required bool card}) async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'إضافة صورة الكارنيه الجامعي',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 14),
+              ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFFFE4D4),
+                  child: Icon(
+                    Icons.camera_alt_outlined,
+                    color: Color(0xFFFF6500),
+                  ),
+                ),
+                title: const Text('التقاط صورة بالكاميرا'),
+                onTap: () => Navigator.pop(context, ImageSource.camera),
+              ),
+              ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFEAF5FF),
+                  child: Icon(
+                    Icons.photo_library_outlined,
+                    color: Color(0xFF1263A3),
+                  ),
+                ),
+                title: const Text('اختيار صورة من الاستوديو'),
+                onTap: () => Navigator.pop(context, ImageSource.gallery),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source == null) return;
+    final image = await ImagePicker().pickImage(source: source);
+    if (image == null || !mounted) return;
+    setState(() {
+      if (card) {
+        _universityCardImage = File(image.path);
+      } else {
+        _profileImage = File(image.path);
+      }
+    });
+    if (card) _cardAnimation.stop();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      backgroundColor: const Color(0xFFFFF9F5),
+      appBar: AppBar(
+        title: const Text('معلوماتي'),
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          Card(
+            color: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                children: [
+                  GestureDetector(
+                    onTap: () => _pickImage(card: false),
+                    child: CircleAvatar(
+                      radius: 48,
+                      backgroundColor: const Color(0xFFFFE4D4),
+                      backgroundImage: _profileImage == null
+                          ? null
+                          : FileImage(_profileImage!),
+                      child: _profileImage == null
+                          ? const Icon(
+                              Icons.add_a_photo_outlined,
+                              color: _ProfilePageState.orange,
+                              size: 34,
+                            )
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'اضغط لإضافة صورتك',
+                    style: TextStyle(color: Colors.black54),
+                  ),
+                  const Divider(height: 28),
+                  const _InfoRow(
+                    icon: Icons.person_outline,
+                    label: 'الاسم',
+                    value: 'اسم المستخدم',
+                  ),
+                  const SizedBox(height: 16),
+                  const _InfoRow(
+                    icon: Icons.phone_outlined,
+                    label: 'رقم الهاتف',
+                    value: '01XXXXXXXXX',
+                  ),
+                  const SizedBox(height: 16),
+                  const _InfoRow(
+                    icon: Icons.email_outlined,
+                    label: 'البريد الإلكتروني',
+                    value: 'example@email.com',
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _pickImage(card: true),
+            child: Card(
+              color: const Color(0xFFEAF5FF),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: AnimatedBuilder(
+                  animation: _cardAnimation,
+                  builder: (context, child) =>
+                      Transform.scale(scale: 1, child: child),
+                  child: AspectRatio(
+                    aspectRatio: 1.75,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFDFF0FF), Color(0xFFF5FAFF)],
+                              ),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: const Color(0xFFB9DDFB),
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_universityCardImage != null)
+                          Positioned.fill(
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 650),
+                              switchInCurve: Curves.easeOutBack,
+                              transitionBuilder: (child, animation) {
+                                final slide = Tween<Offset>(
+                                  begin: const Offset(0, -1),
+                                  end: Offset.zero,
+                                ).animate(animation);
+                                return ClipRRect(
+                                  borderRadius: BorderRadius.circular(18),
+                                  child: FadeTransition(
+                                    opacity: animation,
+                                    child: SlideTransition(
+                                      position: slide,
+                                      child: child,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: Image(
+                                key: ValueKey(_universityCardImage!.path),
+                                image: FileImage(_universityCardImage!),
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          )
+                        else
+                          Row(
+                            children: [
+                              const SizedBox(width: 16),
+                              Container(
+                                width: 82,
+                                height: 82,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFBFE2FF),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Icon(
+                                  Icons.school_rounded,
+                                  color: Color(0xFF1263A3),
+                                  size: 52,
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      width: 108,
+                                      height: 10,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF9AB4D0),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    Container(
+                                      width: 76,
+                                      height: 9,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFABC4DE),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 20),
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 62,
+                                          height: 9,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFB5CDE5),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Container(
+                                          width: 48,
+                                          height: 9,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFB5CDE5),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                            ],
+                          ),
+                        if (_universityCardImage == null)
+                          Positioned(
+                            top: 10,
+                            left: 0,
+                            right: 0,
+                            child: Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: .9),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: const Text(
+                                  'اضغط لإضافة الكارنيه الجامعي',
+                                  style: TextStyle(
+                                    color: Color(0xFF1263A3),
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: CircleAvatar(
+                            radius: 14,
+                            backgroundColor: Colors.black87,
+                            child: const Icon(
+                              Icons.close,
+                              color: Colors.white,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                /*
+                child: Row(
+                  children: [
+                    if (_universityCardImage == null)
+                      const Icon(
+                        Icons.badge_outlined,
+                        color: _ProfilePageState.orange,
+                        size: 42,
+                      )
+                    else
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image(
+                          image: FileImage(_universityCardImage!),
+                          width: 70,
+                          height: 48,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'كارنيه الجامعة',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'اضغط لإضافة صورة الكارنيه',
+                            style: TextStyle(color: Colors.black54),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.add_a_photo_outlined,
+                      color: _ProfilePageState.orange,
+                    ),
+                  ],
+                ),*/
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
