@@ -1,8 +1,43 @@
+// ignore_for_file: sort_child_properties_last
+
 import 'package:flutter/material.dart';
 
 import 'register_page.dart';
 import 'forgot_password_page.dart';
 import '../../home/presentation/home_page.dart';
+
+class _GoogleLogoPainter extends CustomPainter {
+  const _GoogleLogoPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.shortestSide * .22;
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide * .36;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.butt;
+    final circle = Rect.fromCircle(center: center, radius: radius);
+    paint.color = const Color(0xFF4285F4);
+    canvas.drawArc(circle, -0.42, 1.58, false, paint);
+    paint.color = const Color(0xFF34A853);
+    canvas.drawArc(circle, 1.16, 0.82, false, paint);
+    paint.color = const Color(0xFFFBBC05);
+    canvas.drawArc(circle, 1.98, 1.08, false, paint);
+    paint.color = const Color(0xFFEA4335);
+    canvas.drawArc(circle, 3.06, 1.23, false, paint);
+    paint.color = const Color(0xFF4285F4);
+    canvas.drawLine(
+      Offset(center.dx, center.dy),
+      Offset(size.width, center.dy),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -42,15 +77,21 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final imageHeight = MediaQuery.of(context).size.height * 0.30;
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final pageSurface = dark
+        ? scheme.surfaceContainer
+        : const Color(0xFFFFF9F5);
+    final textColor = scheme.onSurface;
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFFF3EA),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SingleChildScrollView(
           child: Stack(
             children: [
-              // صورة الأتوبيس والمدينة
+              // ØµÙˆØ±Ø© Ø§Ù„Ø£ØªÙˆØ¨ÙŠØ³ ÙˆØ§Ù„Ù…Ø¯ÙŠÙ†Ø©
               ClipRRect(
                 borderRadius: const BorderRadius.only(
                   bottomLeft: Radius.circular(52),
@@ -66,14 +107,14 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
               ),
-              // الكارت الأبيض/الكريمي بحافة دائرية
+              // Ø§Ù„ÙƒØ§Ø±Øª Ø§Ù„Ø£Ø¨ÙŠØ¶/Ø§Ù„ÙƒØ±ÙŠÙ…ÙŠ Ø¨Ø­Ø§ÙØ© Ø¯Ø§Ø¦Ø±ÙŠØ©
               Padding(
                 padding: EdgeInsets.only(top: imageHeight + 20),
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFFF9F5),
+                  decoration: BoxDecoration(
+                    color: pageSurface,
                     borderRadius: BorderRadius.vertical(
                       top: Radius.circular(45),
                     ),
@@ -81,21 +122,21 @@ class _LoginPageState extends State<LoginPage> {
                   child: Column(
                     children: [
                       const SizedBox(height: 14),
-                      const Text(
+                      Text(
                         'مرحباً بعودتك',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w900,
-                          color: _navy,
+                          color: textColor,
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
-                        'سجل الدخول للمتابعة',
+                      Text(
+                        'سجّل الدخول للمتابعة',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: _navy,
+                          color: textColor,
                         ),
                       ),
                       const SizedBox(height: 22),
@@ -133,21 +174,18 @@ class _LoginPageState extends State<LoginPage> {
                               Checkbox(
                                 value: remember,
                                 activeColor: _orange,
-                                side: const BorderSide(
-                                  color: _navy,
-                                  width: 1.5,
-                                ),
+                                side: BorderSide(color: textColor, width: 1.5),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(5),
                                 ),
                                 onChanged: (v) =>
                                     setState(() => remember = v ?? false),
                               ),
-                              const Text(
+                              Text(
                                 'تذكرني',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  color: _navy,
+                                  color: dark ? scheme.primary : _navy,
                                 ),
                               ),
                             ],
@@ -155,7 +193,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      // زر تسجيل الدخول بتدرج برتقال�?
+                      // Ø²Ø± ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø¨ØªØ¯Ø±Ø¬ Ø¨Ø±ØªÙ‚Ø§Ù„ï¿½?
                       Container(
                         width: double.infinity,
                         height: 54,
@@ -168,7 +206,7 @@ class _LoginPageState extends State<LoginPage> {
                           borderRadius: BorderRadius.circular(18),
                           boxShadow: [
                             BoxShadow(
-                              color: _orange.withOpacity(0.30),
+                              color: _orange.withValues(alpha: 0.30),
                               blurRadius: 12,
                               offset: const Offset(0, 5),
                             ),
@@ -183,7 +221,6 @@ class _LoginPageState extends State<LoginPage> {
                               padding: EdgeInsets.symmetric(horizontal: 16),
                               child: Row(
                                 children: [
-                                  SizedBox(width: 24),
                                   Expanded(
                                     child: Text(
                                       'تسجيل الدخول',
@@ -195,11 +232,6 @@ class _LoginPageState extends State<LoginPage> {
                                       ),
                                     ),
                                   ),
-                                  Icon(
-                                    Icons.chevron_left_rounded,
-                                    color: Colors.white,
-                                    size: 28,
-                                  ),
                                 ],
                               ),
                             ),
@@ -207,8 +239,8 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      // فاصل "أو"
-                      const Row(
+                      // ÙØ§ØµÙ„ "Ø£Ùˆ"
+                      Row(
                         children: [
                           Expanded(child: Divider(color: Color(0xFFCFCFCF))),
                           Padding(
@@ -217,7 +249,7 @@ class _LoginPageState extends State<LoginPage> {
                               'أو',
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
-                                color: _navy,
+                                color: textColor,
                               ),
                             ),
                           ),
@@ -227,32 +259,42 @@ class _LoginPageState extends State<LoginPage> {
                       const SizedBox(height: 16),
                       SizedBox(
                         width: double.infinity,
-                        height: 50,
-                        child: OutlinedButton.icon(
+                        height: 48,
+                        child: OutlinedButton(
                           onPressed: () {},
-                          icon: const Text(
-                            'G',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF4285F4),
-                            ),
-                          ),
-                          label: const Text(
-                            'الدخول باستخدام Google',
-                            style: TextStyle(
-                              color: Color(0xFF202B31),
-                              fontWeight: FontWeight.w800,
-                            ),
+                          child: Row(
+                            textDirection: TextDirection.ltr,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CustomPaint(
+                                  painter: _GoogleLogoPainter(),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                'الدخول باستخدام Google',
+                                style: TextStyle(
+                                  color: dark
+                                      ? Colors.white
+                                      : const Color(0xFF202B31),
+                                  fontFamily: 'Roboto',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
                           ),
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            side: const BorderSide(
-                              color: Color(0xFFBEBEBE),
-                              width: 1,
-                            ),
+                            backgroundColor: scheme.surface,
+                            foregroundColor: dark
+                                ? Colors.white
+                                : const Color(0xFF202B31),
+                            side: BorderSide(color: scheme.outline, width: 1),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(4),
                             ),
                           ),
                         ),
@@ -265,7 +307,7 @@ class _LoginPageState extends State<LoginPage> {
                             builder: (_) => const ForgotPasswordPage(),
                           ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'نسيت كلمة المرور؟',
                           style: TextStyle(
                             color: Color(0xFFE94E00),
@@ -280,10 +322,10 @@ class _LoginPageState extends State<LoginPage> {
                             builder: (_) => const RegisterPage(),
                           ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'ليس لديك حساب؟ إنشاء حساب',
                           style: TextStyle(
-                            color: _navy,
+                            color: textColor,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -324,33 +366,42 @@ class _Field extends StatelessWidget {
     textAlign: TextAlign.right,
     decoration: InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(
-        color: Color(0xFF8A8A8A),
+      hintStyle: TextStyle(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
         fontWeight: FontWeight.w700,
       ),
-      // الأيقونة داخل مربع رمادي على اليمي�?
+      // Ø§Ù„Ø£ÙŠÙ‚ÙˆÙ†Ø© Ø¯Ø§Ø®Ù„ Ù…Ø±Ø¨Ø¹ Ø±Ù…Ø§Ø¯ÙŠ Ø¹Ù„Ù‰ Ø§Ù„ÙŠÙ…ÙŠï¿½?
       prefixIcon: Padding(
         padding: const EdgeInsets.all(8),
         child: Container(
           width: 40,
           decoration: BoxDecoration(
-            color: const Color(0xFFEDEDED),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: const Color(0xFF6B6B6B), size: 22),
+          child: Icon(
+            icon,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            size: 22,
+          ),
         ),
       ),
       suffixIcon: suffix,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: Theme.of(context).colorScheme.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0xFFE0DCDC)),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0xFFFF6500), width: 1.5),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 1.5,
+        ),
       ),
     ),
   );

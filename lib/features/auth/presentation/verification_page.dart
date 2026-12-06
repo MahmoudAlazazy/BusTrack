@@ -47,22 +47,22 @@ class _VerificationPageState extends State<VerificationPage> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
-      backgroundColor: const Color(0xFFFFF9F5),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_forward_ios_rounded,
-            color: Color(0xFF172A38),
+            color: Theme.of(context).colorScheme.primary,
           ),
           onPressed: () => Navigator.pop(context),
         ),
         centerTitle: true,
-        title: const Text(
+        title: Text(
           'تحقق من بريدك الإلكتروني',
           style: TextStyle(
-            color: Color(0xFF172A38),
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: 16,
             fontWeight: FontWeight.w900,
           ),
@@ -70,16 +70,16 @@ class _VerificationPageState extends State<VerificationPage> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 2, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
           child: Column(
             children: [
               const _VerificationIcon(),
               const SizedBox(height: 19),
-              const Text(
+              Text(
                 'أرسلنا رمز التحقق إلى بريدك الإلكتروني\nيرجى إدخال الرمز المكون من 6 أرقام',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFF172A38),
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 14,
                   height: 1.45,
                   fontWeight: FontWeight.w900,
@@ -136,20 +136,12 @@ class _VerificationPageState extends State<VerificationPage> {
     final code = _controllers.map((c) => c.text).join();
     if (code.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'أدخل رمز التحقق المكون من 6 أرقام',
-          ),
-        ),
+        const SnackBar(content: Text('أدخل رمز التحقق المكون من 6 أرقام')),
       );
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'تم التحقق من البريد الإلكتروني بنجاح',
-        ),
-      ),
+      const SnackBar(content: Text('تم التحقق من البريد الإلكتروني بنجاح')),
     );
     Navigator.pop(context);
   }
@@ -159,47 +151,13 @@ class _VerificationIcon extends StatelessWidget {
   const _VerificationIcon();
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 122,
-    height: 122,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        Image.asset('assets/support_agent.png', width: 122, height: 122),
-        Container(
-          width: 122,
-          height: 122,
-          decoration: const BoxDecoration(
-            color: Color(0xFFFFE9DD),
-            shape: BoxShape.circle,
-          ),
-        ),
-        const Positioned(
-          left: 19,
-          top: 31,
-          child: Icon(
-            Icons.mail_outline_rounded,
-            color: Color(0xFFFF6500),
-            size: 81,
-          ),
-        ),
-        Positioned(
-          right: 0,
-          bottom: 7,
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: const BoxDecoration(
-              color: Color(0xFFFF6500),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.access_time_rounded,
-              color: Colors.white,
-              size: 27,
-            ),
-          ),
-        ),
-      ],
+    width: 175,
+    height: 175,
+    child: Image.asset(
+      'assets/write otp.jpeg',
+      width: 175,
+      height: 175,
+      fit: BoxFit.contain,
     ),
   );
 }
@@ -225,10 +183,10 @@ class _OtpRow extends StatelessWidget {
             keyboardType: TextInputType.number,
             textAlign: TextAlign.center,
             maxLength: 1,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w900,
-              color: Color(0xFF172A38),
+              color: Theme.of(context).colorScheme.onSurface,
             ),
             onChanged: (value) {
               if (value.isNotEmpty && index < 5) {
@@ -241,7 +199,7 @@ class _OtpRow extends StatelessWidget {
             decoration: InputDecoration(
               counterText: '',
               filled: true,
-              fillColor: Colors.white,
+              fillColor: Theme.of(context).colorScheme.surface,
               contentPadding: EdgeInsets.zero,
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(9),

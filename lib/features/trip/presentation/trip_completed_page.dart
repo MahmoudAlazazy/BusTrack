@@ -21,7 +21,7 @@ class _TripCompletedState extends State<TripCompletedPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFFFF9F5),
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
     body: Stack(
       children: [
         Positioned(
@@ -46,7 +46,9 @@ class _TripCompletedState extends State<TripCompletedPage> {
                   child: IconButton(
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.arrow_forward_ios),
-                    style: IconButton.styleFrom(backgroundColor: Colors.white),
+                    style: IconButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 220),
@@ -54,10 +56,7 @@ class _TripCompletedState extends State<TripCompletedPage> {
                   'تمت الرحلة بنجاح!',
                   style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
                 ),
-                const Text(
-                  'شكراً لاستخدامك BusTrack',
-                  style: TextStyle(color: Colors.black54),
-                ),
+                const Text('شكراً لاستخدامك BusTrack', style: TextStyle()),
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.only(top: 14),
@@ -70,7 +69,7 @@ class _TripCompletedState extends State<TripCompletedPage> {
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.surface,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Column(
@@ -84,7 +83,7 @@ class _TripCompletedState extends State<TripCompletedPage> {
                               ),
                               const Text(
                                 'رأيك يهمنا ويساعدنا نطور الخدمة',
-                                style: TextStyle(color: Colors.black54),
+                                style: TextStyle(),
                               ),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -121,9 +120,12 @@ class _TripCompletedState extends State<TripCompletedPage> {
                                           ),
                                           textDirection: TextDirection.rtl,
                                           decoration: InputDecoration(
-                                            hintText: 'اكتب ملاحظاتك هنا (اختياري)',
+                                            hintText:
+                                                'اكتب ملاحظاتك هنا (اختياري)',
                                             filled: true,
-                                            fillColor: const Color(0xFFF7F4F3),
+                                            fillColor: Theme.of(context)
+                                                .colorScheme
+                                                .surfaceContainerHighest,
                                             border: OutlineInputBorder(
                                               borderRadius:
                                                   BorderRadius.circular(14),
@@ -142,7 +144,9 @@ class _TripCompletedState extends State<TripCompletedPage> {
                                             horizontal: 12,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFF7F4F3),
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .surfaceContainerHighest,
                                             borderRadius: BorderRadius.circular(
                                               14,
                                             ),
@@ -160,16 +164,16 @@ class _TripCompletedState extends State<TripCompletedPage> {
                                                         notesController
                                                             .text
                                                             .isEmpty
-                                                        ? Colors.black38
-                                                        : Colors.black87,
+                                                        ? Theme.of(context)
+                                                              .colorScheme
+                                                              .onSurfaceVariant
+                                                        : Theme.of(context)
+                                                              .colorScheme
+                                                              .onSurface,
                                                   ),
                                                 ),
                                               ),
-                                              Icon(
-                                                Icons.edit,
-                                                color: Colors.black38,
-                                                size: 18,
-                                              ),
+                                              Icon(Icons.edit, size: 18),
                                             ],
                                           ),
                                         ),
@@ -188,9 +192,7 @@ class _TripCompletedState extends State<TripCompletedPage> {
                               setState(() => editingNotes = false);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text(
-                                    'تم إرسال التقييم بنجاح',
-                                  ),
+                                  content: Text('تم إرسال التقييم بنجاح'),
                                 ),
                               );
                             },
@@ -213,7 +215,6 @@ class _TripCompletedState extends State<TripCompletedPage> {
                           child: const Text(
                             'لاحقاً',
                             style: TextStyle(
-                              color: Colors.black54,
                               decoration: TextDecoration.underline,
                             ),
                           ),
@@ -237,7 +238,7 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 12),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(20),
     ),
     child: Row(
@@ -252,11 +253,7 @@ class _SummaryCard extends StatelessWidget {
           label: 'الوقت المستغرق',
           icon: Icons.access_time,
         ),
-        _SummaryItem(
-          value: '12.5 km',
-          label: 'المسافة',
-          icon: Icons.route,
-        ),
+        _SummaryItem(value: '12.5 km', label: 'المسافة', icon: Icons.route),
       ],
     ),
   );
@@ -279,10 +276,7 @@ class _SummaryItem extends StatelessWidget {
           value,
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
         ),
-        Text(
-          label,
-          style: const TextStyle(color: Colors.black54, fontSize: 12),
-        ),
+        Text(label, style: const TextStyle(fontSize: 12)),
       ],
     ),
   );
@@ -294,14 +288,14 @@ class _DriverCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(20),
     ),
     child: Row(
       children: [
         CircleAvatar(
           radius: 29,
-          backgroundColor: Color(0xFFFFE1CF),
+          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
           child: ClipOval(
             child: Image.asset('assets/driver.png', width: 58, height: 58),
           ),

@@ -8,14 +8,14 @@ class LegalPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = isPrivacy
-        ? 'سياسة الخصوصية'
-        : 'الشروط والأحكام';
+    final title = isPrivacy ? 'سياسة الخصوصية' : 'الشروط والأحكام';
     final sections = isPrivacy ? _privacySections : _termsSections;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFFF9F5),
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? Colors.black
+            : Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
           title: Text(
             title,
@@ -32,9 +32,12 @@ class LegalPage extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: const Color(0xFFFFE1CD), width: 1.2),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                  width: 1.2,
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: .08),
@@ -67,14 +70,17 @@ class LegalPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Center(
+                  Center(
                     child: Text(
                       'آخر تحديث: ١٥ يناير ٢٠٢٤',
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Divider(color: Color(0xFFE9E1D6)),
+                  Divider(color: Theme.of(context).colorScheme.outlineVariant),
                   const SizedBox(height: 18),
                   Expanded(
                     child: ListView.builder(
@@ -176,7 +182,7 @@ class _Section extends StatelessWidget {
               Text(
                 body,
                 style: TextStyle(
-                  color: Colors.blueGrey.shade800,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   height: 1.65,
                   fontSize: 14,
                 ),

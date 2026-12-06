@@ -258,7 +258,7 @@ class _LedNavPainter extends CustomPainter {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: dark
-              ? const [Color(0xff2e2620), Color(0xff17110e)]
+              ? const [Color(0xff24272C), Color(0xff0B0C0E)]
               : const [Color(0xffffffff), Color(0xffe9eaec)],
         ).createShader(Offset.zero & size),
     );

@@ -41,9 +41,7 @@ class _ProfilePageState extends State<ProfilePage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('تسجيل الخروج'),
-        content: const Text(
-          'هل أنت متأكد من تسجيل الخروج؟',
-        ),
+        content: const Text('هل أنت متأكد من تسجيل الخروج؟'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -52,9 +50,7 @@ class _ProfilePageState extends State<ProfilePage> {
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(backgroundColor: orange),
-            child: const Text(
-              'تسجيل الخروج',
-            ),
+            child: const Text('تسجيل الخروج'),
           ),
         ],
       ),
@@ -77,7 +73,7 @@ class _ProfilePageState extends State<ProfilePage> {
       builder: (_, _) => Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
-          backgroundColor: const Color(0xFFFFF9F5),
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           extendBodyBehindAppBar: true,
           appBar: AppBar(
             /*
@@ -119,7 +115,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: Text(
                   'تعرّف بذكاء .. وتوصل أسرع',
                   style: TextStyle(
-                    color: Colors.black54,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -130,7 +125,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: Text(
                   'الإصدار 1.0.0',
                   style: TextStyle(
-                    color: Colors.black54,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -202,24 +196,44 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               const SizedBox(height: 8),
               _setting(
+                context,
                 Icons.language,
                 'اللغة',
                 settings.isArabic ? 'العربية' : 'English',
                 settings.toggleLocale,
               ),
               _setting(
+                context,
                 settings.themeMode == ThemeMode.dark
                     ? Icons.dark_mode_outlined
                     : Icons.light_mode_outlined,
                 'الثيم',
-                settings.themeMode == ThemeMode.dark
-                    ? 'داكن'
-                    : 'فاتح',
+                settings.themeMode == ThemeMode.dark ? 'داكن' : 'فاتح',
                 settings.toggleTheme,
               ),
               const SizedBox(height: 8),
-              Card(
-                color: Colors.white,
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: OutlinedButton(
+                  onPressed: _logout,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.primary,
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                  ),
+                  child: const Text(
+                    'تسجيل الخروج',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              /*              Card(
+                color: Theme.of(context).colorScheme.surface,
                 elevation: 0,
                 margin: EdgeInsets.zero,
                 shape: RoundedRectangleBorder(
@@ -228,25 +242,23 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: ListTile(
                   onTap: _logout,
                   leading: const Icon(Icons.logout_rounded, color: Colors.red),
-                  title: const Text(
-                    'تسجيل الخروج',
-                    style: TextStyle(
-                      color: Colors.red,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
+                  title: const Center(
+                    child: Text(
+                      'تسجيل الخروج',
+                      style: TextStyle(
+                        color: Colors.red,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
-                  trailing: const Icon(Icons.chevron_left, color: Colors.red),
                 ),
-              ),
+              ),*/
               const SizedBox(height: 18),
               const Center(
                 child: Text(
                   '© 2027 - جميع الحقوق محفوظة',
-                  style: TextStyle(
-                    color: Colors.black54,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
             ],
@@ -317,10 +329,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'الاسم',
-                          style: TextStyle(color: Colors.black45, fontSize: 12),
-                        ),
+                        Text('الاسم', style: TextStyle(fontSize: 12)),
                         SizedBox(height: 3),
                         Text(
                           'اسم المستخدم',
@@ -396,10 +405,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             SizedBox(height: 3),
                             Text(
                               'أضف صورة كارنيه الجامعة',
-                              style: TextStyle(
-                                color: Colors.black54,
-                                fontSize: 12,
-                              ),
+                              style: TextStyle(fontSize: 12),
                             ),
                           ],
                         ),
@@ -423,7 +429,7 @@ class _ProfilePageState extends State<ProfilePage> {
     String sub,
     VoidCallback tap,
   ) => Card(
-    color: Colors.white,
+    color: cTheme(c).surface,
     elevation: 0,
     margin: const EdgeInsets.only(bottom: 9),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -438,14 +444,18 @@ class _ProfilePageState extends State<ProfilePage> {
       trailing: const Icon(Icons.chevron_left),
     ),
   );
+  static ColorScheme cTheme(BuildContext context) =>
+      Theme.of(context).colorScheme;
+
   static Widget _setting(
+    BuildContext context,
     IconData icon,
     String title,
     String value,
     VoidCallback tap,
   ) {
     return Card(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 9),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -459,13 +469,7 @@ class _ProfilePageState extends State<ProfilePage> {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              value,
-              style: const TextStyle(
-                color: Colors.black54,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(width: 8),
             const Icon(Icons.swap_horiz, color: orange),
           ],
@@ -489,9 +493,12 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFFCFA),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFFFFD8C0), width: 1.2),
+      border: Border.all(
+        color: Theme.of(context).colorScheme.outlineVariant,
+        width: 1.2,
+      ),
     ),
     child: Row(
       children: [
@@ -501,10 +508,7 @@ class _InfoRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                label,
-                style: const TextStyle(color: Colors.black45, fontSize: 12),
-              ),
+              Text(label, style: const TextStyle(fontSize: 12)),
               const SizedBox(height: 2),
               Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
             ],
@@ -546,7 +550,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
   Future<void> _pickImage({required bool card}) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -569,9 +573,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                     color: Color(0xFFFF6500),
                   ),
                 ),
-                title: const Text(
-                  'التقاط صورة بالكاميرا',
-                ),
+                title: const Text('التقاط صورة بالكاميرا'),
                 onTap: () => Navigator.pop(context, ImageSource.camera),
               ),
               ListTile(
@@ -582,9 +584,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                     color: Color(0xFF1263A3),
                   ),
                 ),
-                title: const Text(
-                  'اختيار صورة من الاستوديو',
-                ),
+                title: const Text('اختيار صورة من الاستوديو'),
                 onTap: () => Navigator.pop(context, ImageSource.gallery),
               ),
             ],
@@ -609,7 +609,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
-      backgroundColor: const Color(0xFFFFF9F5),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('معلوماتي'),
         centerTitle: true,
@@ -619,7 +619,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Card(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(22),
@@ -634,22 +634,12 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                       radius: 48,
                       backgroundColor: const Color(0xFFFFE4D4),
                       backgroundImage: _profileImage == null
-                          ? null
+                          ? const AssetImage('assets/add photo.jpeg')
                           : FileImage(_profileImage!),
-                      child: _profileImage == null
-                          ? const Icon(
-                              Icons.add_a_photo_outlined,
-                              color: _ProfilePageState.orange,
-                              size: 34,
-                            )
-                          : null,
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
-                    'اضغط لإضافة صورتك',
-                    style: TextStyle(color: Colors.black54),
-                  ),
+                  const Text('اضغط لإضافة صورتك', style: TextStyle()),
                   const Divider(height: 28),
                   const _InfoRow(
                     icon: Icons.person_outline,
@@ -677,7 +667,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
             behavior: HitTestBehavior.opaque,
             onTap: () => _pickImage(card: true),
             child: Card(
-              color: const Color(0xFFEAF5FF),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(22),
@@ -742,7 +732,9 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                                 width: 82,
                                 height: 82,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFBFE2FF),
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .primaryContainer,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: const Icon(
@@ -818,7 +810,8 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                                   vertical: 7,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: .9),
+                                  color: Theme.of(context).colorScheme.surface
+                                      .withValues(alpha: .92),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: const Text(
@@ -883,7 +876,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                           SizedBox(height: 4),
                           Text(
                             'اضغط لإضافة صورة الكارنيه',
-                            style: TextStyle(color: Colors.black54),
+                            style: TextStyle(),
                           ),
                         ],
                       ),

@@ -80,11 +80,13 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFF9F5), Color(0xFFFFF1E8), Color(0xFFFFDCC6)],
+          colors: Theme.of(context).brightness == Brightness.dark
+              ? const [Color(0xFF050505), Color(0xFF111111), Color(0xFF242424)]
+              : const [Color(0xFFFFF9F5), Color(0xFFFFF1E8), Color(0xFFFFDCC6)],
           stops: [0.0, 0.45, 1.0],
         ),
       ),
@@ -138,7 +140,7 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
                           fit: BoxFit.contain,
                         ),
                         const SizedBox(height: 10),
-                        const Text(
+                        Text(
                           '\u0627\u062d\u0641\u0638 \u0623\u0645\u0627\u0643\u0646\u0643 \u0627\u0644\u0645\u0641\u0636\u0644\u0629',
                           style: TextStyle(
                             fontSize: 20,
@@ -146,11 +148,11 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           '\u0644\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u064a\u0647\u0627 \u0628\u0633\u0631\u0639\u0629',
                           style: TextStyle(
                             fontSize: 14,
-                            color: Color(0xFF6C625D),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -180,7 +182,7 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
                     ? Center(
                         child: Text(
                           '\u0644\u0645 \u062a\u0636\u0641 \u0623\u064a \u0623\u0645\u0627\u0643\u0646 \u0628\u0639\u062f',
-                          style: TextStyle(color: Color(0xFF6C625D)),
+                            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                         ),
                       )
                     : ListView.separated(

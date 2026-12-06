@@ -56,16 +56,22 @@ class _DestinationState extends State<DestinationPage>
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                 ),
               ),
-              for (final option in <(int?, String)>[
-                (null, 'كل الأتوبيسات'),
-                (1, 'بها مقاعد متاحة'),
-              ])
-                RadioListTile<int?>(
-                  value: option.$1,
-                  groupValue: _minimumSeats,
-                  title: Text(option.$2),
-                  onChanged: (value) => Navigator.pop(context, value),
+              RadioGroup<int?>(
+                groupValue: _minimumSeats,
+                onChanged: (value) => Navigator.pop(context, value),
+                child: Column(
+                  children: [
+                    for (final option in <(int?, String)>[
+                      (null, 'كل الأتوبيسات'),
+                      (1, 'بها مقاعد متاحة'),
+                    ])
+                      RadioListTile<int?>(
+                        value: option.$1,
+                        title: Text(option.$2),
+                      ),
+                  ],
                 ),
+              ),
             ],
           ),
         ),
@@ -81,7 +87,7 @@ class _DestinationState extends State<DestinationPage>
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFCF6F1),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           bottom: false,
           child: Column(
@@ -116,10 +122,14 @@ class _DestinationState extends State<DestinationPage>
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFFBF2),
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: const Color(0xFFFFD45A),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outlineVariant,
                                 width: 1.5,
                               ),
                             ),
@@ -165,7 +175,7 @@ class _DestinationState extends State<DestinationPage>
                                 color: Color(0xFFE53935),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Text(
+                              child: Text(
                                 '3',
                                 style: TextStyle(
                                   color: Colors.white,
@@ -290,9 +300,9 @@ class _DestinationState extends State<DestinationPage>
                     IconButton(
                       onPressed: _openFilter,
                       tooltip: 'تصفية',
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.tune,
-                        color: Colors.black54,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         size: 27,
                       ),
                     ),
@@ -354,7 +364,7 @@ class _LocationSearchCard extends StatefulWidget {
 class _LocationSearchCardState extends State<_LocationSearchCard> {
   final _firstController = TextEditingController();
   final _secondController = TextEditingController();
-  bool _firstIsCurrentLocation = true;
+  final bool _firstIsCurrentLocation = true;
 
   Future<void> _locateDirect() async {
     try {
@@ -413,7 +423,7 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
     final first = _firstController.text;
     _firstController.text = _secondController.text;
     _secondController.text = first;
-    _firstIsCurrentLocation = !_firstIsCurrentLocation;
+    widget.onDestinationChanged(_secondController.text.trim());
     setState(() {});
   }
 
@@ -473,9 +483,8 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
     height: 86,
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: const Color(0xFFE7E2DE)),
       boxShadow: const [
         BoxShadow(
           color: Color(0x12000000),
@@ -505,7 +514,10 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
                       ),
                     ),
               Expanded(
-                child: Container(width: 1, color: const Color(0xFFD8D8D8)),
+                child: Container(
+                  width: 1,
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
               _firstIsCurrentLocation
                   ? Container(
@@ -535,21 +547,24 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
                 child: TextField(
                   controller: _firstController,
                   textAlign: TextAlign.right,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                   decoration: InputDecoration(
                     isDense: true,
                     hintText: _firstIsCurrentLocation
                         ? 'موقعك الحالي'
                         : 'اكتب وجهتك',
-                    hintStyle: const TextStyle(
-                      color: Color(0xFF9A9A9A),
+                    hintStyle: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
                     ),
                     border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
                     contentPadding: EdgeInsets.symmetric(vertical: 6),
                     suffixIcon: _firstIsCurrentLocation
                         ? IconButton(
@@ -565,14 +580,7 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 2),
-                child: Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: Color(0xFFE8E4E1),
-                ),
-              ),
+              const SizedBox(height: 4),
               SizedBox(
                 height: 30,
                 child: TextField(
@@ -585,10 +593,12 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
                         ? 'اكتب وجهتك'
                         : 'موقعك الحالي',
                     hintStyle: TextStyle(
-                      color: Color(0xFF9A9A9A),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 12,
                     ),
                     border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
                     contentPadding: EdgeInsets.symmetric(vertical: 6),
                     suffixIcon: !_firstIsCurrentLocation
                         ? IconButton(
@@ -616,8 +626,8 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
             child: Container(
               width: 32,
               height: 32,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFF5EC),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -642,9 +652,9 @@ class _QuickChip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: const Color(0xFFF0EAE5)),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -667,7 +677,7 @@ class _BusTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: Theme.of(context).colorScheme.surface,
     borderRadius: BorderRadius.circular(22),
     elevation: 1.5,
     shadowColor: Colors.black12,
@@ -709,17 +719,20 @@ class _BusTile extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.chevron_left,
                         size: 20,
-                        color: Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ],
                   ),
                   const SizedBox(height: 3),
                   Text(
                     'اتجاه: ${bus.route}',
-                    style: const TextStyle(color: Colors.black54, fontSize: 12),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Row(
@@ -727,16 +740,16 @@ class _BusTile extends StatelessWidget {
                     children: [
                       Text(
                         'مقاعد متاحة ${bus.seats}',
-                        style: const TextStyle(
-                          color: Colors.black45,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 11,
                         ),
                       ),
                       const SizedBox(width: 3),
-                      const Icon(
+                      Icon(
                         Icons.person_outline,
                         size: 14,
-                        color: Colors.black38,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ],
                   ),

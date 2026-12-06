@@ -105,11 +105,13 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         body: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFFFFEFE6), Color(0xFFFFF8F4)],
+              colors: Theme.of(context).brightness == Brightness.dark
+                  ? const [Color(0xFF050505), Color(0xFF242424)]
+                  : const [Color(0xFFFFEFE6), Color(0xFFFFF8F4)],
             ),
           ),
           child: SafeArea(
@@ -163,12 +165,12 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
     child: Stack(
       alignment: Alignment.center,
       children: [
-        const Text(
+        Text(
           'سجل الرحلات',
           style: TextStyle(
             fontSize: 19,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF1E1E1E),
+          color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         Align(
@@ -178,8 +180,8 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
             child: Container(
               width: 46,
               height: 46,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
@@ -189,10 +191,10 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.chevron_right_rounded,
                 size: 30,
-                color: Color(0xFF1E1E1E),
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
@@ -202,7 +204,7 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
   );
 
   Widget _moreButton() => Material(
-    color: Colors.white,
+    color: Theme.of(context).colorScheme.surface,
     elevation: 2,
     shadowColor: const Color(0x22000000),
     shape: const StadiumBorder(),
@@ -218,8 +220,8 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
               _expanded
                   ? 'عرض أقل'
                   : 'عرض المزيد',
-              style: const TextStyle(
-                color: Color(0xFF1E1E1E),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
               ),
@@ -243,7 +245,7 @@ class _EmptyState extends StatelessWidget {
   const _EmptyState();
 
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.symmetric(vertical: 60),
     child: Center(
       child: Text(
@@ -251,7 +253,7 @@ class _EmptyState extends StatelessWidget {
         style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w700,
-          color: Color(0xFF8A8079),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     ),
@@ -276,7 +278,7 @@ class _Filter extends StatelessWidget {
       duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       decoration: BoxDecoration(
-        color: active ? const Color(0xFFFF6A00) : Colors.white,
+        color: active ? const Color(0xFFFF6A00) : Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -289,7 +291,7 @@ class _Filter extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          color: active ? Colors.white : const Color(0xFF1E1E1E),
+          color: active ? Colors.white : Theme.of(context).colorScheme.onSurface,
           fontSize: 14,
           fontWeight: FontWeight.w700,
         ),
@@ -311,7 +313,7 @@ class _TripCard extends StatelessWidget {
     height: 126,
     padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(20),
       boxShadow: const [
         BoxShadow(
@@ -345,10 +347,10 @@ class _TripCard extends StatelessWidget {
                       trip.date,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: _dark,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -361,10 +363,10 @@ class _TripCard extends StatelessWidget {
                 child: Text(
                   trip.time,
                   maxLines: 1,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF3A3A3A),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -376,10 +378,10 @@ class _TripCard extends StatelessWidget {
                       child: Center(
                         child: Text(
                           '${trip.distance} كم',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: _dark,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ),

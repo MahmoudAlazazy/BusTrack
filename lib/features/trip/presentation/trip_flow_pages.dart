@@ -16,11 +16,22 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 2), () {
+    Future.delayed(const Duration(seconds: 10), () {
       if (mounted) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const BusOnRoutePage()),
+          PageRouteBuilder(
+            pageBuilder: (_, _, _) => const BusOnRoutePage(),
+            transitionDuration: const Duration(milliseconds: 500),
+            reverseTransitionDuration: const Duration(milliseconds: 350),
+            transitionsBuilder: (_, animation, _, child) => FadeTransition(
+              opacity: CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeInOut,
+              ),
+              child: child,
+            ),
+          ),
         );
       }
     });
@@ -30,10 +41,11 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
-      backgroundColor: const Color(0xFFFFF9F5),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
+        top: false,
         child: Container(
-          color: const Color(0xFFFFF9F5),
+          color: Colors.transparent,
           child: Column(
             children: [
               Expanded(
@@ -93,7 +105,7 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.surface,
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: const [
                             BoxShadow(color: Color(0x16000000), blurRadius: 8),
@@ -111,10 +123,7 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                             SizedBox(height: 3),
                             Text(
                               'يرجى الانتظار...',
-                              style: TextStyle(
-                                color: Colors.black54,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -149,7 +158,9 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                             ),
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(color: Color(0xFFFFD0C5)),
-                              backgroundColor: Colors.white,
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .surface,
                               shape: const StadiumBorder(),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
@@ -161,9 +172,7 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                             onPressed: () => ScaffoldMessenger.of(context)
                                 .showSnackBar(
                                   const SnackBar(
-                                    content: Text(
-                                      'جاري الاتصال بالسائق...',
-                                    ),
+                                    content: Text('جاري الاتصال بالسائق...'),
                                   ),
                                 ),
                             icon: const Icon(Icons.phone),
@@ -193,22 +202,14 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
   Widget _arrivalCard() => Container(
     padding: const EdgeInsets.symmetric(vertical: 10),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(22),
       boxShadow: const [BoxShadow(color: Color(0x10000000), blurRadius: 8)],
     ),
     child: Row(
       children: [
-        _Stat(
-          '2 min',
-          'الوقت المتبقي',
-          true,
-        ),
-        _Stat(
-          'محطة',
-          'حتى الوصول',
-          false,
-        ),
+        _Stat('2 min', 'الوقت المتبقي', true),
+        _Stat('محطة', 'حتى الوصول', false),
         Expanded(
           child: Image.asset(
             'assets/bus.png',
@@ -217,10 +218,7 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
             fit: BoxFit.contain,
           ),
         ),
-        Text(
-          'خط 245',
-          style: TextStyle(fontWeight: FontWeight.w900),
-        ),
+        Text('خط 245', style: TextStyle(fontWeight: FontWeight.w900)),
         SizedBox(width: 12),
       ],
     ),
@@ -229,14 +227,14 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
   Widget _driverCard() => Container(
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(22),
     ),
-    child: const Row(
+    child: Row(
       children: [
         CircleAvatar(
           radius: 28,
-          backgroundColor: Color(0xFFFFE8D6),
+          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
           child: Icon(Icons.person, color: orange, size: 36),
         ),
         SizedBox(width: 12),
@@ -256,8 +254,13 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
           ),
         ),
         CircleAvatar(
-          backgroundColor: Color(0xFFFFF5F0),
-          child: Icon(Icons.phone, color: Colors.black87),
+          backgroundColor: Theme.of(context)
+              .colorScheme
+              .surfaceContainerHighest,
+          child: Icon(
+            Icons.phone,
+            color: Theme.of(context).colorScheme.primary,
+          ),
         ),
       ],
     ),
@@ -276,14 +279,21 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 4), () {
+    Future.delayed(const Duration(seconds: 10), () {
       if (mounted) {
         Navigator.pushReplacement(
           context,
           PageRouteBuilder(
             pageBuilder: (_, _, _) => const TripPage(),
-            transitionDuration: Duration.zero,
-            reverseTransitionDuration: Duration.zero,
+            transitionDuration: const Duration(milliseconds: 500),
+            reverseTransitionDuration: const Duration(milliseconds: 350),
+            transitionsBuilder: (_, animation, _, child) => FadeTransition(
+              opacity: CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeInOut,
+              ),
+              child: child,
+            ),
           ),
         );
       }
@@ -294,10 +304,10 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
-      backgroundColor: const Color(0xFFFFF9F5),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Container(
-          color: const Color(0xFFFFF9F5),
+          color: Colors.transparent,
           child: Column(
             children: [
               Expanded(
@@ -323,7 +333,7 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.surface,
                           borderRadius: BorderRadius.circular(25),
                           boxShadow: const [
                             BoxShadow(color: Color(0x18000000), blurRadius: 8),
@@ -348,12 +358,12 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
                         size: 54,
                       ),
                     ),
-                    const Positioned(
+                    Positioned(
                       top: 216,
                       right: 138,
                       child: Icon(
                         Icons.location_on,
-                        color: Colors.brown,
+                        color: Theme.of(context).colorScheme.primary,
                         size: 48,
                       ),
                     ),
@@ -377,9 +387,7 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
                         onPressed: () => ScaffoldMessenger.of(context)
                             .showSnackBar(
                               const SnackBar(
-                                content: Text(
-                                  'جاري الاتصال بالسائق...',
-                                ),
+                                content: Text('جاري الاتصال بالسائق...'),
                               ),
                             ),
                         icon: const Icon(Icons.phone, size: 28),
@@ -391,8 +399,12 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
                           ),
                         ),
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFFFE2CE),
-                          foregroundColor: orange,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .onPrimary,
                           shape: const StadiumBorder(),
                         ),
                       ),
@@ -412,8 +424,14 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
                           ),
                         ),
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFFFFE2CE),
-                          foregroundColor: orange,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
+                          foregroundColor: Theme.of(context).colorScheme.error,
+                          side: BorderSide(
+                            color: Theme.of(context).colorScheme.error,
+                            width: 1.3,
+                          ),
                           shape: const StadiumBorder(),
                         ),
                       ),
@@ -435,7 +453,7 @@ class _RouteInfo extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 13),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(22),
       boxShadow: const [BoxShadow(color: Color(0x18000000), blurRadius: 8)],
     ),
@@ -472,15 +490,12 @@ class _Stat extends StatelessWidget {
         Text(
           value,
           style: TextStyle(
-            color: highlight ? _orange : Colors.black87,
+            color: highlight ? _orange : null,
             fontSize: 19,
             fontWeight: FontWeight.w900,
           ),
         ),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 11, color: Colors.black54),
-        ),
+        Text(label, style: const TextStyle(fontSize: 11)),
       ],
     ),
   );
@@ -492,12 +507,16 @@ class _RoundIcon extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: Theme.of(context).colorScheme.surface,
     shape: const CircleBorder(),
     child: InkWell(
       onTap: onTap ?? () => Navigator.pop(context),
       customBorder: const CircleBorder(),
-      child: SizedBox(width: 46, height: 46, child: Icon(icon)),
+      child: SizedBox(
+        width: 46,
+        height: 46,
+        child: Icon(icon, color: Theme.of(context).colorScheme.onSurface),
+      ),
     ),
   );
 }

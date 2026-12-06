@@ -39,7 +39,7 @@ class BusMapView extends StatelessWidget {
             children: [
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.example.bustrcker',
+                userAgentPackageName: 'com.bus.tracker',
               ),
               PolylineLayer(
                 polylines: [
@@ -76,13 +76,16 @@ class BusMapView extends StatelessWidget {
                     vertical: 9,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(22),
-                    boxShadow: const [
-                      BoxShadow(color: Colors.black12, blurRadius: 6),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: .18),
+                        blurRadius: 6,
+                      ),
                     ],
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Text(
                         'تحديد موقعي',
@@ -143,9 +146,11 @@ class _DestinationLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(14),
-      boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)],
+      boxShadow: [
+        BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 6),
+      ],
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

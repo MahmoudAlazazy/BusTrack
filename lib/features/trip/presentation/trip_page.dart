@@ -42,7 +42,7 @@ class _TripPageState extends State<TripPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFFFF9F5),
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
     body: LayoutBuilder(
       builder: (context, constraints) {
         final mapHeight = constraints.maxHeight * .57;
@@ -110,9 +110,7 @@ class _TripPageState extends State<TripPage> {
                             backgroundColor: const Color(0xFFFF6500),
                             shape: const StadiumBorder(),
                           ),
-                          child: const Text(
-                            'إنهاء الرحلة',
-                          ),
+                          child: const Text('إنهاء الرحلة'),
                         ),
                       ),
                     ),
@@ -133,7 +131,7 @@ class _CircleAction extends StatelessWidget {
   const _CircleAction({required this.icon, required this.onTap});
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: Theme.of(context).colorScheme.surface,
     shape: const CircleBorder(),
     elevation: 2,
     child: InkWell(
@@ -142,7 +140,11 @@ class _CircleAction extends StatelessWidget {
       child: SizedBox(
         width: 52,
         height: 52,
-        child: Icon(icon, color: const Color(0xFFFF6500), size: 27),
+        child: Icon(
+          icon,
+          color: Theme.of(context).colorScheme.primary,
+          size: 27,
+        ),
       ),
     ),
   );
@@ -153,7 +155,7 @@ class _StationBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(36),
       boxShadow: const [
         BoxShadow(
@@ -168,7 +170,7 @@ class _StationBanner extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: 22,
-          backgroundColor: Color(0xFFFFE5D8),
+          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
           child: Image.asset(
             'assets/bus.png',
             width: 34,
@@ -186,10 +188,7 @@ class _StationBanner extends StatelessWidget {
             ),
             Text(
               'جامعة القاهرة',
-              style: TextStyle(
-                color: Colors.black54,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -225,7 +224,7 @@ class _UserMarker extends StatelessWidget {
     width: 30,
     height: 30,
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: BoxShape.circle,
       border: Border.all(color: const Color(0xFF1769FF), width: 4),
       boxShadow: const [
@@ -240,7 +239,7 @@ class _DistanceBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFF3EC),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(16),
       boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 8)],
     ),
@@ -258,8 +257,8 @@ class _ProgressSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-    decoration: const BoxDecoration(
-      color: Colors.white,
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(28),
         bottom: Radius.circular(28),
@@ -277,8 +276,7 @@ class _ProgressSummary extends StatelessWidget {
             ),
             Expanded(child: _ProgressLine()),
             _ProgressNode(
-              label:
-                  'المحطة الحالية',
+              label: 'المحطة الحالية',
               icon: Icons.directions_bus,
               active: true,
               useBusImage: true,
@@ -336,13 +334,15 @@ class _ProgressNode extends StatelessWidget {
         CircleAvatar(
           radius: 20,
           backgroundColor: active
-              ? const Color(0xFFFFE1CD)
-              : const Color(0xFFE6E6E6),
+              ? Theme.of(context).colorScheme.primaryContainer
+              : Theme.of(context).colorScheme.surfaceContainerHighest,
           child: useBusImage
               ? Image.asset('assets/bus.png', width: 32, height: 32)
               : Icon(
                   icon,
-                  color: active ? const Color(0xFFFF6500) : Colors.grey,
+                  color: active
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                   size: 24,
                 ),
         ),
@@ -352,7 +352,6 @@ class _ProgressNode extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             fontWeight: active ? FontWeight.w900 : FontWeight.bold,
-            color: active ? Colors.black : Colors.black54,
             fontSize: 12,
           ),
         ),
@@ -384,13 +383,7 @@ class _Stat extends StatelessWidget {
           fontWeight: FontWeight.w900,
         ),
       ),
-      Text(
-        label,
-        style: const TextStyle(
-          color: Colors.black54,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+      Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
     ],
   );
 }
@@ -401,7 +394,7 @@ class _NearlyArrived extends StatelessWidget {
     margin: const EdgeInsets.symmetric(horizontal: 8),
     padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFE5D8),
+      color: Theme.of(context).colorScheme.primaryContainer,
       borderRadius: BorderRadius.circular(24),
     ),
     child: const Row(
@@ -415,10 +408,7 @@ class _NearlyArrived extends StatelessWidget {
               ),
               Text(
                 'بعد محطة واحدة فقط',
-                style: TextStyle(
-                  color: Colors.black54,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontWeight: FontWeight.bold),
               ),
             ],
           ),

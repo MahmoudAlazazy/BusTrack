@@ -1,119 +1,147 @@
 import 'package:flutter/material.dart';
 
-class SupportPage extends StatelessWidget {
+class SupportPage extends StatefulWidget {
   const SupportPage({super.key});
+
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
-      backgroundColor: const Color(0xFFFFF9F5),
-      extendBodyBehindAppBar: true,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 24),
-        child: Column(
+  State<SupportPage> createState() => _SupportPageState();
+}
+
+class _SupportPageState extends State<SupportPage> {
+  final _messageController = TextEditingController();
+  final List<String> _messages = [];
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    super.dispose();
+  }
+
+  void _sendMessage() {
+    final message = _messageController.text.trim();
+    if (message.isEmpty) return;
+    setState(() => _messages.add(message));
+    _messageController.clear();
+    FocusScope.of(context).unfocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? Colors.black
+            : Theme.of(context).scaffoldBackgroundColor,
+        body: Column(
           children: [
-            Stack(
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  height: 290,
-                  child: Image.asset(
-                    'assets/support_agent.png',
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topCenter,
-                  ),
+            if (_messages.isEmpty) ...[
+              const Spacer(),
+              SizedBox(
+                height: 260,
+                width: double.infinity,
+                child: Image.asset(
+                  'assets/support_agent2_transparent.png',
+                  fit: BoxFit.contain,
                 ),
-                SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          onPressed: () => Navigator.maybePop(context),
-                          icon: const Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            size: 22,
-                          ),
-                        ),
-                        const Spacer(),
-                        const SizedBox(width: 48),
-                      ],
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'ليس لديك أي محادثات حالياً',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                'يمكنك بدء محادثة جديدة مع فريق الدعم الفني',
+                style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
+              ),
+            ],
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                itemCount: _messages.length,
+                itemBuilder: (context, index) => Align(
+                  alignment: Alignment.centerRight,
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 11,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Text(
+                      _messages[index],
+                      style: TextStyle(
+                        color: scheme.onPrimaryContainer,
+                        fontSize: 15,
+                      ),
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
-            const Text(
-              '\u0643\u064a\u0641 \u064a\u0645\u0643\u0646\u0646\u0627 \u0645\u0633\u0627\u0639\u062f\u062a\u0643\u061f',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 3),
-            const Text(
-              '\u0627\u062e\u062a\u0631 \u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u062a\u0648\u0627\u0635\u0644 \u0627\u0644\u0645\u0646\u0627\u0633\u0628\u0629 \u0644\u0643',
-              style: TextStyle(fontSize: 13, color: Color(0xFF756B66)),
-            ),
-            const SizedBox(height: 18),
-            _SupportOption(
-              title: '\u0625\u0631\u0633\u0627\u0644 \u0634\u0643\u0648\u0649',
-              icon: Icons.headset_mic_rounded,
-            ),
-            _SupportOption(
-              title: '\u0627\u0644\u0623\u0633\u0626\u0644\u0629 \u0627\u0644\u0634\u0627\u0626\u0639\u0629',
-              icon: Icons.help_outline_rounded,
-            ),
-            _SupportOption(
-              title: '\u062a\u0648\u0627\u0635\u0644 \u0639\u0628\u0631 \u0648\u0627\u062a\u0633\u0627\u0628',
-              icon: Icons.phone_rounded,
-              color: const Color(0xFF0BAA55),
+            Container(
+              padding: const EdgeInsets.fromLTRB(4, 9, 5, 12),
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                border: Border(top: BorderSide(color: scheme.outlineVariant)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _messageController,
+                      textDirection: TextDirection.rtl,
+                      onSubmitted: (_) => _sendMessage(),
+                      decoration: InputDecoration(
+                        hintText: 'اكتب رسالتك هنا...',
+                        hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+                        filled: true,
+                        fillColor: scheme.surfaceContainerHighest,
+                        suffixIcon: Icon(
+                          Icons.sentiment_satisfied_alt_outlined,
+                          color: scheme.onSurfaceVariant,
+                          size: 24,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide(color: scheme.outlineVariant),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(24),
+                          borderSide: BorderSide(color: scheme.outlineVariant),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: scheme.primary,
+                    child: IconButton(
+                      onPressed: _sendMessage,
+                      tooltip: 'إرسال الرسالة',
+                      icon: const Icon(
+                        Icons.send_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
       ),
-    ),
-  );
-}
-
-class _SupportOption extends StatelessWidget {
-  const _SupportOption({
-    required this.title,
-    required this.icon,
-    this.color = const Color(0xFF202431),
-  });
-  final String title;
-  final IconData icon;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(34, 0, 34, 10),
-    child: Material(
-      color: Colors.white,
-      elevation: 1,
-      borderRadius: BorderRadius.circular(30),
-      child: InkWell(
-        onTap: () {},
-        borderRadius: BorderRadius.circular(30),
-        child: SizedBox(
-          height: 50,
-          child: Row(
-            children: [
-              const SizedBox(width: 18),
-              Icon(icon, color: color, size: 25),
-              Expanded(
-                child: Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 43),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
+    );
+  }
 }

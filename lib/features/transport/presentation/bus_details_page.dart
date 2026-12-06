@@ -16,7 +16,9 @@ class BusDetailsPage extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFFF9F5),
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? Colors.black
+            : Theme.of(context).scaffoldBackgroundColor,
         body: Stack(
           children: [
             Positioned(
@@ -33,8 +35,10 @@ class BusDetailsPage extends StatelessWidget {
                     const SizedBox(height: 320),
                     Container(
                       padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.black
+                            : Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.vertical(
                           top: Radius.circular(30),
                         ),
@@ -49,9 +53,9 @@ class BusDetailsPage extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          _summary(),
+                          _summary(context),
                           const SizedBox(height: 10),
-                          _driver(),
+                          _driver(context),
                           const SizedBox(height: 14),
                           const Align(
                             alignment: Alignment.centerRight,
@@ -97,45 +101,52 @@ class BusDetailsPage extends StatelessWidget {
                 ),
               ),
             ),
+            Positioned(
+              top: 42,
+              left: 14,
+              child: _Circle(
+                icon: Icons.arrow_forward_ios,
+                onTap: () {
+                  final navigator = Navigator.of(context);
+                  if (navigator.canPop()) {
+                    navigator.pop();
+                  } else {
+                    navigator.pushReplacement(
+                      MaterialPageRoute(builder: (_) => const HomePage()),
+                    );
+                  }
+                },
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _summary() => Container(
+  Widget _summary(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 10),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFFCFA),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(18),
     ),
     child: Row(
       children: [
-        const _Info(
-          '8 min',
-          'الوقت المتوقع',
-          orange,
-        ),
-        _Info(
-          'خط ${bus.line}',
-          'اتجاه: ميدان التحرير',
-          Colors.black87,
-        ),
-        const _Info(
-          '18',
-          'مقاعد متاحة',
-          Colors.black87,
-        ),
+        const _Info('8 min', 'الوقت المتوقع', orange),
+        _Info('خط ${bus.line}', 'اتجاه: ميدان التحرير'),
+        const _Info('18', 'مقاعد متاحة'),
       ],
     ),
   );
 
-  Widget _driver() => Container(
+  Widget _driver(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(18),
-      boxShadow: const [BoxShadow(color: Color(0x10000000), blurRadius: 8)],
+      boxShadow: [
+        BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 8),
+      ],
     ),
     child: Directionality(
       textDirection: TextDirection.ltr,
@@ -143,7 +154,7 @@ class BusDetailsPage extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 26,
-            backgroundColor: const Color(0xFFFFE8D6),
+            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
             child: ClipOval(
               child: Image.asset('assets/driver.png', width: 52, height: 52),
             ),
@@ -157,25 +168,22 @@ class BusDetailsPage extends StatelessWidget {
                   'أحمد محمد',
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
                 ),
-                Text(
-                  '4.8 ⭐',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
+                Text('4.8 ⭐', style: TextStyle(fontWeight: FontWeight.bold)),
               ],
             ),
           ),
-          const SizedBox(
+          SizedBox(
             height: 48,
-            child: VerticalDivider(color: Color(0xFFE0E0E0), thickness: 1),
+            child: VerticalDivider(
+              color: Theme.of(context).colorScheme.outlineVariant,
+              thickness: 1,
+            ),
           ),
           const SizedBox(width: 14),
           const Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                'رقم الأتوبيس',
-                style: TextStyle(color: Colors.black54),
-              ),
+              Text('رقم الأتوبيس', style: TextStyle()),
               Text(
                 'A7263',
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
@@ -191,7 +199,7 @@ class BusDetailsPage extends StatelessWidget {
 }
 
 class _Info extends StatelessWidget {
-  const _Info(this.value, this.label, this.color);
+  const _Info(this.value, this.label, [this.color = const Color(0xFFFF6500)]);
   final String value, label;
   final Color color;
   @override
@@ -209,7 +217,7 @@ class _Info extends StatelessWidget {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 11, color: Colors.black54),
+          style: const TextStyle(fontSize: 11),
         ),
       ],
     ),
@@ -221,17 +229,6 @@ class _RouteMap extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     children: [
       const BusMapView(),
-      Positioned(
-        top: 42,
-        left: 14,
-        child: _Circle(
-          icon: Icons.arrow_forward_ios,
-          onTap: () => Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (_) => const HomePage()),
-          ),
-        ),
-      ),
       const Positioned(
         top: 78,
         right: 70,
@@ -250,12 +247,16 @@ class _Circle extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: Theme.of(context).colorScheme.surface,
     shape: const CircleBorder(),
     child: InkWell(
       onTap: onTap,
       customBorder: const CircleBorder(),
-      child: SizedBox(width: 48, height: 48, child: Icon(icon)),
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: Icon(icon, color: Theme.of(context).colorScheme.primary),
+      ),
     ),
   );
 }

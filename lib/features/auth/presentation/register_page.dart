@@ -18,6 +18,7 @@ class _RegisterPageState extends State<RegisterPage> {
   bool obscureConfirm = true;
 
   File? idImage; // الصورة اللي اختارها المستخدم
+  File? profileImage;
   final _picker = ImagePicker();
 
   final nameCtrl = TextEditingController();
@@ -73,11 +74,7 @@ class _RegisterPageState extends State<RegisterPage> {
       if (size > 5 * 1024 * 1024) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'حجم الصورة يجب ألا يتعدى 5 MB',
-            ),
-          ),
+          const SnackBar(content: Text('حجم الصورة يجب ألا يتعدى 5 MB')),
         );
         return;
       }
@@ -85,19 +82,63 @@ class _RegisterPageState extends State<RegisterPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'تعذر الوصول للكاميرا أو المعرض',
-          ),
-        ),
+        const SnackBar(content: Text('تعذر الوصول للكاميرا أو المعرض')),
       );
     }
+  }
+
+  Future<void> _pickProfileImage(ImageSource source) async {
+    try {
+      final picked = await _picker.pickImage(
+        source: source,
+        imageQuality: 85,
+        maxWidth: 1600,
+      );
+      if (picked != null && mounted) {
+        setState(() => profileImage = File(picked.path));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر الوصول للكاميرا أو المعرض')),
+      );
+    }
+  }
+
+  void _showProfilePickerSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_rounded, color: _orange),
+              title: const Text('التقاط صورة بالكاميرا'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickProfileImage(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded, color: _orange),
+              title: const Text('اختيار صورة من المعرض'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickProfileImage(ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _showPickerSheet() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -167,22 +208,16 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
-      backgroundColor: const Color(0xFFFFF9F5),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_forward_ios_rounded, color: _navy),
-          onPressed: () => Navigator.pop(context),
-        ),
-        centerTitle: true,
-        title: const Text(
-          'إنشاء حساب',
-          style: TextStyle(
-            color: _navy,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
+          icon: Icon(
+            Icons.arrow_forward_ios_rounded,
+            color: Theme.of(context).colorScheme.primary,
           ),
+          onPressed: () => Navigator.pop(context),
         ),
       ),
       body: SafeArea(
@@ -191,45 +226,65 @@ class _RegisterPageState extends State<RegisterPage> {
           child: Column(
             children: [
               // صورة البروفايل الدائرية
-              Container(
-                width: 150,
-                height: 150,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFFE6D6),
-                  shape: BoxShape.circle,
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    const Icon(Icons.person_rounded, size: 100, color: _orange),
-                    Positioned(
-                      bottom: 14,
-                      left: 14,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: _orange,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFFFFF9F5),
-                            width: 3,
+              InkWell(
+                onTap: _showProfilePickerSheet,
+                borderRadius: BorderRadius.circular(75),
+                child: Container(
+                  width: 175,
+                  height: 175,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      ClipOval(
+                        child: profileImage == null
+                            ? Image.asset(
+                                'assets/add photo.jpeg',
+                                width: 175,
+                                height: 175,
+                                fit: BoxFit.cover,
+                              )
+                            : Image.file(
+                                profileImage!,
+                                width: 175,
+                                height: 175,
+                                fit: BoxFit.cover,
+                              ),
+                      ),
+                      Positioned(
+                        bottom: 14,
+                        left: 14,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: _orange,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFFFFF9F5),
+                              width: 3,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.add_rounded,
+                            color: Colors.white,
+                            size: 22,
                           ),
                         ),
-                        child: const Icon(
-                          Icons.add_rounded,
-                          color: Colors.white,
-                          size: 22,
-                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'أدخل بياناتك للانضمام إلى BusTrack',
                 style: TextStyle(
-                  color: _navy,
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 13,
                   fontWeight: FontWeight.w900,
                 ),
@@ -353,7 +408,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     borderRadius: BorderRadius.circular(18),
                     boxShadow: [
                       BoxShadow(
-                        color: _orange.withOpacity(0.30),
+                        color: _orange.withValues(alpha: 0.30),
                         blurRadius: 12,
                         offset: const Offset(0, 5),
                       ),
@@ -368,7 +423,6 @@ class _RegisterPageState extends State<RegisterPage> {
                         padding: EdgeInsets.symmetric(horizontal: 16),
                         child: Row(
                           children: [
-                            SizedBox(width: 24),
                             Expanded(
                               child: Text(
                                 'إنشاء الحساب',
@@ -379,11 +433,6 @@ class _RegisterPageState extends State<RegisterPage> {
                                   color: Colors.white,
                                 ),
                               ),
-                            ),
-                            Icon(
-                              Icons.chevron_left_rounded,
-                              color: Colors.white,
-                              size: 28,
                             ),
                           ],
                         ),
@@ -526,8 +575,8 @@ class _RegisterField extends StatelessWidget {
     keyboardType: keyboardType,
     decoration: InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(
-        color: Color(0xFF8A8A8A),
+      hintStyle: TextStyle(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
         fontWeight: FontWeight.w700,
       ),
       prefixIcon: Padding(
@@ -535,23 +584,32 @@ class _RegisterField extends StatelessWidget {
         child: Container(
           width: 40,
           decoration: BoxDecoration(
-            color: const Color(0xFFEDEDED),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: const Color(0xFF6B6B6B), size: 22),
+          child: Icon(
+            icon,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            size: 22,
+          ),
         ),
       ),
       suffixIcon: suffix,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: Theme.of(context).colorScheme.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0xFFE0DCDC)),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0xFFFF6500), width: 1.5),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 1.5,
+        ),
       ),
     ),
   );

@@ -18,20 +18,20 @@ class _OnboardingState extends State<OnboardingPage> {
   static const _pages = [
     _PageData(
       title: 'رحلتك أسهل',
-      description: 'تابع الأتوبيسات في الوقت الحقيقي\nواختر الأقرب لك',
-      asset: 'assets/onboarding_easy.png',
+      description: 'تتبع الأتوبيسات في الوقت الحقيقي\nواختر الأقرب لك',
+      asset: 'assets/حافلة المدينة مع دبوس الملاحة.png',
       accent: Color(0xFFFF6500),
     ),
     _PageData(
       title: 'خطوط متعددة',
       description: 'اكتشف جميع الخطوط\nوالمسارات بسهولة',
-      asset: 'assets/onboarding_routes.png',
+      asset: 'assets/تطبيق وصلني_ تنبيه الحافلة@endsection.png',
       accent: Color(0xFF2A8FDC),
     ),
     _PageData(
       title: 'تنبيهات فورية',
       description: 'اعرف موعد وصول الأتوبيس\nوتابع الرحلة لحظة بلحظة',
-      asset: 'assets/onboarding_alerts.png',
+      asset: 'assets/رحلتك الجامعية أسهل مع وصلني.png',
       accent: Color(0xFFFF6500),
     ),
   ];
@@ -61,7 +61,7 @@ class _OnboardingState extends State<OnboardingPage> {
     final page = _pages[_index];
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
           // الصورة (بتتحرك مع السوايب) بحافة سفلية منحنية
@@ -92,21 +92,21 @@ class _OnboardingState extends State<OnboardingPage> {
                           Text(
                             page.title,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 30,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF20212B),
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                           const SizedBox(height: 14),
                           Text(
                             page.description,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 19,
                               height: 1.45,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF20212B),
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                         ],
@@ -131,24 +131,12 @@ class _OnboardingState extends State<OnboardingPage> {
                           foregroundColor: Colors.white,
                           shape: const StadiumBorder(),
                         ),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: const [
-                            Text(
-                              'التالي',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: Padding(
-                                padding: EdgeInsets.only(right: 12),
-                                child: Icon(Icons.arrow_forward, size: 24),
-                              ),
-                            ),
-                          ],
+                        child: const Text(
+                          'التالي',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
                       ),
                     ),

@@ -1,4 +1,4 @@
-package com.example.bustrcker
+package com.bus.tracker
 
 import io.flutter.embedding.android.FlutterActivity
 

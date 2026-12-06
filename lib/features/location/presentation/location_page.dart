@@ -34,7 +34,6 @@ class LocationPage extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 18,
                   height: 1.6,
-                  color: Colors.black54,
                 ),
               ),
               const Spacer(),
@@ -59,7 +58,7 @@ class LocationPage extends StatelessWidget {
                 onPressed: () => _go(context),
                 child: const Text(
                   'لاحقاً',
-                  style: TextStyle(fontSize: 17, color: Colors.black54),
+                  style: TextStyle(fontSize: 17),
                 ),
               ),
             ],

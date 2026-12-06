@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../settings/presentation/settings_page.dart';
+import '../../home/presentation/home_page.dart';
 
 const _orange = Color(0xFFFF6500);
 
@@ -9,10 +9,13 @@ class NotificationsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final notifications = <Object>[];
+    final hasNotifications = notifications.isNotEmpty;
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFFF9F5),
+        backgroundColor: Colors.black,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
@@ -29,48 +32,40 @@ class NotificationsPage extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    Material(
-                      color: Colors.white,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const SettingsPage(),
-                          ),
-                        ),
-                        customBorder: const CircleBorder(),
-                        child: const SizedBox(
-                          width: 42,
-                          height: 42,
-                          child: Icon(Icons.settings_outlined),
-                        ),
+                    IconButton(
+                      tooltip: 'Ø§Ù„Ø±Ø¬ÙˆØ¹ Ù„Ù„Ø±Ø¦ÙŠØ³ÙŠØ©',
+                      onPressed: () => Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(builder: (_) => const HomePage()),
+                        (route) => false,
                       ),
+                      icon: const Icon(Icons.arrow_back_ios_new),
                     ),
                   ],
                 ),
                 const SizedBox(height: 18),
-                const _NotificationCard(
-                  icon: Icons.check_circle,
-                  title: 'رحلتك انتهت بنجاح',
-                  subtitle: 'شكرًا لاستخدامك تطبيقنا',
-                  time: 'منذ ساعة',
-                  color: Colors.green,
-                ),
-                const _NotificationCard(
-                  icon: Icons.notifications_active,
-                  title: 'تحديث جديد للتطبيق',
-                  subtitle: 'استمتع بمزايا أفضل',
-                  time: 'منذ يوم',
-                  color: _orange,
-                ),
-                const _NotificationCard(
-                  icon: Icons.security,
-                  title: 'استرداد قيمة الأجرة',
-                  subtitle: 'تمت إضافة قيمة الأجرة إلى محفظتك',
-                  time: 'منذ يومين',
-                  color: _orange,
-                ),
+                if (hasNotifications) ...[
+                  const _NotificationCard(
+                    title: 'رحلتك انتهت بنجاح',
+                    subtitle: 'شكرًا لاستخدامك تطبيقنا',
+                    time: 'منذ ساعة',
+                    color: Colors.green,
+                  ),
+                  const _NotificationCard(
+                    title: 'تحديث جديد للتطبيق',
+                    subtitle: 'استمتع بمزايا أفضل',
+                    time: 'منذ يوم',
+                    color: _orange,
+                  ),
+                  const _NotificationCard(
+                    title: 'استرداد قيمة الأجرة',
+                    subtitle: 'تمت إضافة قيمة الأجرة إلى محفظتك',
+                    time: 'منذ يومين',
+                    color: _orange,
+                  ),
+                ],
+                if (!hasNotifications)
+                  const Expanded(child: _EmptyNotifications()),
               ],
             ),
           ),
@@ -80,16 +75,29 @@ class NotificationsPage extends StatelessWidget {
   }
 }
 
+class _EmptyNotifications extends StatelessWidget {
+  const _EmptyNotifications();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Image.asset(
+        'assets/no notification yet.jpeg',
+        width: 250,
+        fit: BoxFit.contain,
+      ),
+    );
+  }
+}
+
 class _NotificationCard extends StatelessWidget {
   const _NotificationCard({
-    required this.icon,
     required this.title,
     required this.subtitle,
     required this.time,
     required this.color,
   });
 
-  final IconData icon;
   final String title;
   final String subtitle;
   final String time;
@@ -97,55 +105,66 @@ class _NotificationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        boxShadow: const [BoxShadow(color: Color(0x10000000), blurRadius: 6)],
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: isDark ? .35 : .45),
+        ),
       ),
       child: Row(
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: .12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: 25),
-          ),
-          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
                   time,
-                  style: const TextStyle(fontSize: 9, color: Colors.black54),
-                ),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
+                const SizedBox(height: 2),
+                Text(
+                  title,
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 11, color: Colors.black54),
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 11,
+                  ),
                 ),
               ],
             ),
           ),
-          Container(
-            width: 7,
-            height: 7,
-            decoration: const BoxDecoration(
-              color: _orange,
-              shape: BoxShape.circle,
+          const SizedBox(width: 10),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: _orange.withValues(alpha: isDark ? .9 : 1),
+              borderRadius: BorderRadius.circular(4),
             ),
+            child: const SizedBox(width: 4, height: 42),
           ),
         ],
       ),
