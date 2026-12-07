@@ -78,27 +78,32 @@ class _SupportPageState extends State<SupportPage> {
         ),
         body: Column(
           children: [
-            if (_messages.isEmpty) ...[
-              const Spacer(),
-              SizedBox(
-                height: 260,
-                width: double.infinity,
-                child: Image.asset(
-                  'assets/support_agent2_transparent.png',
-                  fit: BoxFit.contain,
+            if (_messages.isEmpty)
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Image.asset(
+                        'assets/support_agent2_transparent.png',
+                        width: double.infinity,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      context.l10n.get('noSupportChats'),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      context.l10n.get('supportPrompt'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 20),
-              Text(
-                context.l10n.get('noSupportChats'),
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                context.l10n.get('supportPrompt'),
-                style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
-              ),
-            ],
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(24, 80, 24, 16),

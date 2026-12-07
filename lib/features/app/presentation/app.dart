@@ -197,7 +197,7 @@ class _SplashState extends State<SplashPage>
       vsync: this,
       duration: const Duration(milliseconds: 2200),
     )..forward();
-    Future.delayed(const Duration(milliseconds: 2200), () {
+    Future.delayed(const Duration(seconds: 5), () {
       if (mounted) {
         Navigator.pushReplacement(
           context,
