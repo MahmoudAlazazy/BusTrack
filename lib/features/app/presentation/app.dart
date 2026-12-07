@@ -220,6 +220,15 @@ class _SplashState extends State<SplashPage>
         ? const AlwaysStoppedAnimation(1.0)
         : _controller;
     return Scaffold(
+      body: SizedBox.expand(
+        child: Image.asset(
+          'assets/Gemini_Generated_Image_mmxaclmmxaclmmxa.jpg',
+          fit: BoxFit.cover,
+        ),
+      ),
+    );
+    // ignore: dead_code
+    return Scaffold(
       backgroundColor: const Color(0xFF090D18),
       body: AnimatedBuilder(
         animation: progress,
