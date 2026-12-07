@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../home/presentation/home_page.dart';
 
 class LocationPage extends StatelessWidget {
@@ -23,13 +24,13 @@ class LocationPage extends StatelessWidget {
                 child: Image.asset('assets/location_permission.png'),
               ),
               const SizedBox(height: 34),
-              const Text(
-                'امنح إذن الموقع',
+              Text(
+                context.l10n.get('allowLocation'),
                 style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'لإظهار موقعك على الخريطة\nومعرفة أقرب الأتوبيسات',
+              Text(
+                context.l10n.get('locationBody'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 18,
@@ -48,16 +49,16 @@ class LocationPage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(18),
                     ),
                   ),
-                  child: const Text(
-                    'السماح الآن',
+                  child: Text(
+                    context.l10n.get('allowNow'),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
               TextButton(
                 onPressed: () => _go(context),
-                child: const Text(
-                  'لاحقاً',
+                child: Text(
+                  context.l10n.get('later'),
                   style: TextStyle(fontSize: 17),
                 ),
               ),

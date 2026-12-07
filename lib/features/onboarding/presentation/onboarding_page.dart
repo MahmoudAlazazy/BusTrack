@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../auth/presentation/login_page.dart';
 
 class OnboardingPage extends StatefulWidget {
@@ -17,20 +18,17 @@ class _OnboardingState extends State<OnboardingPage> {
 
   static const _pages = [
     _PageData(
-      title: 'رحلتك أسهل',
-      description: 'تتبع الأتوبيسات في الوقت الحقيقي\nواختر الأقرب لك',
+      titleKey: 'onboardingEasy', descriptionKey: 'onboardingEasyBody',
       asset: 'assets/حافلة المدينة مع دبوس الملاحة.png',
       accent: Color(0xFFFF6500),
     ),
     _PageData(
-      title: 'خطوط متعددة',
-      description: 'اكتشف جميع الخطوط\nوالمسارات بسهولة',
+      titleKey: 'onboardingRoutes', descriptionKey: 'onboardingRoutesBody',
       asset: 'assets/تطبيق وصلني_ تنبيه الحافلة@endsection.png',
       accent: Color(0xFF2A8FDC),
     ),
     _PageData(
-      title: 'تنبيهات فورية',
-      description: 'اعرف موعد وصول الأتوبيس\nوتابع الرحلة لحظة بلحظة',
+      titleKey: 'onboardingAlerts', descriptionKey: 'onboardingAlertsBody',
       asset: 'assets/رحلتك الجامعية أسهل مع وصلني.png',
       accent: Color(0xFFFF6500),
     ),
@@ -90,7 +88,7 @@ class _OnboardingState extends State<OnboardingPage> {
                         key: ValueKey(_index),
                         children: [
                           Text(
-                            page.title,
+                            context.l10n.get(page.titleKey),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 30,
@@ -100,7 +98,7 @@ class _OnboardingState extends State<OnboardingPage> {
                           ),
                           const SizedBox(height: 14),
                           Text(
-                            page.description,
+                            context.l10n.get(page.descriptionKey),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 19,
@@ -131,8 +129,8 @@ class _OnboardingState extends State<OnboardingPage> {
                           foregroundColor: Colors.white,
                           shape: const StadiumBorder(),
                         ),
-                        child: const Text(
-                          'التالي',
+                        child: Text(
+                          context.l10n.get('next'),
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
@@ -153,14 +151,14 @@ class _OnboardingState extends State<OnboardingPage> {
 
 class _PageData {
   const _PageData({
-    required this.title,
-    required this.description,
+    required this.titleKey,
+    required this.descriptionKey,
     required this.asset,
     required this.accent,
   });
 
-  final String title;
-  final String description;
+  final String titleKey;
+  final String descriptionKey;
   final String asset;
   final Color accent;
 }

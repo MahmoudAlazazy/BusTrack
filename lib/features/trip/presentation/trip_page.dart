@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
+
 import 'trip_completed_page.dart';
 import '../../../shared/widgets/bus_map_view.dart';
 
@@ -54,7 +56,7 @@ class _TripPageState extends State<TripPage> {
                 children: [
                   const Positioned.fill(child: BusMapView()),
                   Positioned(
-                    top: 14,
+                    top: 54,
                     left: 14,
                     child: _CircleAction(
                       icon: Icons.arrow_forward_ios_rounded,
@@ -62,10 +64,10 @@ class _TripPageState extends State<TripPage> {
                     ),
                   ),
                   Positioned(
-                    top: 80,
-                    left: 68,
-                    right: 68,
-                    child: _StationBanner(),
+                    top: 54,
+                    left: 0,
+                    right: 0,
+                    child: Center(child: _StationBanner()),
                   ),
                   Positioned(
                     left: constraints.maxWidth * .50,
@@ -87,13 +89,11 @@ class _TripPageState extends State<TripPage> {
             ),
             Expanded(
               child: Transform.translate(
-                offset: const Offset(0, -14),
+                offset: const Offset(0, 14),
                 child: Column(
                   children: [
                     _ProgressSummary(remainingSeconds: _remainingSeconds),
-                    const SizedBox(height: 12),
-                    _NearlyArrived(),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 18),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       child: SizedBox(
@@ -110,7 +110,7 @@ class _TripPageState extends State<TripPage> {
                             backgroundColor: const Color(0xFFFF6500),
                             shape: const StadiumBorder(),
                           ),
-                          child: const Text('إنهاء الرحلة'),
+                          child: Text(context.l10n.get('finishTrip')),
                         ),
                       ),
                     ),
@@ -142,7 +142,7 @@ class _CircleAction extends StatelessWidget {
         height: 52,
         child: Icon(
           icon,
-          color: Theme.of(context).colorScheme.primary,
+          color: const Color(0xFFFF6500),
           size: 27,
         ),
       ),
@@ -183,11 +183,11 @@ class _StationBanner extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'المحطة الحالية',
+              context.l10n.get('currentStation'),
               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
             ),
             Text(
-              'جامعة القاهرة',
+              context.l10n.get('cairoUniversity'),
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ],
@@ -270,20 +270,20 @@ class _ProgressSummary extends StatelessWidget {
         Row(
           children: [
             _ProgressNode(
-              label: 'موقعك الحالي',
+              label: context.l10n.get('currentLocation'),
               icon: Icons.location_on,
               active: false,
             ),
             Expanded(child: _ProgressLine()),
             _ProgressNode(
-              label: 'المحطة الحالية',
+              label: context.l10n.get('currentStation'),
               icon: Icons.directions_bus,
               active: true,
               useBusImage: true,
             ),
             Expanded(child: _ProgressLine()),
             _ProgressNode(
-              label: 'وجهتك',
+              label: context.l10n.get('yourDestination'),
               icon: Icons.location_on,
               active: false,
             ),
@@ -297,15 +297,15 @@ class _ProgressSummary extends StatelessWidget {
                 icon: Icons.access_time_rounded,
                 value:
                     '${remainingSeconds ~/ 60}:${(remainingSeconds % 60).toString().padLeft(2, '0')}',
-                label: 'الوقت المتبقي',
+                label: context.l10n.get('remainingTime'),
               ),
             ),
             SizedBox(height: 54, child: VerticalDivider(width: 1)),
             Expanded(
               child: _Stat(
                 icon: Icons.location_on_outlined,
-                value: 'محطة 2',
-                label: 'متبقية',
+                value: '2',
+                label: context.l10n.get('stopsRemaining'),
               ),
             ),
           ],
@@ -385,37 +385,6 @@ class _Stat extends StatelessWidget {
       ),
       Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
     ],
-  );
-}
-
-class _NearlyArrived extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.symmetric(horizontal: 8),
-    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.primaryContainer,
-      borderRadius: BorderRadius.circular(24),
-    ),
-    child: const Row(
-      children: [
-        Expanded(
-          child: Column(
-            children: [
-              Text(
-                'قربت توصل',
-                style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
-              ),
-              Text(
-                'بعد محطة واحدة فقط',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-        ),
-        Icon(Icons.sort_rounded, color: Color(0xFFFF6500), size: 32),
-      ],
-    ),
   );
 }
 

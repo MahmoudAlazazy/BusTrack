@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
+
 class LegalPage extends StatelessWidget {
   const LegalPage({super.key, required this.type});
   final LegalType type;
@@ -8,11 +10,9 @@ class LegalPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = isPrivacy ? 'سياسة الخصوصية' : 'الشروط والأحكام';
+    final title = isPrivacy ? context.l10n.get('privacy') : context.l10n.get('terms');
     final sections = isPrivacy ? _privacySections : _termsSections;
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return Scaffold(
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? Colors.black
             : Theme.of(context).scaffoldBackgroundColor,
@@ -72,7 +72,7 @@ class LegalPage extends StatelessWidget {
                   const SizedBox(height: 6),
                   Center(
                     child: Text(
-                      'آخر تحديث: ١٥ يناير ٢٠٢٤',
+                      context.l10n.get('lastUpdated'),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12,
@@ -89,7 +89,7 @@ class LegalPage extends StatelessWidget {
                       itemCount: sections.length,
                       itemBuilder: (context, index) {
                         final section = sections[index];
-                        return _Section(title: section.$1, body: section.$2);
+                        return _Section(title: context.l10n.text(section.$1), body: context.l10n.text(section.$2));
                       },
                     ),
                   ),
@@ -98,7 +98,6 @@ class LegalPage extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 }
@@ -197,8 +196,8 @@ class _Section extends StatelessWidget {
 
 const _termsSections = <(String, String)>[
   (
-    'مرحباً بك في BusTrack',
-    'باستخدامك للتطبيق، فإنك توافق على الالتزام بهذه الشروط. صُمم BusTrack لمساعدتك على الوصول إلى وسائل النقل بسهولة وأمان.',
+    'مرحباً بك في تـوصيلة',
+    'باستخدامك للتطبيق، فإنك توافق على الالتزام بهذه الشروط. صُمم تـوصيلة لمساعدتك على الوصول إلى وسائل النقل بسهولة وأمان.',
   ),
   (
     'استخدام التطبيق',

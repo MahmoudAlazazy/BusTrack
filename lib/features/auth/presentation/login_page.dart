@@ -2,42 +2,10 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import 'register_page.dart';
 import 'forgot_password_page.dart';
 import '../../home/presentation/home_page.dart';
-
-class _GoogleLogoPainter extends CustomPainter {
-  const _GoogleLogoPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = size.shortestSide * .22;
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide * .36;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.butt;
-    final circle = Rect.fromCircle(center: center, radius: radius);
-    paint.color = const Color(0xFF4285F4);
-    canvas.drawArc(circle, -0.42, 1.58, false, paint);
-    paint.color = const Color(0xFF34A853);
-    canvas.drawArc(circle, 1.16, 0.82, false, paint);
-    paint.color = const Color(0xFFFBBC05);
-    canvas.drawArc(circle, 1.98, 1.08, false, paint);
-    paint.color = const Color(0xFFEA4335);
-    canvas.drawArc(circle, 3.06, 1.23, false, paint);
-    paint.color = const Color(0xFF4285F4);
-    canvas.drawLine(
-      Offset(center.dx, center.dy),
-      Offset(size.width, center.dy),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -57,7 +25,7 @@ class _LoginPageState extends State<LoginPage> {
   void _login() {
     if (email.text.trim().isEmpty || password.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('أدخل البريد الإلكتروني وكلمة المرور')),
+        SnackBar(content: Text(context.l10n.get('loginRequired'))),
       );
       return;
     }
@@ -84,9 +52,7 @@ class _LoginPageState extends State<LoginPage> {
         : const Color(0xFFFFF9F5);
     final textColor = scheme.onSurface;
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SingleChildScrollView(
           child: Stack(
@@ -123,7 +89,7 @@ class _LoginPageState extends State<LoginPage> {
                     children: [
                       const SizedBox(height: 14),
                       Text(
-                        'مرحباً بعودتك',
+                        context.l10n.get('welcomeBack'),
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w900,
@@ -132,7 +98,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'سجّل الدخول للمتابعة',
+                        context.l10n.get('loginSubtitle'),
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -142,14 +108,14 @@ class _LoginPageState extends State<LoginPage> {
                       const SizedBox(height: 22),
                       _Field(
                         controller: email,
-                        hint: 'البريد الإلكتروني',
+                        hint: context.l10n.get('email'),
                         icon: Icons.email_rounded,
                         keyboardType: TextInputType.emailAddress,
                       ),
                       const SizedBox(height: 12),
                       _Field(
                         controller: password,
-                        hint: 'كلمة المرور',
+                        hint: context.l10n.get('password'),
                         icon: Icons.lock_rounded,
                         obscureText: obscure,
                         suffix: IconButton(
@@ -182,7 +148,7 @@ class _LoginPageState extends State<LoginPage> {
                                     setState(() => remember = v ?? false),
                               ),
                               Text(
-                                'تذكرني',
+                                context.l10n.get('rememberMe'),
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   color: dark ? scheme.primary : _navy,
@@ -217,13 +183,13 @@ class _LoginPageState extends State<LoginPage> {
                           child: InkWell(
                             borderRadius: BorderRadius.circular(18),
                             onTap: _login,
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 16),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
                               child: Row(
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      'تسجيل الدخول',
+                                      context.l10n.get('login'),
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         fontSize: 18,
@@ -246,7 +212,7 @@ class _LoginPageState extends State<LoginPage> {
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: 12),
                             child: Text(
-                              'أو',
+                              context.l10n.get('or'),
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 color: textColor,
@@ -266,16 +232,15 @@ class _LoginPageState extends State<LoginPage> {
                             textDirection: TextDirection.ltr,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const SizedBox(
+                              Image.asset(
+                                'assets/شعار جوجل الملون الشفاف.png',
                                 width: 20,
                                 height: 20,
-                                child: CustomPaint(
-                                  painter: _GoogleLogoPainter(),
-                                ),
+                                fit: BoxFit.contain,
                               ),
                               const SizedBox(width: 10),
                               Text(
-                                'الدخول باستخدام Google',
+                                context.l10n.get('loginWithGoogle'),
                                 style: TextStyle(
                                   color: dark
                                       ? Colors.white
@@ -308,7 +273,7 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                         child: Text(
-                          'نسيت كلمة المرور؟',
+                          context.l10n.get('forgotPassword'),
                           style: TextStyle(
                             color: Color(0xFFE94E00),
                             fontWeight: FontWeight.w800,
@@ -323,7 +288,7 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                         child: Text(
-                          'ليس لديك حساب؟ إنشاء حساب',
+                          context.l10n.get('noAccountCreate'),
                           style: TextStyle(
                             color: textColor,
                             fontWeight: FontWeight.w800,
@@ -337,7 +302,6 @@ class _LoginPageState extends State<LoginPage> {
             ],
           ),
         ),
-      ),
     );
   }
 }

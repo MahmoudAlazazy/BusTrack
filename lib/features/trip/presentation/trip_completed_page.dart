@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
+
 class TripCompletedPage extends StatefulWidget {
   const TripCompletedPage({super.key});
 
@@ -33,7 +35,7 @@ class _TripCompletedState extends State<TripCompletedPage> {
             borderRadius: const BorderRadius.vertical(
               bottom: Radius.circular(68),
             ),
-            child: Image.asset('assets/trip_completed.png', fit: BoxFit.cover),
+            child: Image.asset('assets/trip_completed.jpg', fit: BoxFit.cover),
           ),
         ),
         SafeArea(
@@ -45,18 +47,21 @@ class _TripCompletedState extends State<TripCompletedPage> {
                   alignment: Alignment.centerLeft,
                   child: IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_forward_ios),
+                    icon: const Icon(
+                      Icons.arrow_forward_ios,
+                      color: Color(0xFFFF6500),
+                    ),
                     style: IconButton.styleFrom(
                       backgroundColor: Theme.of(context).colorScheme.surface,
                     ),
                   ),
                 ),
                 const SizedBox(height: 220),
-                const Text(
-                  'تمت الرحلة بنجاح!',
+                Text(
+                  context.l10n.get('tripCompleted'),
                   style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
                 ),
-                const Text('شكراً لاستخدامك BusTrack', style: TextStyle()),
+                Text(context.l10n.get('thanksForUsing'), style: const TextStyle()),
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.only(top: 14),
@@ -74,15 +79,15 @@ class _TripCompletedState extends State<TripCompletedPage> {
                           ),
                           child: Column(
                             children: [
-                              const Text(
-                                'قيّم الرحلة ⭐',
+                              Text(
+                                context.l10n.get('rateTrip'),
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
-                              const Text(
-                                'رأيك يهمنا ويساعدنا نطور الخدمة',
+                              Text(
+                                context.l10n.get('ratingPrompt'),
                                 style: TextStyle(),
                               ),
                               Row(
@@ -121,7 +126,7 @@ class _TripCompletedState extends State<TripCompletedPage> {
                                           textDirection: TextDirection.rtl,
                                           decoration: InputDecoration(
                                             hintText:
-                                                'اكتب ملاحظاتك هنا (اختياري)',
+                                                context.l10n.get('writeNotes'),
                                             filled: true,
                                             fillColor: Theme.of(context)
                                                 .colorScheme
@@ -156,7 +161,7 @@ class _TripCompletedState extends State<TripCompletedPage> {
                                               Expanded(
                                                 child: Text(
                                                   notesController.text.isEmpty
-                                                      ? 'ملاحظات إضافية (اختياري)'
+                                                      ? context.l10n.get('additionalNotes')
                                                       : notesController.text,
                                                   textAlign: TextAlign.right,
                                                   style: TextStyle(
@@ -191,14 +196,14 @@ class _TripCompletedState extends State<TripCompletedPage> {
                               FocusScope.of(context).unfocus();
                               setState(() => editingNotes = false);
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('تم إرسال التقييم بنجاح'),
+                                SnackBar(
+                                  content: Text(context.l10n.get('ratingSent')),
                                 ),
                               );
                             },
                             icon: const Icon(Icons.arrow_forward),
-                            label: const Text(
-                              'إرسال التقييم',
+                            label: Text(
+                              context.l10n.get('sendRating'),
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
@@ -212,8 +217,8 @@ class _TripCompletedState extends State<TripCompletedPage> {
                         ),
                         TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text(
-                            'لاحقاً',
+                          child: Text(
+                            context.l10n.get('later'),
                             style: TextStyle(
                               decoration: TextDecoration.underline,
                             ),
@@ -245,15 +250,15 @@ class _SummaryCard extends StatelessWidget {
       children: [
         _SummaryItem(
           value: '25 EGP',
-          label: 'الأجرة كاش',
+          label: context.l10n.get('cashFare'),
           icon: Icons.account_balance_wallet_outlined,
         ),
         _SummaryItem(
           value: '32 min',
-          label: 'الوقت المستغرق',
+          label: context.l10n.get('duration'),
           icon: Icons.access_time,
         ),
-        _SummaryItem(value: '12.5 km', label: 'المسافة', icon: Icons.route),
+        _SummaryItem(value: '12.5 km', label: context.l10n.get('distance'), icon: Icons.route),
       ],
     ),
   );
@@ -303,12 +308,12 @@ class _DriverCard extends StatelessWidget {
         SizedBox(width: 10),
         Expanded(
           child: Text(
-            'أحمد محمد\nسائق الأتوبيس ⭐ 4.8',
+            '${context.l10n.get('driverName')}\n${context.l10n.get('busDriver')} ⭐ 4.8',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
           ),
         ),
         Text(
-          'رقم الأتوبيس\nA7263',
+          '${context.l10n.get('busNumber')}\nA7263',
           textAlign: TextAlign.center,
           style: TextStyle(fontWeight: FontWeight.bold),
         ),

@@ -17,7 +17,7 @@ class BusTrackApp extends StatelessWidget {
       animation: settings,
       builder: (_, _) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'BusTrack',
+        title: 'تـوصيلة',
         builder: (context, child) => MediaQuery.withClampedTextScaling(
           minScaleFactor: .90,
           maxScaleFactor: .90,
@@ -252,7 +252,7 @@ class _SplashState extends State<SplashPage>
                       ),
                       const SizedBox(height: 28),
                       const Text(
-                        'BusTrack',
+                        'تـوصيلة',
                         style: TextStyle(
                           color: Color(0xFFF4D08A),
                           fontSize: 34,

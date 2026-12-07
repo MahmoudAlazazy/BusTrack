@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
+
+import '../../../core/localization/app_localizations.dart';
 
 class SupportPage extends StatefulWidget {
   const SupportPage({super.key});
@@ -25,6 +28,27 @@ class _SupportPageState extends State<SupportPage> {
     FocusScope.of(context).unfocus();
   }
 
+  void _openEmojiPicker() {
+    FocusScope.of(context).unfocus();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => SafeArea(
+        child: SizedBox(
+          height: 320,
+          child: EmojiPicker(
+            textEditingController: _messageController,
+            config: const Config(
+              height: 320,
+              checkPlatformCompatibility: false,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -34,6 +58,24 @@ class _SupportPageState extends State<SupportPage> {
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? Colors.black
             : Theme.of(context).scaffoldBackgroundColor,
+        appBar: AppBar(
+          title: Text(context.l10n.get('technicalSupport')),
+          centerTitle: true,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(2),
+            child: SizedBox(
+              height: 2,
+              width: double.infinity,
+              child: CustomPaint(
+                painter: _DashedDividerPainter(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: .65),
+                ),
+              ),
+            ),
+          ),
+        ),
         body: Column(
           children: [
             if (_messages.isEmpty) ...[
@@ -48,18 +90,18 @@ class _SupportPageState extends State<SupportPage> {
               ),
               const SizedBox(height: 20),
               Text(
-                'ليس لديك أي محادثات حالياً',
+                context.l10n.get('noSupportChats'),
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 7),
               Text(
-                'يمكنك بدء محادثة جديدة مع فريق الدعم الفني',
+                context.l10n.get('supportPrompt'),
                 style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
               ),
             ],
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                padding: const EdgeInsets.fromLTRB(24, 80, 24, 16),
                 itemCount: _messages.length,
                 itemBuilder: (context, index) => Align(
                   alignment: Alignment.centerRight,
@@ -75,6 +117,8 @@ class _SupportPageState extends State<SupportPage> {
                     ),
                     child: Text(
                       _messages[index],
+                      textAlign: TextAlign.right,
+                      textDirection: TextDirection.rtl,
                       style: TextStyle(
                         color: scheme.onPrimaryContainer,
                         fontSize: 15,
@@ -95,17 +139,24 @@ class _SupportPageState extends State<SupportPage> {
                   Expanded(
                     child: TextField(
                       controller: _messageController,
+                      minLines: 1,
+                      maxLines: 4,
+                      textAlign: TextAlign.right,
                       textDirection: TextDirection.rtl,
+                      textAlignVertical: TextAlignVertical.bottom,
                       onSubmitted: (_) => _sendMessage(),
                       decoration: InputDecoration(
-                        hintText: 'اكتب رسالتك هنا...',
+                        hintText: context.l10n.get('writeMessage'),
                         hintStyle: TextStyle(color: scheme.onSurfaceVariant),
                         filled: true,
                         fillColor: scheme.surfaceContainerHighest,
-                        suffixIcon: Icon(
-                          Icons.sentiment_satisfied_alt_outlined,
-                          color: scheme.onSurfaceVariant,
-                          size: 24,
+                        suffixIcon: IconButton(
+                          onPressed: _openEmojiPicker,
+                          icon: Icon(
+                            Icons.sentiment_satisfied_alt_outlined,
+                            color: scheme.onSurfaceVariant,
+                            size: 24,
+                          ),
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
@@ -117,7 +168,7 @@ class _SupportPageState extends State<SupportPage> {
                         ),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 18,
-                          vertical: 12,
+                          vertical: 16,
                         ),
                       ),
                     ),
@@ -128,7 +179,7 @@ class _SupportPageState extends State<SupportPage> {
                     backgroundColor: scheme.primary,
                     child: IconButton(
                       onPressed: _sendMessage,
-                      tooltip: 'إرسال الرسالة',
+                      tooltip: context.l10n.get('sendMessage'),
                       icon: const Icon(
                         Icons.send_rounded,
                         color: Colors.white,
@@ -144,4 +195,25 @@ class _SupportPageState extends State<SupportPage> {
       ),
     );
   }
+}
+
+class _DashedDividerPainter extends CustomPainter {
+  const _DashedDividerPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2;
+    const dash = 9.0;
+    const gap = 5.0;
+    for (double x = 0; x < size.width; x += dash + gap) {
+      canvas.drawLine(Offset(x, 0), Offset(x + dash, 0), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedDividerPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

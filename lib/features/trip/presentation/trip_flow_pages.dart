@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import 'trip_page.dart';
 import '../../../shared/widgets/bus_map_view.dart';
 
@@ -55,7 +56,7 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                       child: BusMapView(showRecenter: false),
                     ),
                     Positioned(
-                      top: 10,
+                      top: 30,
                       right: 10,
                       child: _RoundIcon(
                         icon: Icons.arrow_forward_ios,
@@ -63,11 +64,11 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                       ),
                     ),
                     Positioned(
-                      top: 20,
+                      top: 40,
                       left: 0,
                       right: 0,
                       child: Text(
-                        'جاري تأكيد الطلب',
+                        context.l10n.get('confirmingRequest'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 21,
@@ -111,10 +112,10 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                             BoxShadow(color: Color(0x16000000), blurRadius: 8),
                           ],
                         ),
-                        child: const Column(
+                        child: Column(
                           children: [
                             Text(
-                              'الأتوبيس في طريقه إليك',
+                              context.l10n.get('busComingToYou'),
                               style: TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w900,
@@ -122,7 +123,7 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                             ),
                             SizedBox(height: 3),
                             Text(
-                              'يرجى الانتظار...',
+                              context.l10n.get('pleaseWait'),
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                           ],
@@ -149,8 +150,8 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                               Icons.cancel_outlined,
                               color: Colors.red,
                             ),
-                            label: const Text(
-                              'إلغاء الطلب',
+                            label: Text(
+                              context.l10n.get('cancel'),
                               style: TextStyle(
                                 color: Colors.red,
                                 fontWeight: FontWeight.w900,
@@ -171,13 +172,13 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                           child: FilledButton.icon(
                             onPressed: () => ScaffoldMessenger.of(context)
                                 .showSnackBar(
-                                  const SnackBar(
-                                    content: Text('جاري الاتصال بالسائق...'),
+                                  SnackBar(
+                                    content: Text(context.l10n.get('callingDriver')),
                                   ),
                                 ),
                             icon: const Icon(Icons.phone),
-                            label: const Text(
-                              'اتصال بالسائق',
+                            label: Text(
+                              context.l10n.get('callDriver'),
                               style: TextStyle(fontWeight: FontWeight.w900),
                             ),
                             style: FilledButton.styleFrom(
@@ -208,8 +209,8 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
     ),
     child: Row(
       children: [
-        _Stat('2 min', 'الوقت المتبقي', true),
-        _Stat('محطة', 'حتى الوصول', false),
+        _Stat('2 min', context.l10n.get('remainingTime'), true),
+        _Stat('1', context.l10n.get('untilArrival'), false),
         Expanded(
           child: Image.asset(
             'assets/bus.png',
@@ -218,7 +219,7 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
             fit: BoxFit.contain,
           ),
         ),
-        Text('خط 245', style: TextStyle(fontWeight: FontWeight.w900)),
+        Text('${context.l10n.get('line')} 245', style: TextStyle(fontWeight: FontWeight.w900)),
         SizedBox(width: 12),
       ],
     ),
@@ -243,7 +244,7 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'أحمد محمد',
+                context.l10n.get('driverName'),
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
               ),
               Text(
@@ -306,6 +307,7 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
     child: Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
+        top: false,
         child: Container(
           color: Colors.transparent,
           child: Column(
@@ -317,17 +319,17 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
                       child: BusMapView(showRecenter: false),
                     ),
                     Positioned(
-                      top: 12,
+                      top: 32,
                       right: 12,
                       child: _RoundIcon(icon: Icons.arrow_forward_ios),
                     ),
                     Positioned(
-                      top: 12,
+                      top: 32,
                       left: 12,
                       child: _RoundIcon(icon: Icons.more_vert),
                     ),
                     Positioned(
-                      top: 16,
+                      top: 36,
                       left: 58,
                       right: 58,
                       child: Container(
@@ -339,8 +341,8 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
                             BoxShadow(color: Color(0x18000000), blurRadius: 8),
                           ],
                         ),
-                        child: const Text(
-                          'الأتوبيس في الطريق',
+                        child: Text(
+                          context.l10n.get('busOnTheWay'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 20,
@@ -386,13 +388,13 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
                       child: FilledButton.icon(
                         onPressed: () => ScaffoldMessenger.of(context)
                             .showSnackBar(
-                              const SnackBar(
-                                content: Text('جاري الاتصال بالسائق...'),
+                              SnackBar(
+                                content: Text(context.l10n.get('callingDriver')),
                               ),
                             ),
                         icon: const Icon(Icons.phone, size: 28),
-                        label: const Text(
-                          'اتصال بالسائق',
+                        label: Text(
+                          context.l10n.get('callDriver'),
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
@@ -416,8 +418,8 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
                       child: FilledButton.icon(
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(Icons.close, size: 30),
-                        label: const Text(
-                          'إلغاء الطلب',
+                        label: Text(
+                          context.l10n.get('cancel'),
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
@@ -457,10 +459,10 @@ class _RouteInfo extends StatelessWidget {
       borderRadius: BorderRadius.circular(22),
       boxShadow: const [BoxShadow(color: Color(0x18000000), blurRadius: 8)],
     ),
-    child: const Column(
+    child: Column(
       children: [
         Text(
-          'الوقت المتبقي',
+          context.l10n.get('remainingTime'),
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
         ),
         SizedBox(height: 3),
@@ -515,7 +517,12 @@ class _RoundIcon extends StatelessWidget {
       child: SizedBox(
         width: 46,
         height: 46,
-        child: Icon(icon, color: Theme.of(context).colorScheme.onSurface),
+        child: Icon(
+          icon,
+          color: icon == Icons.arrow_forward_ios
+              ? const Color(0xFFFF6500)
+              : Theme.of(context).colorScheme.onSurface,
+        ),
       ),
     ),
   );

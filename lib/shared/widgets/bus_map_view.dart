@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/localization/app_localizations.dart';
 import '../../features/transport/domain/entities/bus.dart';
 
 class BusMapView extends StatelessWidget {
@@ -88,7 +89,7 @@ class BusMapView extends StatelessWidget {
                   child: Row(
                     children: [
                       Text(
-                        'تحديد موقعي',
+                        context.l10n.get('recenterMap'),
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       SizedBox(width: 5),

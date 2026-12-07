@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import 'verification_page.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -37,15 +38,15 @@ class _RegisterPageState extends State<RegisterPage> {
     String? error;
 
     if (name.isEmpty || email.isEmpty) {
-      error = 'أدخل الاسم والبريد الإلكتروني';
+      error = context.l10n.get('registerNameEmailRequired');
     } else if (pass.isEmpty || confirm.isEmpty) {
-      error = 'أدخل كلمة المرور وتأكيدها';
+      error = context.l10n.get('registerPasswordRequired');
     } else if (pass.length < 6) {
-      error = 'كلمة المرور يجب ألا تقل عن 6 أحرف';
+      error = context.l10n.get('registerPasswordLength');
     } else if (pass != confirm) {
-      error = 'كلمتا المرور غير متطابقتين';
+      error = context.l10n.get('registerPasswordsMismatch');
     } else if (idImage == null) {
-      error = 'ارفع صورة كارنيه الطالب';
+      error = context.l10n.get('registerIdRequired');
     }
 
     if (error != null) {
@@ -74,7 +75,7 @@ class _RegisterPageState extends State<RegisterPage> {
       if (size > 5 * 1024 * 1024) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('حجم الصورة يجب ألا يتعدى 5 MB')),
+          SnackBar(content: Text(context.l10n.get('imageTooLarge'))),
         );
         return;
       }
@@ -82,7 +83,7 @@ class _RegisterPageState extends State<RegisterPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر الوصول للكاميرا أو المعرض')),
+        SnackBar(content: Text(context.l10n.get('imageAccessError'))),
       );
     }
   }
@@ -100,7 +101,7 @@ class _RegisterPageState extends State<RegisterPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر الوصول للكاميرا أو المعرض')),
+        SnackBar(content: Text(context.l10n.get('imageAccessError'))),
       );
     }
   }
@@ -109,13 +110,13 @@ class _RegisterPageState extends State<RegisterPage> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (_) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_rounded, color: _orange),
-              title: const Text('التقاط صورة بالكاميرا'),
+              title: Text(sheetContext.l10n.get('takePhoto')),
               onTap: () {
                 Navigator.pop(context);
                 _pickProfileImage(ImageSource.camera);
@@ -123,7 +124,7 @@ class _RegisterPageState extends State<RegisterPage> {
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_rounded, color: _orange),
-              title: const Text('اختيار صورة من المعرض'),
+              title: Text(sheetContext.l10n.get('chooseFromGallery')),
               onTap: () {
                 Navigator.pop(context);
                 _pickProfileImage(ImageSource.gallery);
@@ -142,9 +143,7 @@ class _RegisterPageState extends State<RegisterPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
+      builder: (sheetContext) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Column(
@@ -164,8 +163,8 @@ class _RegisterPageState extends State<RegisterPage> {
                     Icons.photo_camera_rounded,
                     color: _orange,
                   ),
-                  title: const Text(
-                    'تصوير بالكاميرا',
+                  title: Text(
+                    sheetContext.l10n.get('takePhoto'),
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                   onTap: () {
@@ -178,8 +177,8 @@ class _RegisterPageState extends State<RegisterPage> {
                     Icons.photo_library_rounded,
                     color: _orange,
                   ),
-                  title: const Text(
-                    'اختيار من المعرض',
+                  title: Text(
+                    sheetContext.l10n.get('chooseFromGallery'),
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                   onTap: () {
@@ -190,7 +189,6 @@ class _RegisterPageState extends State<RegisterPage> {
               ],
             ),
           ),
-        ),
       ),
     );
   }
@@ -205,9 +203,7 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
+  Widget build(BuildContext context) => Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -244,7 +240,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       ClipOval(
                         child: profileImage == null
                             ? Image.asset(
-                                'assets/add photo.jpeg',
+                                'assets/add photo.png',
                                 width: 175,
                                 height: 175,
                                 fit: BoxFit.cover,
@@ -282,7 +278,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
               const SizedBox(height: 10),
               Text(
-                'أدخل بياناتك للانضمام إلى BusTrack',
+                context.l10n.get('registerSubtitle'),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 13,
@@ -292,20 +288,20 @@ class _RegisterPageState extends State<RegisterPage> {
               const SizedBox(height: 22),
 
               _RegisterField(
-                hint: 'الاسم الثلاثي',
+                hint: context.l10n.get('fullName'),
                 icon: Icons.person_rounded,
                 controller: nameCtrl,
               ),
               const SizedBox(height: 12),
               _RegisterField(
-                hint: 'البريد الإلكتروني',
+                hint: context.l10n.get('email'),
                 icon: Icons.email_rounded,
                 controller: emailCtrl,
                 keyboardType: TextInputType.emailAddress,
               ),
               const SizedBox(height: 12),
               _RegisterField(
-                hint: 'كلمة المرور',
+                hint: context.l10n.get('password'),
                 icon: Icons.lock_rounded,
                 controller: passwordCtrl,
                 obscureText: obscurePass,
@@ -322,7 +318,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
               const SizedBox(height: 12),
               _RegisterField(
-                hint: 'تأكيد كلمة المرور',
+                hint: context.l10n.get('confirmPassword'),
                 icon: Icons.lock_outline_rounded,
                 controller: confirmCtrl,
                 obscureText: obscureConfirm,
@@ -371,16 +367,16 @@ class _RegisterPageState extends State<RegisterPage> {
                         size: 26,
                       ),
                       const SizedBox(width: 6),
-                      const Text(
-                        'أوافق على ',
+                      Text(
+                        context.l10n.get('agreeTo'),
                         style: TextStyle(
                           color: _navy,
                           fontWeight: FontWeight.w800,
                           fontSize: 13,
                         ),
                       ),
-                      const Text(
-                        'الشروط والأحكام',
+                      Text(
+                        context.l10n.get('terms'),
                         style: TextStyle(
                           color: _orange,
                           fontWeight: FontWeight.w900,
@@ -419,13 +415,13 @@ class _RegisterPageState extends State<RegisterPage> {
                     child: InkWell(
                       borderRadius: BorderRadius.circular(18),
                       onTap: accepted ? _submit : null,
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Row(
                           children: [
                             Expanded(
                               child: Text(
-                                'إنشاء الحساب',
+                                context.l10n.get('createAccount'),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 18,
@@ -445,8 +441,7 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
         ),
       ),
-    ),
-  );
+    );
 }
 
 /// مربع الرفع بحدود منقطة
@@ -464,7 +459,7 @@ class _UploadBox extends StatelessWidget {
         height: 170,
         width: double.infinity,
         alignment: Alignment.center,
-        child: const Column(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
@@ -474,7 +469,7 @@ class _UploadBox extends StatelessWidget {
             ),
             SizedBox(height: 10),
             Text(
-              'ارفع كارنيه الطالب الجامعي',
+              context.l10n.get('uploadStudentId'),
               style: TextStyle(
                 color: Color(0xFF172A38),
                 fontWeight: FontWeight.w900,
@@ -482,7 +477,7 @@ class _UploadBox extends StatelessWidget {
               ),
             ),
             Text(
-              'أو بطاقة الدكتور',
+              context.l10n.get('orDoctorCard'),
               style: TextStyle(
                 color: Color(0xFF172A38),
                 fontWeight: FontWeight.w900,
@@ -491,7 +486,7 @@ class _UploadBox extends StatelessWidget {
             ),
             SizedBox(height: 4),
             Text(
-              '(JPG, PNG - الحد الأقصى 5 MB)',
+              context.l10n.get('imageRequirements'),
               style: TextStyle(color: Color(0xFF777777), fontSize: 10),
             ),
           ],

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
+
 import '../../trip/presentation/trip_flow_pages.dart';
 import '../domain/entities/bus.dart';
 import '../../../shared/widgets/bus_map_view.dart';
@@ -13,9 +15,7 @@ class BusDetailsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return Scaffold(
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? Colors.black
             : Theme.of(context).scaffoldBackgroundColor,
@@ -45,8 +45,8 @@ class BusDetailsPage extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
-                          const Text(
-                            'تفاصيل الأتوبيس',
+                          Text(
+                            context.l10n.get('busDetails'),
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
@@ -57,10 +57,10 @@ class BusDetailsPage extends StatelessWidget {
                           const SizedBox(height: 10),
                           _driver(context),
                           const SizedBox(height: 14),
-                          const Align(
+                          Align(
                             alignment: Alignment.centerRight,
                             child: Text(
-                              'مسار الخط والمحطات',
+                              context.l10n.get('routeAndStops'),
                               style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w900,
@@ -72,7 +72,7 @@ class BusDetailsPage extends StatelessWidget {
                           SizedBox(
                             width: double.infinity,
                             height: 50,
-                            child: FilledButton.icon(
+                            child: FilledButton(
                               onPressed: () => Navigator.push(
                                 context,
                                 MaterialPageRoute(
@@ -80,17 +80,16 @@ class BusDetailsPage extends StatelessWidget {
                                       const RequestConfirmationPage(),
                                 ),
                               ),
-                              icon: const Icon(Icons.directions_bus_outlined),
-                              label: const Text(
-                                'اطلب الأتوبيس',
+                              style: FilledButton.styleFrom(
+                                backgroundColor: orange,
+                                shape: const StadiumBorder(),
+                              ),
+                              child: Text(
+                                context.l10n.get('request'),
                                 style: TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w900,
                                 ),
-                              ),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: orange,
-                                shape: const StadiumBorder(),
                               ),
                             ),
                           ),
@@ -120,7 +119,6 @@ class BusDetailsPage extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 
@@ -132,9 +130,9 @@ class BusDetailsPage extends StatelessWidget {
     ),
     child: Row(
       children: [
-        const _Info('8 min', 'الوقت المتوقع', orange),
-        _Info('خط ${bus.line}', 'اتجاه: ميدان التحرير'),
-        const _Info('18', 'مقاعد متاحة'),
+        _Info('8 min', context.l10n.get('expectedTime'), orange),
+        _Info('${context.l10n.get('line')} ${bus.line}', context.l10n.get('routeDirection')),
+        _Info('18', context.l10n.get('availableSeats')),
       ],
     ),
   );
@@ -160,12 +158,12 @@ class BusDetailsPage extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'أحمد محمد',
+                  context.l10n.get('driverName'),
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
                 ),
                 Text('4.8 ⭐', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -180,10 +178,10 @@ class BusDetailsPage extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 14),
-          const Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('رقم الأتوبيس', style: TextStyle()),
+              Text(context.l10n.get('busNumber'), style: TextStyle()),
               Text(
                 'A7263',
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
@@ -229,11 +227,11 @@ class _RouteMap extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     children: [
       const BusMapView(),
-      const Positioned(
+      Positioned(
         top: 78,
         right: 70,
         child: Text(
-          'ميدان التحرير 📍',
+          context.l10n.get('tahrirSquare'),
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
@@ -255,7 +253,7 @@ class _Circle extends StatelessWidget {
       child: SizedBox(
         width: 48,
         height: 48,
-        child: Icon(icon, color: Theme.of(context).colorScheme.primary),
+        child: Icon(icon, color: const Color(0xFFFF6500)),
       ),
     ),
   );
@@ -269,21 +267,21 @@ class _Stops extends StatelessWidget {
     textDirection: TextDirection.ltr,
     child: Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              Text('محطة الجيزة'),
+              Text(context.l10n.get('gizaStation')),
               Text(
-                'ميدان التحرير',
+                context.l10n.get('tahrirSquare'),
                 style: TextStyle(
                   color: BusDetailsPage.orange,
                   fontSize: 17,
                   fontWeight: FontWeight.w900,
                 ),
               ),
-              Text('محطة رمسيس'),
+              Text(context.l10n.get('ramsesStation')),
             ],
           ),
         ),

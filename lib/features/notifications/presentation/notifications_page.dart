@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../home/presentation/home_page.dart';
 
 const _orange = Color(0xFFFF6500);
@@ -12,10 +13,8 @@ class NotificationsPage extends StatelessWidget {
     final notifications = <Object>[];
     final hasNotifications = notifications.isNotEmpty;
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: Colors.black,
+    return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
@@ -24,8 +23,8 @@ class NotificationsPage extends StatelessWidget {
                 Row(
                   children: [
                     const Spacer(),
-                    const Text(
-                      'الإشعارات',
+                    Text(
+                      context.l10n.get('notifications'),
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
@@ -33,7 +32,7 @@ class NotificationsPage extends StatelessWidget {
                     ),
                     const Spacer(),
                     IconButton(
-                      tooltip: 'Ø§Ù„Ø±Ø¬ÙˆØ¹ Ù„Ù„Ø±Ø¦ÙŠØ³ÙŠØ©',
+                      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                       onPressed: () => Navigator.pushAndRemoveUntil(
                         context,
                         MaterialPageRoute(builder: (_) => const HomePage()),
@@ -70,7 +69,6 @@ class NotificationsPage extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 }
@@ -82,7 +80,7 @@ class _EmptyNotifications extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Image.asset(
-        'assets/no notification yet.jpeg',
+        'assets/no notification yet.png',
         width: 250,
         fit: BoxFit.contain,
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/app_bottom_navigation_bar.dart';
 import '../../destination/presentation/destination_page.dart';
 import '../../profile/presentation/profile_page.dart';
@@ -77,108 +78,106 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: Theme.of(context).brightness == Brightness.dark
-              ? const [Color(0xFF050505), Color(0xFF111111), Color(0xFF242424)]
-              : const [Color(0xFFFFF9F5), Color(0xFFFFF1E8), Color(0xFFFFDCC6)],
-          stops: [0.0, 0.45, 1.0],
-        ),
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: Theme.of(context).brightness == Brightness.dark
+            ? const [Color(0xFF050505), Color(0xFF111111), Color(0xFF242424)]
+            : const [Color(0xFFFFF9F5), Color(0xFFFFF1E8), Color(0xFFFFDCC6)],
+        stops: [0.0, 0.45, 1.0],
       ),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: IntrinsicHeight(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            const SizedBox(width: 44),
-                            const Spacer(),
-                            const Text(
-                              '\u0627\u0644\u0623\u0645\u0627\u0643\u0646 \u0627\u0644\u0645\u062d\u0641\u0648\u0638\u0629',
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const Spacer(),
-                            const SizedBox(width: 48),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        ..._places.asMap().entries.expand(
-                          (entry) => [
-                            _PlaceTile(
-                              place: entry.value,
-                              onEdit: () => _edit(entry.key),
-                              onDelete: () => setState(() {
-                                _places.removeAt(entry.key);
-                                _repository.deletePlace(entry.key);
-                              }),
-                            ),
-                            if (entry.key != _places.length - 1)
-                              const SizedBox(height: 14),
-                          ],
-                        ),
-                        const Spacer(),
-                        Image.asset(
-                          'assets/home_location.png',
-                          width: double.infinity,
-                          height: 190,
-                          fit: BoxFit.contain,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          '\u0627\u062d\u0641\u0638 \u0623\u0645\u0627\u0643\u0646\u0643 \u0627\u0644\u0645\u0641\u0636\u0644\u0629',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '\u0644\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u064a\u0647\u0627 \u0628\u0633\u0631\u0639\u0629',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const Spacer(),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 54,
-                          child: ElevatedButton.icon(
-                            onPressed: () => _edit(),
-                            icon: const Icon(Icons.add, size: 24),
-                            label: const Text(
-                              '\u0625\u0636\u0627\u0641\u0629 \u0645\u0643\u0627\u0646 \u062c\u062f\u064a\u062f',
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFFF6500),
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shape: const StadiumBorder(),
+    ),
+    child: Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          const SizedBox(width: 44),
+                          const Spacer(),
+                          Text(
+                            context.l10n.get('savedPlacesTitle'),
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
+                          const Spacer(),
+                          const SizedBox(width: 48),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      ..._places.asMap().entries.expand(
+                        (entry) => [
+                          _PlaceTile(
+                            place: entry.value,
+                            onEdit: () => _edit(entry.key),
+                            onDelete: () => setState(() {
+                              _places.removeAt(entry.key);
+                              _repository.deletePlace(entry.key);
+                            }),
+                          ),
+                          if (entry.key != _places.length - 1)
+                            const SizedBox(height: 14),
+                        ],
+                      ),
+                      const Spacer(),
+                      Image.asset(
+                        'assets/خريطة تفاعلية مع دبوس المنزل.png',
+                        width: double.infinity,
+                        height: 190,
+                        fit: BoxFit.contain,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        context.l10n.get('saveFavoritePlaces'),
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
                         ),
-                        /* child: _places.isEmpty
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        context.l10n.get('reachThemQuickly'),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Spacer(),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 54,
+                        child: ElevatedButton.icon(
+                          onPressed: () => _edit(),
+                          icon: const Icon(Icons.add, size: 24),
+                          label: Text(
+                            context.l10n.get('addNewPlace'),
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFFF6500),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: const StadiumBorder(),
+                          ),
+                        ),
+                      ),
+                      /* child: _places.isEmpty
                     ? Center(
                         child: Text(
                           '\u0644\u0645 \u062a\u0636\u0641 \u0623\u064a \u0623\u0645\u0627\u0643\u0646 \u0628\u0639\u062f',
@@ -196,8 +195,7 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
                         ),
                       ),
               ), */
-                      ],
-                    ),
+                    ],
                   ),
                 ),
               ),
@@ -226,37 +224,128 @@ class _PlaceTile extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      leading: CircleAvatar(
-        backgroundColor: const Color(0xFFFFE9DC),
-        child: Icon(place.icon, color: const Color(0xFFFF6500)),
-      ),
-      title: Text(
-        place.title,
-        style: const TextStyle(fontWeight: FontWeight.w800),
-      ),
-      subtitle: Text(
-        place.address,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            onPressed: onEdit,
-            tooltip: '\u062a\u0639\u062f\u064a\u0644',
-            icon: const Icon(Icons.edit_outlined),
-          ),
-          IconButton(
-            onPressed: onDelete,
-            tooltip: '\u062d\u0630\u0641',
-            icon: const Icon(Icons.delete_outline),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .65)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .045),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
           ),
         ],
       ),
+      padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+      child: Row(
+        children: [
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  scheme.primary.withValues(alpha: .18),
+                  scheme.primary.withValues(alpha: .07),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Icon(place.icon, color: scheme.primary, size: 27),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  place.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 15,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        place.address,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          _PlaceActionButton(
+            icon: Icons.edit_outlined,
+            tooltip: '\u062a\u0639\u062f\u064a\u0644',
+            color: scheme.primary,
+            onPressed: onEdit,
+          ),
+          const SizedBox(width: 6),
+          _PlaceActionButton(
+            icon: Icons.delete_outline_rounded,
+            tooltip: '\u062d\u0630\u0641',
+            color: scheme.error,
+            onPressed: onDelete,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaceActionButton extends StatelessWidget {
+  const _PlaceActionButton({
+    required this.icon,
+    required this.tooltip,
+    required this.color,
+    required this.onPressed,
+  });
+  final IconData icon;
+  final String tooltip;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: tooltip,
+    child: IconButton(
+      onPressed: onPressed,
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      style: IconButton.styleFrom(
+        minimumSize: const Size(40, 40),
+        backgroundColor: color.withValues(alpha: .10),
+        foregroundColor: color,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+      ),
+      icon: Icon(icon, size: 20),
     ),
   );
 }
@@ -280,7 +369,140 @@ class _PlaceDialogState extends State<_PlaceDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => Dialog(
+    insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary
+                        .withValues(alpha: .12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    widget.place == null
+                        ? Icons.add_location_alt_rounded
+                        : Icons.edit_location_alt_rounded,
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 27,
+                  ),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.place == null
+                            ? '\u0625\u0636\u0627\u0641\u0629 \u0645\u0643\u0627\u0646'
+                            : '\u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u0645\u0643\u0627\u0646',
+                        style: const TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '\u0627\u062d\u0641\u0638 \u0645\u0643\u0627\u0646\u0643 \u0627\u0644\u0645\u0641\u0636\u0644 \u0644\u0644\u0648\u0635\u0648\u0644 \u0627\u0644\u0633\u0631\u064a\u0639',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: '\u0625\u063a\u0644\u0627\u0642',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            TextFormField(
+              controller: _title,
+              autofocus: true,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText:
+                    '\u0627\u0633\u0645 \u0627\u0644\u0645\u0643\u0627\u0646',
+                hintText: '\u0645\u062b\u0627\u0644: \u0627\u0644\u0645\u0646\u0632\u0644 أو العمل',
+                prefixIcon: Icon(Icons.bookmark_outline_rounded),
+              ),
+              validator: (v) => v == null || v.trim().isEmpty
+                  ? '\u0627\u0643\u062a\u0628 \u0627\u0633\u0645 \u0627\u0644\u0645\u0643\u0627\u0646'
+                  : null,
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _address,
+              maxLines: 2,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(
+                labelText: '\u0627\u0644\u0639\u0646\u0648\u0627\u0646',
+                hintText: '\u0627\u0643\u062a\u0628 \u0627\u0644\u0634\u0627\u0631\u0639 \u0648\u0627\u0644\u0645\u0646\u0637\u0642\u0629',
+                prefixIcon: Padding(
+                  padding: EdgeInsets.only(bottom: 22),
+                  child: Icon(Icons.location_on_outlined),
+                ),
+                alignLabelWithHint: true,
+              ),
+              validator: (v) => v == null || v.trim().isEmpty
+                  ? '\u0627\u0643\u062a\u0628 \u0627\u0644\u0639\u0646\u0648\u0627\u0646'
+                  : null,
+            ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('\u0625\u0644\u063a\u0627\u0621'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      if (_formKey.currentState!.validate()) {
+                        Navigator.pop(
+                          context,
+                          _SavedPlace(
+                            widget.place?.icon ?? Icons.place_rounded,
+                            _title.text.trim(),
+                            _address.text.trim(),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.check_rounded, size: 20),
+                    label: const Text(
+                      '\u062d\u0641\u0638 \u0627\u0644\u0645\u0643\u0627\u0646',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  /*
     title: Text(
       widget.place == null
           ? '\u0625\u0636\u0627\u0641\u0629 \u0645\u0643\u0627\u0646'
@@ -336,4 +558,5 @@ class _PlaceDialogState extends State<_PlaceDialog> {
       ),
     ],
   );
+*/
 }

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../auth/presentation/login_page.dart';
 import 'about_page.dart';
@@ -40,17 +41,17 @@ class _ProfilePageState extends State<ProfilePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('تسجيل الخروج'),
-        content: const Text('هل أنت متأكد من تسجيل الخروج؟'),
+        title: Text(context.l10n.get('logout')),
+        content: Text(context.l10n.get('logoutConfirm')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('إلغاء'),
+            child: Text(context.l10n.get('cancelAction')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(backgroundColor: orange),
-            child: const Text('تسجيل الخروج'),
+            child: Text(context.l10n.get('logout')),
           ),
         ],
       ),
@@ -70,9 +71,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final settings = AppSettingsController.instance;
     return AnimatedBuilder(
       animation: settings,
-      builder: (_, _) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: Scaffold(
+      builder: (_, _) => Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           extendBodyBehindAppBar: true,
           appBar: AppBar(
@@ -133,8 +132,8 @@ class _ProfilePageState extends State<ProfilePage> {
               _item(
                 context,
                 Icons.person_outline,
-                'معلوماتي',
-                'الاسم ورقم الهاتف والبريد وكارنيه الجامعة',
+                context.l10n.get('myInformation'),
+                context.l10n.get('myInformationBody'),
                 () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const ProfileInfoPage()),
@@ -143,8 +142,8 @@ class _ProfilePageState extends State<ProfilePage> {
               _item(
                 context,
                 Icons.history_rounded,
-                'سجل الرحلات',
-                'راجع رحلاتك السابقة وتفاصيلها',
+                context.l10n.get('tripHistory'),
+                context.l10n.get('tripHistoryBody'),
                 () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const TripHistoryPage()),
@@ -153,8 +152,8 @@ class _ProfilePageState extends State<ProfilePage> {
               _item(
                 context,
                 Icons.headset_mic_outlined,
-                '\u0627\u0644\u062f\u0639\u0645 \u0627\u0644\u0641\u0646\u064a',
-                '\u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u0646\u0627 \u0644\u0644\u0645\u0633\u0627\u0639\u062f\u0629 \u0648\u0627\u0644\u0627\u0633\u062a\u0641\u0633\u0627\u0631\u0627\u062a',
+                context.l10n.get('support'),
+                context.l10n.get('supportBody'),
                 () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const SupportPage()),
@@ -163,8 +162,8 @@ class _ProfilePageState extends State<ProfilePage> {
               _item(
                 context,
                 Icons.info_outline,
-                'عن التطبيق',
-                'تعرّف على BusTrack',
+                context.l10n.get('about'),
+                context.l10n.get('aboutBody'),
                 () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const AboutPage()),
@@ -173,8 +172,8 @@ class _ProfilePageState extends State<ProfilePage> {
               _item(
                 context,
                 Icons.description_outlined,
-                'الشروط والأحكام',
-                'شروط استخدام الخدمة',
+                context.l10n.get('terms'),
+                context.l10n.get('termsBody'),
                 () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -185,8 +184,8 @@ class _ProfilePageState extends State<ProfilePage> {
               _item(
                 context,
                 Icons.shield_outlined,
-                'سياسة الخصوصية',
-                'كيف نحمي بياناتك',
+                context.l10n.get('privacy'),
+                context.l10n.get('privacyBody'),
                 () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -198,8 +197,8 @@ class _ProfilePageState extends State<ProfilePage> {
               _setting(
                 context,
                 Icons.language,
-                'اللغة',
-                settings.isArabic ? 'العربية' : 'English',
+                context.l10n.get('language'),
+                settings.isArabic ? context.l10n.get('arabic') : context.l10n.get('english'),
                 settings.toggleLocale,
               ),
               _setting(
@@ -207,8 +206,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 settings.themeMode == ThemeMode.dark
                     ? Icons.dark_mode_outlined
                     : Icons.light_mode_outlined,
-                'الثيم',
-                settings.themeMode == ThemeMode.dark ? 'داكن' : 'فاتح',
+                context.l10n.get('appearance'),
+                settings.themeMode == ThemeMode.dark ? context.l10n.get('darkMode') : context.l10n.get('lightMode'),
                 settings.toggleTheme,
               ),
               const SizedBox(height: 8),
@@ -226,8 +225,8 @@ class _ProfilePageState extends State<ProfilePage> {
                       borderRadius: BorderRadius.circular(24),
                     ),
                   ),
-                  child: const Text(
-                    'تسجيل الخروج',
+                  child: Text(
+                    context.l10n.get('logout'),
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -255,16 +254,15 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),*/
               const SizedBox(height: 18),
-              const Center(
+              Center(
                 child: Text(
-                  '© 2027 - جميع الحقوق محفوظة',
+                  context.l10n.get('copyright'),
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
             ],
           ),
         ),
-      ),
     );
   }
 
@@ -325,14 +323,14 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('الاسم', style: TextStyle(fontSize: 12)),
+                        Text(context.l10n.get('name'), style: TextStyle(fontSize: 12)),
                         SizedBox(height: 3),
                         Text(
-                          'اسم المستخدم',
+                          context.l10n.get('userName'),
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
@@ -344,20 +342,20 @@ class _ProfilePageState extends State<ProfilePage> {
                   IconButton(
                     onPressed: _pickProfileImage,
                     icon: const Icon(Icons.add_a_photo_outlined, color: orange),
-                    tooltip: 'إضافة صورة',
+                    tooltip: context.l10n.get('addPhoto'),
                   ),
                 ],
               ),
               const Divider(height: 26),
-              const _InfoRow(
+              _InfoRow(
                 icon: Icons.phone_outlined,
-                label: 'رقم الهاتف',
+                label: context.l10n.get('phone'),
                 value: '01XXXXXXXXX',
               ),
               const SizedBox(height: 13),
-              const _InfoRow(
+              _InfoRow(
                 icon: Icons.email_outlined,
-                label: 'البريد الإلكتروني',
+                label: context.l10n.get('email'),
                 value: 'example@email.com',
               ),
               const SizedBox(height: 16),
@@ -396,7 +394,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'كارنيه الجامعة',
+                              context.l10n.get('universityId'),
                               style: TextStyle(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 16,
@@ -404,7 +402,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             ),
                             SizedBox(height: 3),
                             Text(
-                              'أضف صورة كارنيه الجامعة',
+                              context.l10n.get('addUniversityId'),
                               style: TextStyle(fontSize: 12),
                             ),
                           ],
@@ -516,7 +514,7 @@ class _InfoRow extends StatelessWidget {
         ),
       ],
     ),
-  );
+    );
 }
 
 class ProfileInfoPage extends StatefulWidget {
@@ -560,8 +558,8 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'إضافة صورة الكارنيه الجامعي',
+              Text(
+                context.l10n.get('addUniversityId'),
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 14),
@@ -573,7 +571,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                     color: Color(0xFFFF6500),
                   ),
                 ),
-                title: const Text('التقاط صورة بالكاميرا'),
+                title: Text(context.l10n.get('takePhoto')),
                 onTap: () => Navigator.pop(context, ImageSource.camera),
               ),
               ListTile(
@@ -584,7 +582,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                     color: Color(0xFF1263A3),
                   ),
                 ),
-                title: const Text('اختيار صورة من الاستوديو'),
+                title: Text(context.l10n.get('chooseFromGallery')),
                 onTap: () => Navigator.pop(context, ImageSource.gallery),
               ),
             ],
@@ -606,12 +604,12 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
+  Widget build(BuildContext context) => AnimatedBuilder(
+      animation: AppSettingsController.instance,
+      builder: (context, _) => Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('معلوماتي'),
+        title: Text(context.l10n.get('myInformation')),
         centerTitle: true,
         backgroundColor: Colors.transparent,
       ),
@@ -634,28 +632,28 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                       radius: 48,
                       backgroundColor: const Color(0xFFFFE4D4),
                       backgroundImage: _profileImage == null
-                          ? const AssetImage('assets/add photo.jpeg')
+                          ? const AssetImage('assets/add photo.png')
                           : FileImage(_profileImage!),
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Text('اضغط لإضافة صورتك', style: TextStyle()),
+                  Text(context.l10n.get('addYourPhoto'), style: const TextStyle()),
                   const Divider(height: 28),
-                  const _InfoRow(
+                  _InfoRow(
                     icon: Icons.person_outline,
-                    label: 'الاسم',
-                    value: 'اسم المستخدم',
+                    label: context.l10n.get('nameLabel'),
+                    value: context.l10n.get('userName'),
                   ),
                   const SizedBox(height: 16),
-                  const _InfoRow(
+                  _InfoRow(
                     icon: Icons.phone_outlined,
-                    label: 'رقم الهاتف',
+                    label: context.l10n.get('phoneLabel'),
                     value: '01XXXXXXXXX',
                   ),
                   const SizedBox(height: 16),
-                  const _InfoRow(
+                  _InfoRow(
                     icon: Icons.email_outlined,
-                    label: 'البريد الإلكتروني',
+                    label: context.l10n.get('emailLabel'),
                     value: 'example@email.com',
                   ),
                 ],
@@ -814,8 +812,8 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                                       .withValues(alpha: .92),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
-                                child: const Text(
-                                  'اضغط لإضافة الكارنيه الجامعي',
+                                child: Text(
+                                  context.l10n.get('universityCardPrompt'),
                                   style: TextStyle(
                                     color: Color(0xFF1263A3),
                                     fontSize: 16,
@@ -867,7 +865,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'كارنيه الجامعة',
+                            context.l10n.get('universityId'),
                             style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w900,
@@ -875,7 +873,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
                           ),
                           SizedBox(height: 4),
                           Text(
-                            'اضغط لإضافة صورة الكارنيه',
+                            context.l10n.get('universityCardPrompt'),
                             style: TextStyle(),
                           ),
                         ],
@@ -892,6 +890,6 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
           ),
         ],
       ),
-    ),
-  );
+      ),
+    );
 }

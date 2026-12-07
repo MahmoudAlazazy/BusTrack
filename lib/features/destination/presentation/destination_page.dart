@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/di/app_dependencies.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/bus_map_view.dart';
@@ -49,10 +50,10 @@ class _DestinationState extends State<DestinationPage>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                  'تصفية الأتوبيسات',
+                  context.l10n.get('filterBuses'),
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                 ),
               ),
@@ -62,8 +63,8 @@ class _DestinationState extends State<DestinationPage>
                 child: Column(
                   children: [
                     for (final option in <(int?, String)>[
-                      (null, 'كل الأتوبيسات'),
-                      (1, 'بها مقاعد متاحة'),
+                      (null, context.l10n.get('allBuses')),
+                      (1, context.l10n.get('busesWithSeats')),
                     ])
                       RadioListTile<int?>(
                         value: option.$1,
@@ -83,10 +84,7 @@ class _DestinationState extends State<DestinationPage>
 
   @override
   Widget build(BuildContext context) {
-    // الصفحة كلها RTL: أول عنصر في أي Row يبقى يمي�?
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           bottom: false,
@@ -95,12 +93,14 @@ class _DestinationState extends State<DestinationPage>
               // ===== الهيدر: [فراغ يمين] [العنوان] [الجرس شمال] =====
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
-                child: Row(
-                  children: [
+                child: Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Row(
+                    children: [
                     const SizedBox(width: 44),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'اختيار الوجهة',
+                        context.l10n.get('destination'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 21,
@@ -188,7 +188,8 @@ class _DestinationState extends State<DestinationPage>
                         ],
                       ),
                     ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
 
@@ -240,10 +241,10 @@ class _DestinationState extends State<DestinationPage>
                   children: [
                     _QuickChip(
                       icon: Icons.star_border_rounded,
-                      label: 'أماكن محفوظة',
+                      label: context.l10n.get('savedPlaces'),
                     ),
                     SizedBox(width: 10),
-                    _QuickChip(icon: Icons.history_rounded, label: 'أخيرة'),
+                    _QuickChip(icon: Icons.history_rounded, label: context.l10n.get('recentPlaces')),
                   ],
                 ),
               ),
@@ -290,7 +291,7 @@ class _DestinationState extends State<DestinationPage>
                 child: Row(
                   children: [
                     Text(
-                      'الأتوبيسات المتاحة',
+                      context.l10n.get('availableBuses'),
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
@@ -299,7 +300,7 @@ class _DestinationState extends State<DestinationPage>
                     Spacer(),
                     IconButton(
                       onPressed: _openFilter,
-                      tooltip: 'تصفية',
+                      tooltip: context.l10n.get('filter'),
                       icon: Icon(
                         Icons.tune,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -343,7 +344,6 @@ class _DestinationState extends State<DestinationPage>
             ],
           ),
         ),
-      ),
     );
   }
 }
@@ -371,7 +371,7 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
       if (!await Geolocator.isLocationServiceEnabled()) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('شغّل خدمة الموقع من إعدادات الجهاز')),
+            SnackBar(content: Text(context.l10n.get('locationServiceDisabled'))),
           );
         }
         return;
@@ -384,7 +384,7 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
           permission == LocationPermission.denied) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('اسمح للتطبيق بالوصول إلى موقعك')),
+            SnackBar(content: Text(context.l10n.get('locationPermissionDenied'))),
           );
         }
         return;
@@ -406,7 +406,7 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر تحديد موقعك حاليًا')),
+          SnackBar(content: Text(context.l10n.get('locationUnavailable'))),
         );
       }
     }
@@ -436,12 +436,12 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
           children: [
             ListTile(
               leading: const Icon(Icons.edit_location_alt_outlined),
-              title: const Text('كتابة العنوان'),
+              title: Text(context.l10n.get('writeAddress')),
               onTap: () => Navigator.pop(context, 'type'),
             ),
             ListTile(
               leading: const Icon(Icons.map_outlined),
-              title: const Text('تحديد على الخريطة'),
+              title: Text(context.l10n.get('selectOnMap')),
               onTap: () => Navigator.pop(context, 'map'),
             ),
           ],
@@ -471,7 +471,7 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
       } catch (_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تعذر تحديد موقعك حاليًا')),
+            SnackBar(content: Text(context.l10n.get('locationUnavailable'))),
           );
         }
       }
@@ -479,7 +479,9 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
   }
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Container(
     height: 86,
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
     decoration: BoxDecoration(
@@ -555,8 +557,8 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
                   decoration: InputDecoration(
                     isDense: true,
                     hintText: _firstIsCurrentLocation
-                        ? 'موقعك الحالي'
-                        : 'اكتب وجهتك',
+                        ? context.l10n.get('currentLocation')
+                        : context.l10n.get('writeDestination'),
                     hintStyle: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 12,
@@ -569,7 +571,7 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
                     suffixIcon: _firstIsCurrentLocation
                         ? IconButton(
                             onPressed: _chooseCurrentLocation,
-                            tooltip: 'اختيار الموقع',
+                            tooltip: context.l10n.get('selectLocation'),
                             icon: const Icon(
                               Icons.location_on_outlined,
                               color: AppColors.primary,
@@ -580,7 +582,11 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
                   ),
                 ),
               ),
-              const SizedBox(height: 4),
+              Divider(
+                height: 4,
+                thickness: 1,
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
               SizedBox(
                 height: 30,
                 child: TextField(
@@ -590,8 +596,8 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
                   decoration: InputDecoration(
                     isDense: true,
                     hintText: _firstIsCurrentLocation
-                        ? 'اكتب وجهتك'
-                        : 'موقعك الحالي',
+                        ? context.l10n.get('writeDestination')
+                        : context.l10n.get('currentLocation'),
                     hintStyle: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 12,
@@ -603,7 +609,7 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
                     suffixIcon: !_firstIsCurrentLocation
                         ? IconButton(
                             onPressed: _chooseCurrentLocation,
-                            tooltip: 'اختيار الموقع',
+                            tooltip: context.l10n.get('selectLocation'),
                             icon: const Icon(
                               Icons.location_on_outlined,
                               color: AppColors.primary,
@@ -639,6 +645,7 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
           ),
         ),
       ],
+    ),
     ),
   );
 }
@@ -713,7 +720,7 @@ class _BusTile extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'خط ${bus.line}',
+                        '${context.l10n.get('line')} ${bus.line}',
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
@@ -728,7 +735,7 @@ class _BusTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'اتجاه: ${bus.route}',
+                    '${context.l10n.get('direction')}: ${bus.route}',
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 12,
@@ -739,7 +746,7 @@ class _BusTile extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'مقاعد متاحة ${bus.seats}',
+                        '${context.l10n.get('availableSeats')} ${bus.seats}',
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 11,

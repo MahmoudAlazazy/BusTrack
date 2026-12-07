@@ -23,7 +23,7 @@ class AppBottomNavigationBar extends StatefulWidget {
     (
       Icons.history_outlined,
       Icons.history,
-      '\u0633\u062c\u0644 \u0627\u0644\u0631\u062d\u0644\u0627\u062a',
+      'tripHistory',
     ),
     (Icons.person_outline, Icons.person, 'account'),
   ];

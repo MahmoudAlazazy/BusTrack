@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
+
 enum TripStatus { completed, ongoing, cancelled }
 
 class Trip {
@@ -76,12 +78,7 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
   ];
 
   // null = الكل
-  static const _filters = <(String, TripStatus?)>[
-    ('الكل', null),
-    ('مكتملة', TripStatus.completed),
-    ('قيد التنفيذ', TripStatus.ongoing),
-    ('ملغاة', TripStatus.cancelled),
-  ];
+  static const _filters = <TripStatus?>[null, TripStatus.completed, TripStatus.ongoing, TripStatus.cancelled];
 
   TripStatus? _selected;
   bool _expanded = false;
@@ -101,9 +98,7 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
         : _trips.where((t) => t.status == _selected).toList();
     final visibleTrips = _expanded ? filtered : filtered.take(_initialCount);
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return Scaffold(
         body: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -125,9 +120,9 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
                   children: [
                     for (final f in _filters)
                       _Filter(
-                        label: f.$1,
-                        active: _selected == f.$2,
-                        onTap: () => _selectFilter(f.$2),
+                        label: _filterLabel(context, f),
+                        active: _selected == f,
+                        onTap: () => _selectFilter(f),
                       ),
                   ],
                 ),
@@ -156,9 +151,15 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
             ),
           ),
         ),
-      ),
     );
   }
+
+  String _filterLabel(BuildContext context, TripStatus? status) => switch (status) {
+    null => context.l10n.get('allTrips'),
+    TripStatus.completed => context.l10n.get('completed'),
+    TripStatus.ongoing => context.l10n.get('ongoing'),
+    TripStatus.cancelled => context.l10n.get('cancelled'),
+  };
 
   Widget _header() => SizedBox(
     height: 48,
@@ -166,7 +167,7 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
       alignment: Alignment.center,
       children: [
         Text(
-          'سجل الرحلات',
+          context.l10n.get('tripHistory'),
           style: TextStyle(
             fontSize: 19,
             fontWeight: FontWeight.w800,
@@ -218,8 +219,8 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
           children: [
             Text(
               _expanded
-                  ? 'عرض أقل'
-                  : 'عرض المزيد',
+                  ? context.l10n.get('showLess')
+                  : context.l10n.get('showMore'),
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 15,
@@ -249,7 +250,7 @@ class _EmptyState extends StatelessWidget {
     padding: EdgeInsets.symmetric(vertical: 60),
     child: Center(
       child: Text(
-        'لا توجد رحلات في هذا القسم',
+        context.l10n.get('noTrips'),
         style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w700,
@@ -377,7 +378,7 @@ class _TripCard extends StatelessWidget {
                     Expanded(
                       child: Center(
                         child: Text(
-                          '${trip.distance} كم',
+                          '${trip.distance} ${context.l10n.get('kilometers')}',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
@@ -400,7 +401,7 @@ class _TripCard extends StatelessWidget {
                                 text: trip.price,
                                 style: const TextStyle(color: _orange),
                               ),
-                              const TextSpan(text: ' جنيه'),
+                              TextSpan(text: ' ${context.l10n.get('pounds')}'),
                             ],
                           ),
                           style: const TextStyle(
@@ -431,17 +432,17 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, bg, fg) = switch (status) {
       TripStatus.completed => (
-        'مكتملة',
+        context.l10n.get('completed'),
         const Color(0xFFDDF5E4),
         const Color(0xFF1FA64A),
       ),
       TripStatus.ongoing => (
-        'قيد التنفيذ',
+        context.l10n.get('ongoing'),
         const Color(0xFFFFE9D6),
         const Color(0xFFFF6A00),
       ),
       TripStatus.cancelled => (
-        'ملغاة',
+        context.l10n.get('cancelled'),
         const Color(0xFFFDE2E2),
         const Color(0xFFD93025),
       ),

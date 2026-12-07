@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
+import '../../../core/settings/app_settings_controller.dart';
+
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return AnimatedBuilder(
+      animation: AppSettingsController.instance,
+      builder: (context, _) {
+        final scheme = Theme.of(context).colorScheme;
+        return Scaffold(
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? Colors.black
             : Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-          title: const Text(
-            'عن BusTrack',
+          title: Text(
+            context.l10n.get('aboutBusTrack'),
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
           centerTitle: true,
@@ -52,7 +56,7 @@ class AboutPage extends StatelessWidget {
                     SizedBox(height: 12),
                     Center(
                       child: Text(
-                        'BusTrack',
+                        'تـوصيلة',
                         style: TextStyle(
                           color: Color(0xFFFF6500),
                           fontSize: 28,
@@ -63,7 +67,7 @@ class AboutPage extends StatelessWidget {
                     SizedBox(height: 5),
                     Center(
                       child: Text(
-                        'تنقّل بذكاء، وصل أسرع',
+                        context.l10n.get('smartTravel'),
                         style: TextStyle(
                           color: Color(0xFF9A712A),
                           fontSize: 14,
@@ -75,7 +79,7 @@ class AboutPage extends StatelessWidget {
                     Divider(color: scheme.outlineVariant),
                     SizedBox(height: 20),
                     Text(
-                      'نبذة عن التطبيق',
+                      context.l10n.get('aboutOverview'),
                       style: TextStyle(
                         color: scheme.primary,
                         fontSize: 16,
@@ -84,7 +88,7 @@ class AboutPage extends StatelessWidget {
                     ),
                     SizedBox(height: 8),
                     Text(
-                      'BusTrack يساعدك على متابعة الحافلات القريبة، اختيار وجهتك، والوصول في الوقت المناسب بتجربة بسيطة وموثوقة.',
+                      context.l10n.get('aboutDescription'),
                       style: TextStyle(
                         color: scheme.onSurfaceVariant,
                         height: 1.7,
@@ -93,7 +97,7 @@ class AboutPage extends StatelessWidget {
                     ),
                     SizedBox(height: 22),
                     Text(
-                      'رؤيتنا',
+                      context.l10n.get('ourVision'),
                       style: TextStyle(
                         color: Color(0xFF9A712A),
                         fontSize: 16,
@@ -102,7 +106,7 @@ class AboutPage extends StatelessWidget {
                     ),
                     SizedBox(height: 8),
                     Text(
-                      'نطمح إلى جعل التنقّل اليومي أكثر سهولة وراحة، من خلال معلومات واضحة وتجربة استخدام راقية.',
+                      context.l10n.get('visionDescription'),
                       style: TextStyle(
                         color: scheme.onSurfaceVariant,
                         height: 1.7,
@@ -111,7 +115,7 @@ class AboutPage extends StatelessWidget {
                     ),
                     SizedBox(height: 22),
                     Text(
-                      'إصدار التطبيق',
+                      context.l10n.get('appVersion'),
                       style: TextStyle(
                         color: Color(0xFF9A712A),
                         fontSize: 16,
@@ -120,7 +124,7 @@ class AboutPage extends StatelessWidget {
                     ),
                     SizedBox(height: 8),
                     Text(
-                      '1.0.0\n\nصُنع بعناية لرحلاتك اليومية.',
+                      context.l10n.get('versionDescription'),
                       style: TextStyle(
                         color: scheme.onSurfaceVariant,
                         height: 1.7,
@@ -131,9 +135,10 @@ class AboutPage extends StatelessWidget {
                 ),
               ),
             ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

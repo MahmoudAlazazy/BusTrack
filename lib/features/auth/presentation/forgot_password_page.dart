@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
+
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
   @override
@@ -17,19 +19,17 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   void _sendResetLink() {
     if (!_email.text.contains('@')) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('أدخل بريدًا إلكترونيًا صحيحًا')),
+        SnackBar(content: Text(context.l10n.get('validEmailRequired'))),
       );
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم إرسال رابط إعادة تعيين كلمة المرور')),
+      SnackBar(content: Text(context.l10n.get('resetLinkSent'))),
     );
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
+  Widget build(BuildContext context) => Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
@@ -39,7 +39,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               const _ResetIcon(),
               const SizedBox(height: 20),
               Text(
-                'نسيت كلمة المرور؟',
+                context.l10n.get('forgotPassword'),
                 style: TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.w900,
@@ -48,7 +48,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               ),
               const SizedBox(height: 14),
               Text(
-                'أدخل بريدك الإلكتروني وسنرسل لك\nرابط إعادة تعيين كلمة المرور',
+                context.l10n.get('resetPasswordBody'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
@@ -71,11 +71,11 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'إرسال الرابط',
+                        context.l10n.get('sendResetLink'),
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w900,
@@ -88,8 +88,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               const SizedBox(height: 20),
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text(
-                  'العودة إلى تسجيل الدخول',
+                child: Text(
+                  context.l10n.get('backToLogin'),
                   style: TextStyle(
                     color: Color(0xFFE94E00),
                     fontWeight: FontWeight.w800,
@@ -100,8 +100,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           ),
         ),
       ),
-    ),
-  );
+    );
 }
 
 class _EmailField extends StatelessWidget {
@@ -112,7 +111,7 @@ class _EmailField extends StatelessWidget {
     textAlign: TextAlign.right,
     keyboardType: TextInputType.emailAddress,
     decoration: InputDecoration(
-      hintText: 'البريد الإلكتروني',
+      hintText: context.l10n.get('email'),
       hintStyle: TextStyle(
         color: Theme.of(context).colorScheme.onSurfaceVariant,
         fontWeight: FontWeight.w700,
@@ -146,7 +145,7 @@ class _ResetIcon extends StatelessWidget {
     height: 175,
     child: ClipOval(
       child: Image.asset(
-        'assets/forget password.jpeg',
+        'assets/forget password.png',
         width: 175,
         height: 175,
         fit: BoxFit.cover,

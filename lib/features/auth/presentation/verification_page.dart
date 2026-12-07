@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/localization/app_localizations.dart';
+
 class VerificationPage extends StatefulWidget {
   const VerificationPage({super.key});
   @override
@@ -44,9 +46,7 @@ class _VerificationPageState extends State<VerificationPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
+  Widget build(BuildContext context) => Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -60,7 +60,7 @@ class _VerificationPageState extends State<VerificationPage> {
         ),
         centerTitle: true,
         title: Text(
-          'تحقق من بريدك الإلكتروني',
+          context.l10n.get('verifyEmail'),
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurface,
             fontSize: 16,
@@ -76,7 +76,7 @@ class _VerificationPageState extends State<VerificationPage> {
               const _VerificationIcon(),
               const SizedBox(height: 19),
               Text(
-                'أرسلنا رمز التحقق إلى بريدك الإلكتروني\nيرجى إدخال الرمز المكون من 6 أرقام',
+                context.l10n.get('verificationBody'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface,
@@ -99,8 +99,8 @@ class _VerificationPageState extends State<VerificationPage> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                   ),
-                  child: const Text(
-                    'تحقق',
+                  child: Text(
+                    context.l10n.get('verify'),
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -115,8 +115,8 @@ class _VerificationPageState extends State<VerificationPage> {
                     : null,
                 child: Text(
                   _seconds == 0
-                      ? 'إعادة إرسال الرمز'
-                      : 'إعادة إرسال الرمز (00:${_seconds.toString().padLeft(2, '0')})',
+                      ? context.l10n.get('resendCode')
+                      : '${context.l10n.get('resendCode')} (00:${_seconds.toString().padLeft(2, '0')})',
                   style: TextStyle(
                     color: _seconds == 0
                         ? const Color(0xFFFF5D00)
@@ -129,19 +129,18 @@ class _VerificationPageState extends State<VerificationPage> {
           ),
         ),
       ),
-    ),
-  );
+    );
 
   void _verify() {
     final code = _controllers.map((c) => c.text).join();
     if (code.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('أدخل رمز التحقق المكون من 6 أرقام')),
+        SnackBar(content: Text(context.l10n.get('verificationCodeRequired'))),
       );
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم التحقق من البريد الإلكتروني بنجاح')),
+      SnackBar(content: Text(context.l10n.get('emailVerified'))),
     );
     Navigator.pop(context);
   }
@@ -154,7 +153,7 @@ class _VerificationIcon extends StatelessWidget {
     width: 175,
     height: 175,
     child: Image.asset(
-      'assets/write otp.jpeg',
+      'assets/write otp.png',
       width: 175,
       height: 175,
       fit: BoxFit.contain,

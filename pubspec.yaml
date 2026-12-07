@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+2
+version: 1.0.0+3
 
 environment:
   sdk: ^3.13.7
@@ -41,6 +41,7 @@ dependencies:
   latlong2: ^0.10.1
   geolocator: ^14.0.2
   shared_preferences: ^2.5.3
+  emoji_picker_flutter: ^4.5.4
 
 dev_dependencies:
   flutter_test:
@@ -64,24 +65,22 @@ flutter:
   assets:
     - assets/رسم الأتوبيس والمدينة.png
     - assets/location_permission.png
-    - assets/support_agent.png
-    - assets/support_agent2.jpeg
     - assets/support_agent2_transparent.png
-    - assets/trip_completed.png
-    - assets/write otp.jpeg
+    - assets/شعار جوجل الملون الشفاف.png
+    - assets/trip_completed.jpg
+    - assets/write otp.png
     - assets/رسم الأتوبيس والمدينة.png
-    - assets/home_location.png
+    - assets/خريطة تفاعلية مع دبوس المنزل.png
     - assets/driver.png
     - assets/call.png
     - assets/bus.png
     - assets/حافلة برتقالية لامعة بتصميم مستقبلي.png
-    - assets/onboarding_easy.png
-    - assets/onboarding_routes.png
-    - assets/onboarding_alerts.png
     - assets/identity_uploaded.png
-    - assets/no notification yet.jpeg
-    - assets/add photo.jpeg
-    - assets/forget password.jpeg
+    - assets/no notification yet.png
+    - assets/add photo.png
+    - assets/forget password.png
+    - assets/WhatsApp Image 2026-12-06 at 1.47.22 AM.png
+    - assets/WhatsApp Image 2026-12-06 at 1.21.48 AM.png
     - assets/حافلة المدينة مع دبوس الملاحة.png
     - assets/تطبيق وصلني_ تنبيه الحافلة@endsection.png
     - assets/رحلتك الجامعية أسهل مع وصلني.png
