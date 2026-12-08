@@ -18,17 +18,17 @@ class _OnboardingState extends State<OnboardingPage> {
 
   static const _pages = [
     _PageData(
-      titleKey: 'onboardingEasy', descriptionKey: 'onboardingEasyBody',
+      titleKey: 'onboardingEasy', descriptionKey: 'onboardingEasyBodyLong',
       asset: 'assets/حافلة المدينة مع دبوس الملاحة.png',
       accent: Color(0xFFFF6500),
     ),
     _PageData(
-      titleKey: 'onboardingRoutes', descriptionKey: 'onboardingRoutesBody',
+      titleKey: 'onboardingRoutes', descriptionKey: 'onboardingRoutesBodyLong',
       asset: 'assets/تطبيق وصلني_ تنبيه الحافلة@endsection.png',
       accent: Color(0xFF2A8FDC),
     ),
     _PageData(
-      titleKey: 'onboardingAlerts', descriptionKey: 'onboardingAlertsBody',
+      titleKey: 'onboardingAlerts', descriptionKey: 'onboardingAlertsBodyLong',
       asset: 'assets/رحلتك الجامعية أسهل مع وصلني.png',
       accent: Color(0xFFFF6500),
     ),

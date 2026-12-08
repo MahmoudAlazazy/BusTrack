@@ -44,6 +44,9 @@ class AppLocalizations {
 
   static const _values = <String, Map<String, String>>{
     'ar': {
+      'onboardingEasyBodyLong': 'تابع موقع الأتوبيس لحظة بلحظة، واعرف موعد وصوله بدقة من غير ما تستنى كتير.',
+      'onboardingRoutesBodyLong': 'اكتشف الخطوط والمحطات القريبة منك، واختار الطريق الأسهل للوصول إلى وجهتك.',
+      'onboardingAlertsBodyLong': 'استقبل تنبيهات فورية عن رحلتك، واعرف وقت وصول الأتوبيس قبل ما يتحرك.',
       'addYourPhoto': 'إضافة صورتك',
       'universityId': 'كارنيه الجامعة',
       'addUniversityId': 'إضافة كارنيه الجامعة',
@@ -113,6 +116,9 @@ class AppLocalizations {
       'sendResetLink': 'إرسال الرابط', 'backToLogin': 'العودة إلى تسجيل الدخول',
     },
     'en': {
+      'onboardingEasyBodyLong': 'Track your bus in real time and know exactly when it will arrive without waiting too long.',
+      'onboardingRoutesBodyLong': 'Explore nearby routes and stops, then choose the easiest way to reach your destination.',
+      'onboardingAlertsBodyLong': 'Get instant trip alerts and know when your bus is arriving before it gets there.',
       'addYourPhoto': 'Add your photo',
       'universityId': 'University ID',
       'addUniversityId': 'Add university ID',
