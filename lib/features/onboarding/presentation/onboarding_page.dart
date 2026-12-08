@@ -112,31 +112,33 @@ class _OnboardingState extends State<OnboardingPage> {
                     ),
                     const Spacer(),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(
-                        _pages.length,
-                        (i) => _Dot(active: i == _index),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      height: 58,
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: _next,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _orange,
-                          foregroundColor: Colors.white,
-                          shape: const StadiumBorder(),
-                        ),
-                        child: Text(
-                          context.l10n.get('next'),
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
+                      textDirection: TextDirection.ltr,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: List.generate(
+                            _pages.length,
+                            (i) => _Dot(active: i == _index),
                           ),
                         ),
-                      ),
+                        SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: FilledButton(
+                            onPressed: _next,
+                            style: FilledButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              backgroundColor: _orange,
+                              foregroundColor: Colors.white,
+                              shape: const CircleBorder(),
+                            ),
+                            child: const Icon(
+                                Icons.arrow_back_rounded,
+                              size: 26,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -170,12 +172,12 @@ class _Dot extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedContainer(
     duration: const Duration(milliseconds: 250),
-    width: 14,
-    height: 14,
-    margin: const EdgeInsets.symmetric(horizontal: 8),
+    width: active ? 10 : 7,
+    height: 7,
+    margin: const EdgeInsets.symmetric(horizontal: 3),
     decoration: BoxDecoration(
       color: active ? const Color(0xFFFF6500) : const Color(0xFFBDB6B6),
-      shape: BoxShape.circle,
+      borderRadius: BorderRadius.circular(8),
     ),
   );
 }
