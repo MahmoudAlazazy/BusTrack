@@ -111,34 +111,89 @@ class _OnboardingState extends State<OnboardingPage> {
                       ),
                     ),
                     const Spacer(),
-                    Row(
-                      textDirection: TextDirection.ltr,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: List.generate(
-                            _pages.length,
-                            (i) => _Dot(active: i == _index),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: FilledButton(
-                            onPressed: _next,
-                            style: FilledButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              backgroundColor: _orange,
-                              foregroundColor: Colors.white,
-                              shape: const CircleBorder(),
+                    Container(
+                      height: 66,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFDFCF9),
+                        border: Border.all(color: const Color(0xFFD8D5D0)),
+                        borderRadius: BorderRadius.circular(34),
+                      ),
+                      child: Row(
+                        textDirection: TextDirection.ltr,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: _orange,
+                              borderRadius: BorderRadius.circular(22),
                             ),
-                            child: const Icon(
-                                Icons.arrow_back_rounded,
-                              size: 26,
+                            child: Text(
+                                '${_pages.length} / ${_index + 1}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                          const Spacer(),
+                          SizedBox(
+                            width: 110,
+                            child: _StepProgress(
+                              count: _pages.length,
+                              current: _index,
+                            ),
+                          ),
+                          const Spacer(),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(24),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x40FF6500),
+                                  blurRadius: 8,
+                                  spreadRadius: 1,
+                                ),
+                              ],
+                            ),
+                            child: SizedBox(
+                              width: 108,
+                              height: 40,
+                              child: OutlinedButton(
+                                onPressed: _next,
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                                  backgroundColor: const Color(0xFFFFF8F4),
+                                  foregroundColor: _orange,
+                                  side: const BorderSide(color: Color(0xFFFFB08A), width: 1.4),
+                                  shape: const StadiumBorder(),
+                                ),
+                                child: Directionality(
+                                  textDirection: TextDirection.ltr,
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      Text(
+                                        context.l10n.get('next'),
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                      const Align(
+                                        alignment: Alignment.centerRight,
+                                        child: Icon(Icons.chevron_right_rounded, size: 20),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -165,21 +220,41 @@ class _PageData {
   final Color accent;
 }
 
-class _Dot extends StatelessWidget {
-  const _Dot({required this.active});
-  final bool active;
+class _StepProgress extends StatelessWidget {
+  const _StepProgress({required this.count, required this.current});
+  final int count;
+  final int current;
 
   @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: const Duration(milliseconds: 250),
-    width: active ? 10 : 7,
-    height: 7,
-    margin: const EdgeInsets.symmetric(horizontal: 3),
-    decoration: BoxDecoration(
-      color: active ? const Color(0xFFFF6500) : const Color(0xFFBDB6B6),
-      borderRadius: BorderRadius.circular(8),
-    ),
-  );
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: List.generate(count * 2 - 1, (i) {
+          if (i.isOdd) {
+            return Expanded(
+              child: Container(
+                height: 2,
+                color: i ~/ 2 < current ? const Color(0xFFFF6500) : const Color(0xFFBDB6B6),
+              ),
+            );
+          }
+          final step = i ~/ 2;
+          final active = step == current;
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            width: active ? 32 : 10,
+            height: 7,
+            decoration: BoxDecoration(
+              color: step <= current ? const Color(0xFFFF6500) : const Color(0xFFBDB6B6),
+              borderRadius: BorderRadius.circular(8),
+            ),
+          );
+        }),
+      ),
+    );
+  }
 }
 
 class _Illustration extends StatelessWidget {
