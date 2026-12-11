@@ -1,16 +1,23 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/localization/app_localizations.dart';
 
 class VerificationPage extends StatefulWidget {
   const VerificationPage({super.key});
+
   @override
   State<VerificationPage> createState() => _VerificationPageState();
 }
 
 class _VerificationPageState extends State<VerificationPage> {
+  static const _orange = Color(0xFFFF5D00);
+  static const _orangeDark = Color(0xFFE94E00);
+  static const _orangeLight = Color(0xFFFF8A1F);
+
   final _controllers = List.generate(6, (_) => TextEditingController());
   final _focusNodes = List.generate(6, (_) => FocusNode());
   Timer? _timer;
@@ -45,92 +52,6 @@ class _VerificationPageState extends State<VerificationPage> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_forward_ios_rounded,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        centerTitle: true,
-        title: Text(
-          context.l10n.get('verifyEmail'),
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-          child: Column(
-            children: [
-              const _VerificationIcon(),
-              const SizedBox(height: 19),
-              Text(
-                context.l10n.get('verificationBody'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 14,
-                  height: 1.45,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 26),
-              _OtpRow(controllers: _controllers, focusNodes: _focusNodes),
-              const SizedBox(height: 50),
-              SizedBox(
-                width: double.infinity,
-                height: 53,
-                child: FilledButton(
-                  onPressed: _verify,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF5D00),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                  ),
-                  child: Text(
-                    context.l10n.get('verify'),
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 17),
-              TextButton(
-                onPressed: _seconds == 0
-                    ? () {
-                        setState(() => _seconds = 45);
-                        _startTimer();
-                      }
-                    : null,
-                child: Text(
-                  _seconds == 0
-                      ? context.l10n.get('resendCode')
-                      : '${context.l10n.get('resendCode')} (00:${_seconds.toString().padLeft(2, '0')})',
-                  style: TextStyle(
-                    color: _seconds == 0
-                        ? const Color(0xFFFF5D00)
-                        : const Color(0xFF172A38),
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
   void _verify() {
     final code = _controllers.map((c) => c.text).join();
     if (code.length != 6) {
@@ -139,24 +60,249 @@ class _VerificationPageState extends State<VerificationPage> {
       );
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.get('emailVerified'))),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.get('emailVerified'))));
     Navigator.pop(context);
   }
+
+  void _resend() {
+    setState(() => _seconds = 45);
+    _startTimer();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final topInset = MediaQuery.paddingOf(context).top;
+    final panelTop = math.max(size.height * .27, topInset + 215);
+
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final canResend = _seconds == 0;
+
+    return Scaffold(
+      backgroundColor: _orange,
+      body: Stack(
+        children: [
+          // ───────── Header ─────────
+          Container(
+            height: panelTop + 40,
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [_orangeDark, _orangeLight],
+              ),
+            ),
+          ),
+          _HeaderDecor(panelTop: panelTop, topInset: topInset),
+          SafeArea(
+            bottom: false,
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 56, 24, 0),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      children: [
+                        Text(
+                          context.l10n.get('verifyEmail'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          context.l10n.get('verificationBody'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                PositionedDirectional(
+                  start: 8,
+                  top: 8,
+                  child: IconButton(
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const BackButtonIcon(),
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // ───────── White panel ─────────
+          Positioned(
+            top: panelTop,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              decoration: BoxDecoration(
+                color: theme.scaffoldBackgroundColor,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(40),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Center(child: _VerificationIcon()),
+                      const SizedBox(height: 28),
+                      _OtpRow(
+                        controllers: _controllers,
+                        focusNodes: _focusNodes,
+                      ),
+                      const SizedBox(height: 32),
+
+                      // ───── زرار التأكيد (تدرج برتقالي) ─────
+                      Container(
+                        height: 54,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [_orangeLight, _orange],
+                            begin: Alignment.centerRight,
+                            end: Alignment.centerLeft,
+                          ),
+                          borderRadius: BorderRadius.circular(28),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _orange.withValues(alpha: 0.30),
+                              blurRadius: 12,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(28),
+                            onTap: _verify,
+                            child: Center(
+                              child: Text(
+                                context.l10n.get('verify'),
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // ───── إعادة الإرسال ─────
+                      TextButton(
+                        onPressed: canResend ? _resend : null,
+                        child: Text(
+                          canResend
+                              ? context.l10n.get('resendCode')
+                              : '${context.l10n.get('resendCode')} (00:${_seconds.toString().padLeft(2, '0')})',
+                          style: TextStyle(
+                            color: canResend
+                                ? _orangeDark
+                                : scheme.onSurfaceVariant,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ═════════════════════════ Widgets ═════════════════════════
+
+class _HeaderDecor extends StatelessWidget {
+  const _HeaderDecor({required this.panelTop, required this.topInset});
+  final double panelTop;
+  final double topInset;
+
+  Widget _dot(double left, double top, double size, double alpha) => Positioned(
+    left: left,
+    top: top,
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: alpha),
+      ),
+    ),
+  );
+
+  Widget _blob(double? left, double? right, double top, double size) =>
+      Positioned(
+        left: left,
+        right: right,
+        top: top,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: .08),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Stack(
+      children: [
+        _blob(-70, null, panelTop - 110, 210),
+        _blob(null, -80, panelTop - 90, 190),
+        _dot(24, topInset + 30, 4, .75),
+        _dot(55, topInset + 46, 4, .65),
+        _dot(82, topInset + 56, 5, .75),
+        _dot(41, topInset + 74, 5, .7),
+      ],
+    ),
+  );
 }
 
 class _VerificationIcon extends StatelessWidget {
   const _VerificationIcon();
+
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 175,
-    height: 175,
+    width: 150,
+    height: 150,
     child: Image.asset(
       'assets/write otp.png',
-      width: 175,
-      height: 175,
       fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => const Icon(
+        Icons.mark_email_read_rounded,
+        size: 72,
+        color: Color(0xFFFF5D00),
+      ),
     ),
   );
 }
@@ -166,55 +312,61 @@ class _OtpRow extends StatelessWidget {
   final List<TextEditingController> controllers;
   final List<FocusNode> focusNodes;
 
+  OutlineInputBorder _border(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: List.generate(
-        6,
-        (index) => SizedBox(
-          width: 34,
-          height: 42,
-          child: TextField(
-            controller: controllers[index],
-            focusNode: focusNodes[index],
-            keyboardType: TextInputType.number,
-            textAlign: TextAlign.center,
-            maxLength: 1,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-            onChanged: (value) {
-              if (value.isNotEmpty && index < 5) {
-                focusNodes[index + 1].requestFocus();
-              }
-              if (value.isEmpty && index > 0) {
-                focusNodes[index - 1].requestFocus();
-              }
-            },
-            decoration: InputDecoration(
-              counterText: '',
-              filled: true,
-              fillColor: Theme.of(context).colorScheme.surface,
-              contentPadding: EdgeInsets.zero,
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(9),
-                borderSide: const BorderSide(color: Color(0xFFD4D4D4)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(9),
-                borderSide: const BorderSide(
-                  color: Color(0xFFFF6500),
-                  width: 1.5,
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Row(
+        children: List.generate(
+          6,
+          (index) => Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: SizedBox(
+                height: 58,
+                child: TextField(
+                  controller: controllers[index],
+                  focusNode: focusNodes[index],
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  maxLength: 1,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onSurface,
+                  ),
+                  onChanged: (value) {
+                    if (value.isNotEmpty && index < 5) {
+                      focusNodes[index + 1].requestFocus();
+                    }
+                    if (value.isEmpty && index > 0) {
+                      focusNodes[index - 1].requestFocus();
+                    }
+                  },
+                  decoration: InputDecoration(
+                    counterText: '',
+                    filled: true,
+                    fillColor: scheme.surface,
+                    contentPadding: EdgeInsets.zero,
+                    border: _border(scheme.outlineVariant),
+                    enabledBorder: _border(scheme.outlineVariant),
+                    focusedBorder: _border(scheme.primary, 1.5),
+                  ),
                 ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

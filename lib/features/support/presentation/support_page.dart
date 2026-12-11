@@ -70,7 +70,8 @@ class _SupportPageState extends State<SupportPage> {
               width: double.infinity,
               child: CustomPaint(
                 painter: _DashedDividerPainter(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: .65),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant
+                      .withValues(alpha: .65),
                 ),
               ),
             ),
@@ -93,13 +94,19 @@ class _SupportPageState extends State<SupportPage> {
                     const SizedBox(height: 12),
                     Text(
                       context.l10n.get('noSupportChats'),
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 7),
                     Text(
                       context.l10n.get('supportPrompt'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),

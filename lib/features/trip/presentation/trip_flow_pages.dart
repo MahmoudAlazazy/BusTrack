@@ -173,7 +173,9 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                             onPressed: () => ScaffoldMessenger.of(context)
                                 .showSnackBar(
                                   SnackBar(
-                                    content: Text(context.l10n.get('callingDriver')),
+                                    content: Text(
+                                      context.l10n.get('callingDriver'),
+                                    ),
                                   ),
                                 ),
                             icon: const Icon(Icons.phone),
@@ -219,7 +221,10 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
             fit: BoxFit.contain,
           ),
         ),
-        Text('${context.l10n.get('line')} 245', style: TextStyle(fontWeight: FontWeight.w900)),
+        Text(
+          '${context.l10n.get('line')} 245',
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
         SizedBox(width: 12),
       ],
     ),
@@ -389,7 +394,9 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
                         onPressed: () => ScaffoldMessenger.of(context)
                             .showSnackBar(
                               SnackBar(
-                                content: Text(context.l10n.get('callingDriver')),
+                                content: Text(
+                                  context.l10n.get('callingDriver'),
+                                ),
                               ),
                             ),
                         icon: const Icon(Icons.phone, size: 28),

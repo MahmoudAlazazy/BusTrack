@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'settings_storage.dart';
 
 class AppSettingsController extends ChangeNotifier {
-  AppSettingsController._();
-  static final instance = AppSettingsController._();
+  AppSettingsController({SettingsStorage? storage})
+    : _storage = storage ?? const SharedPreferencesSettingsStorage();
+
+  static final instance = AppSettingsController();
+  final SettingsStorage _storage;
   // Keep the preference reactive for every screen. The user can switch it
   // instantly from Settings/Profile without rebuilding individual pages.
   ThemeMode themeMode = ThemeMode.light;
@@ -13,9 +17,8 @@ class AppSettingsController extends ChangeNotifier {
   bool get isArabic => locale.languageCode == 'ar';
 
   Future<void> loadSavedSettings() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedLocale = prefs.getString(_localeKey);
-    final savedTheme = prefs.getString(_themeKey);
+    final savedLocale = await _storage.read(_localeKey);
+    final savedTheme = await _storage.read(_themeKey);
     if (savedTheme == 'dark') {
       themeMode = ThemeMode.dark;
     } else if (savedTheme == 'light') {
@@ -30,8 +33,7 @@ class AppSettingsController extends ChangeNotifier {
   Future<void> setTheme(ThemeMode mode) async {
     themeMode = mode;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_themeKey, mode == ThemeMode.dark ? 'dark' : 'light');
+    await _storage.write(_themeKey, mode == ThemeMode.dark ? 'dark' : 'light');
   }
 
   Future<void> toggleTheme() =>
@@ -43,8 +45,7 @@ class AppSettingsController extends ChangeNotifier {
     if (locale.languageCode == languageCode) return;
     locale = normalized;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_localeKey, languageCode);
+    await _storage.write(_localeKey, languageCode);
   }
 
   Future<void> toggleLocale() =>

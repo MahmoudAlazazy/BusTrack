@@ -10,94 +10,94 @@ class LegalPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = isPrivacy ? context.l10n.get('privacy') : context.l10n.get('terms');
+    final title = isPrivacy
+        ? context.l10n.get('privacy')
+        : context.l10n.get('terms');
     final sections = isPrivacy ? _privacySections : _termsSections;
     return Scaffold(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? Colors.black
-            : Theme.of(context).scaffoldBackgroundColor,
-        appBar: AppBar(
-          title: Text(
-            title,
-            style: const TextStyle(fontWeight: FontWeight.w800),
-          ),
-          centerTitle: true,
-          backgroundColor: Colors.transparent,
-        ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          child: SizedBox(
-            width: double.infinity,
-            height: MediaQuery.of(context).size.height * .82,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                  width: 1.2,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Colors.black
+          : Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        child: SizedBox(
+          width: double.infinity,
+          height: MediaQuery.of(context).size.height * .82,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .08),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: .08),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Icon(
+                    isPrivacy ? Icons.shield_outlined : Icons.article_outlined,
+                    color: const Color(0xFFFF6500),
+                    size: 54,
                   ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Icon(
-                      isPrivacy
-                          ? Icons.shield_outlined
-                          : Icons.article_outlined,
-                      color: const Color(0xFFFF6500),
-                      size: 54,
+                ),
+                const SizedBox(height: 12),
+                Center(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      color: Color(0xFFFF6500),
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Center(
-                    child: Text(
-                      title,
-                      style: const TextStyle(
-                        color: Color(0xFFFF6500),
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                      ),
+                ),
+                const SizedBox(height: 6),
+                Center(
+                  child: Text(
+                    context.l10n.get('lastUpdated'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 12,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Center(
-                    child: Text(
-                      context.l10n.get('lastUpdated'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
-                    ),
+                ),
+                const SizedBox(height: 20),
+                Divider(color: Theme.of(context).colorScheme.outlineVariant),
+                const SizedBox(height: 18),
+                Expanded(
+                  child: ListView.builder(
+                    padding: EdgeInsets.zero,
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: sections.length,
+                    itemBuilder: (context, index) {
+                      final section = sections[index];
+                      return _Section(
+                        title: context.l10n.text(section.$1),
+                        body: context.l10n.text(section.$2),
+                      );
+                    },
                   ),
-                  const SizedBox(height: 20),
-                  Divider(color: Theme.of(context).colorScheme.outlineVariant),
-                  const SizedBox(height: 18),
-                  Expanded(
-                    child: ListView.builder(
-                      padding: EdgeInsets.zero,
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: sections.length,
-                      itemBuilder: (context, index) {
-                        final section = sections[index];
-                        return _Section(title: context.l10n.text(section.$1), body: context.l10n.text(section.$2));
-                      },
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
+      ),
     );
   }
 }

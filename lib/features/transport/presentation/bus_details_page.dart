@@ -16,109 +16,108 @@ class BusDetailsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? Colors.black
-            : Theme.of(context).scaffoldBackgroundColor,
-        body: Stack(
-          children: [
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 320,
-              child: _RouteMap(),
-            ),
-            SafeArea(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    const SizedBox(height: 320),
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.black
-                            : Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(30),
-                        ),
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Colors.black
+          : Theme.of(context).scaffoldBackgroundColor,
+      body: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 320,
+            child: _RouteMap(),
+          ),
+          SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  const SizedBox(height: 320),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.black
+                          : Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(30),
                       ),
-                      child: Column(
-                        children: [
-                          Text(
-                            context.l10n.get('busDetails'),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          context.l10n.get('busDetails'),
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _summary(context),
+                        const SizedBox(height: 10),
+                        _driver(context),
+                        const SizedBox(height: 14),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            context.l10n.get('routeAndStops'),
                             style: TextStyle(
-                              fontSize: 22,
+                              fontSize: 19,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          _summary(context),
-                          const SizedBox(height: 10),
-                          _driver(context),
-                          const SizedBox(height: 14),
-                          Align(
-                            alignment: Alignment.centerRight,
+                        ),
+                        const SizedBox(height: 6),
+                        const SizedBox(height: 150, child: _Stops()),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: FilledButton(
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RequestConfirmationPage(),
+                              ),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: orange,
+                              shape: const StadiumBorder(),
+                            ),
                             child: Text(
-                              context.l10n.get('routeAndStops'),
+                              context.l10n.get('request'),
                               style: TextStyle(
-                                fontSize: 19,
+                                fontSize: 17,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          const SizedBox(height: 150, child: _Stops()),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 50,
-                            child: FilledButton(
-                              onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      const RequestConfirmationPage(),
-                                ),
-                              ),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: orange,
-                                shape: const StadiumBorder(),
-                              ),
-                              child: Text(
-                                context.l10n.get('request'),
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            Positioned(
-              top: 42,
-              left: 14,
-              child: _Circle(
-                icon: Icons.arrow_forward_ios,
-                onTap: () {
-                  final navigator = Navigator.of(context);
-                  if (navigator.canPop()) {
-                    navigator.pop();
-                  } else {
-                    navigator.pushReplacement(
-                      MaterialPageRoute(builder: (_) => const HomePage()),
-                    );
-                  }
-                },
-              ),
+          ),
+          Positioned(
+            top: 42,
+            left: 14,
+            child: _Circle(
+              icon: Icons.arrow_forward_ios,
+              onTap: () {
+                final navigator = Navigator.of(context);
+                if (navigator.canPop()) {
+                  navigator.pop();
+                } else {
+                  navigator.pushReplacement(
+                    MaterialPageRoute(builder: (_) => const HomePage()),
+                  );
+                }
+              },
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -131,7 +130,10 @@ class BusDetailsPage extends StatelessWidget {
     child: Row(
       children: [
         _Info('8 min', context.l10n.get('expectedTime'), orange),
-        _Info('${context.l10n.get('line')} ${bus.line}', context.l10n.get('routeDirection')),
+        _Info(
+          '${context.l10n.get('line')} ${bus.line}',
+          context.l10n.get('routeDirection'),
+        ),
         _Info('18', context.l10n.get('availableSeats')),
       ],
     ),

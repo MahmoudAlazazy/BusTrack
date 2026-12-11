@@ -1,5 +1,5 @@
 import '../entities/bus.dart';
 
-abstract class BusRepository {
+abstract interface class BusRepository {
   List<Bus> nearbyBuses();
 }

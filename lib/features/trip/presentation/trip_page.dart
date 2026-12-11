@@ -140,11 +140,7 @@ class _CircleAction extends StatelessWidget {
       child: SizedBox(
         width: 52,
         height: 52,
-        child: Icon(
-          icon,
-          color: const Color(0xFFFF6500),
-          size: 27,
-        ),
+        child: Icon(icon, color: const Color(0xFFFF6500), size: 27),
       ),
     ),
   );

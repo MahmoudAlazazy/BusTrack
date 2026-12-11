@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/di/app_dependencies.dart';
 import '../../../shared/widgets/app_bottom_navigation_bar.dart';
 import '../../destination/presentation/destination_page.dart';
 import '../../profile/presentation/profile_page.dart';
 import '../../profile/presentation/trip_history_page.dart';
-import '../../saved_places/data/repositories/saved_places_repository_impl.dart';
 import '../../saved_places/domain/entities/saved_place.dart';
 import '../../saved_places/domain/repositories/saved_places_repository.dart';
 
@@ -21,7 +21,7 @@ class _HomePageState extends State<HomePage> {
     const DestinationPage(),
     const _SavedPlacesPage(),
     const TripHistoryPage(),
-    const ProfilePage(),
+    ProfilePage(imagePicker: AppDependencies.createImagePickerService()),
   ];
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -40,7 +40,8 @@ class _SavedPlacesPage extends StatefulWidget {
 }
 
 class _SavedPlacesPageState extends State<_SavedPlacesPage> {
-  final SavedPlacesRepository _repository = SavedPlacesRepositoryImpl();
+  final SavedPlacesRepository _repository =
+      AppDependencies.createSavedPlacesRepository();
   final List<_SavedPlace> _places = [
     const _SavedPlace(
       Icons.home_rounded,

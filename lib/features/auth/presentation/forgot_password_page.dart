@@ -1,15 +1,23 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_localizations.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
+
   @override
   State<ForgotPasswordPage> createState() => _ForgotPasswordPageState();
 }
 
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
+  static const _orange = Color(0xFFFF5D00);
+  static const _orangeDark = Color(0xFFE94E00);
+  static const _orangeLight = Color(0xFFFF8A1F);
+
   final _email = TextEditingController();
+
   @override
   void dispose() {
     _email.dispose();
@@ -23,132 +31,287 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       );
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.get('resetLinkSent'))),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.get('resetLinkSent'))));
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(14, 46, 14, 20),
-          child: Column(
-            children: [
-              const _ResetIcon(),
-              const SizedBox(height: 20),
-              Text(
-                context.l10n.get('forgotPassword'),
-                style: TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w900,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final topInset = MediaQuery.paddingOf(context).top;
+    final panelTop = math.max(size.height * .27, topInset + 215);
+
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Scaffold(
+      backgroundColor: _orange,
+      body: Stack(
+        children: [
+          // ───────── Header ─────────
+          Container(
+            height: panelTop + 40,
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [_orangeDark, _orangeLight],
               ),
-              const SizedBox(height: 14),
-              Text(
-                context.l10n.get('resetPasswordBody'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.55,
-                  fontWeight: FontWeight.w800,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 18),
-              _EmailField(controller: _email),
-              const SizedBox(height: 31),
-              SizedBox(
-                width: double.infinity,
-                height: 53,
-                child: FilledButton(
-                  onPressed: _sendResetLink,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+            ),
+          ),
+          _HeaderDecor(panelTop: panelTop, topInset: topInset),
+          SafeArea(
+            bottom: false,
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 56, 24, 0),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Column(
+                      children: [
+                        Text(
+                          context.l10n.get('forgotPassword'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          context.l10n.get('resetPasswordBody'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                ),
+                PositionedDirectional(
+                  start: 8,
+                  top: 8,
+                  child: IconButton(
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const BackButtonIcon(),
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // ───────── White panel ─────────
+          Positioned(
+            top: panelTop,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              decoration: BoxDecoration(
+                color: theme.scaffoldBackgroundColor,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(40),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const Center(child: _ResetIcon()),
+                      const SizedBox(height: 26),
                       Text(
-                        context.l10n.get('sendResetLink'),
+                        context.l10n.get('email'),
                         style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
+                          color: scheme.onSurface,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      _EmailField(controller: _email),
+                      const SizedBox(height: 26),
+
+                      // ───── زرار الإرسال (تدرج برتقالي) ─────
+                      Container(
+                        height: 54,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [_orangeLight, _orange],
+                            begin: Alignment.centerRight,
+                            end: Alignment.centerLeft,
+                          ),
+                          borderRadius: BorderRadius.circular(28),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _orange.withValues(alpha: 0.30),
+                              blurRadius: 12,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(28),
+                            onTap: _sendResetLink,
+                            child: Center(
+                              child: Text(
+                                context.l10n.get('sendResetLink'),
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(
+                          context.l10n.get('backToLogin'),
+                          style: const TextStyle(
+                            color: _orangeDark,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  context.l10n.get('backToLogin'),
-                  style: TextStyle(
-                    color: Color(0xFFE94E00),
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
+  }
+}
+
+// ═════════════════════════ Widgets ═════════════════════════
+
+class _HeaderDecor extends StatelessWidget {
+  const _HeaderDecor({required this.panelTop, required this.topInset});
+  final double panelTop;
+  final double topInset;
+
+  Widget _dot(double left, double top, double size, double alpha) => Positioned(
+    left: left,
+    top: top,
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: alpha),
+      ),
+    ),
+  );
+
+  Widget _blob(double? left, double? right, double top, double size) =>
+      Positioned(
+        left: left,
+        right: right,
+        top: top,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: .08),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Stack(
+      children: [
+        _blob(-70, null, panelTop - 110, 210),
+        _blob(null, -80, panelTop - 90, 190),
+        _dot(24, topInset + 30, 4, .75),
+        _dot(55, topInset + 46, 4, .65),
+        _dot(82, topInset + 56, 5, .75),
+        _dot(41, topInset + 74, 5, .7),
+      ],
+    ),
+  );
 }
 
 class _EmailField extends StatelessWidget {
   const _EmailField({required this.controller});
   final TextEditingController controller;
+
+  OutlineInputBorder _border(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(28),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
   @override
-  Widget build(BuildContext context) => TextField(
-    textAlign: TextAlign.right,
-    keyboardType: TextInputType.emailAddress,
-    decoration: InputDecoration(
-      hintText: context.l10n.get('email'),
-      hintStyle: TextStyle(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-        fontWeight: FontWeight.w700,
-      ),
-      prefixIcon: Icon(Icons.email_rounded, color: Color(0xFF777777), size: 20),
-      filled: true,
-      fillColor: Theme.of(context).colorScheme.surface,
-      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(13)),
-        borderSide: BorderSide(
-          color: Theme.of(context).colorScheme.outlineVariant,
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.emailAddress,
+      style: TextStyle(color: scheme.onSurface, fontSize: 16),
+      decoration: InputDecoration(
+        hintText: 'example@gmail.com',
+        hintStyle: TextStyle(color: scheme.onSurfaceVariant, fontSize: 16),
+        prefixIcon: Icon(Icons.mail_outline_rounded, color: scheme.onSurface),
+        filled: true,
+        fillColor: scheme.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 15,
         ),
+        border: _border(scheme.outlineVariant),
+        enabledBorder: _border(scheme.outlineVariant),
+        focusedBorder: _border(scheme.primary, 1.5),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(13)),
-        borderSide: BorderSide(
-          color: Theme.of(context).colorScheme.primary,
-          width: 1.5,
-        ),
-      ),
-    ),
-  );
+    );
+  }
 }
 
 class _ResetIcon extends StatelessWidget {
   const _ResetIcon();
+
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 175,
-    height: 175,
+  Widget build(BuildContext context) => Container(
+    width: 140,
+    height: 140,
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: const Color(0xFFFF5D00).withValues(alpha: .25),
+        width: 2,
+      ),
+    ),
     child: ClipOval(
       child: Image.asset(
         'assets/forget password.png',
-        width: 175,
-        height: 175,
         fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => const Icon(
+          Icons.lock_reset_rounded,
+          size: 64,
+          color: Color(0xFFFF5D00),
+        ),
       ),
     ),
   );

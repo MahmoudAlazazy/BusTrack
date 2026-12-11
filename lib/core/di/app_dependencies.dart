@@ -2,9 +2,18 @@ import '../../features/home/data/repositories/map_repository_impl.dart';
 import '../../features/home/domain/usecases/get_current_location.dart';
 import '../../features/home/domain/usecases/request_bus.dart';
 import '../../features/home/presentation/map_controller.dart';
+import '../../features/location/data/repositories/location_repository_impl.dart';
+import '../../features/location/domain/usecases/get_current_location.dart'
+    as location;
 import '../../features/transport/data/repositories/bus_repository_impl.dart';
 import '../../features/transport/domain/usecases/get_nearby_buses.dart';
 import '../../features/transport/presentation/bus_controller.dart';
+import '../../features/trip/data/repositories/trip_repository_impl.dart';
+import '../../features/trip/domain/usecases/request_bus.dart' as trip;
+import '../../features/trip/presentation/trip_request_controller.dart';
+import '../../features/saved_places/data/repositories/saved_places_repository_impl.dart';
+import '../../features/saved_places/domain/repositories/saved_places_repository.dart';
+import '../media/image_picker_service.dart';
 
 /// Composition root for application dependencies.
 /// Presentation widgets receive ready-to-use controllers instead of creating
@@ -12,14 +21,34 @@ import '../../features/transport/presentation/bus_controller.dart';
 class AppDependencies {
   const AppDependencies._();
 
+  // The composition root owns application-scoped dependencies. Keeping these
+  // instances here prevents screens from silently getting different in-memory
+  // repositories and makes the lifetime of shared state explicit.
+  static final _mapRepository = MapRepositoryImpl();
+  static final _busRepository = BusRepositoryImpl();
+  static const _locationRepository = LocationRepositoryImpl();
+  static final _savedPlacesRepository = SavedPlacesRepositoryImpl();
+  static final _tripRepository = TripRepositoryImpl();
+
   static MapController createMapController() {
-    final repository = MapRepositoryImpl();
     return MapController(
-      getCurrentLocation: GetCurrentLocation(repository),
-      requestBus: RequestBus(repository),
+      getCurrentLocation: GetCurrentLocation(_mapRepository),
+      requestBus: RequestBus(_mapRepository),
     );
   }
 
   static BusController createBusController() =>
-      BusController(GetNearbyBuses(BusRepositoryImpl()));
+      BusController(GetNearbyBuses(_busRepository));
+
+  static location.GetCurrentLocation createGetCurrentLocation() =>
+      location.GetCurrentLocation(_locationRepository);
+
+  static SavedPlacesRepository createSavedPlacesRepository() =>
+      _savedPlacesRepository;
+
+  static TripRequestController createTripRequestController() =>
+      TripRequestController(trip.RequestBus(_tripRepository));
+
+  static ImagePickerService createImagePickerService() =>
+      ImagePickerServiceImpl();
 }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/localization/app_localizations.dart';
@@ -9,6 +8,9 @@ import '../../../shared/widgets/bus_map_view.dart';
 import '../../transport/domain/entities/bus.dart';
 import '../../transport/presentation/bus_details_page.dart';
 import '../../notifications/presentation/notifications_page.dart';
+import 'widgets/destination_widgets.dart';
+import '../../location/domain/entities/location_point.dart';
+import '../../location/domain/usecases/get_current_location.dart';
 
 class DestinationPage extends StatefulWidget {
   const DestinationPage({super.key});
@@ -85,18 +87,18 @@ class _DestinationState extends State<DestinationPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              // ===== الهيدر: [فراغ يمين] [العنوان] [الجرس شمال] =====
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
-                child: Directionality(
-                  textDirection: TextDirection.rtl,
-                  child: Row(
-                    children: [
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            // ===== الهيدر: [فراغ يمين] [العنوان] [الجرس شمال] =====
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+              child: Directionality(
+                textDirection: TextDirection.rtl,
+                child: Row(
+                  children: [
                     const SizedBox(width: 44),
                     Expanded(
                       child: Text(
@@ -188,22 +190,23 @@ class _DestinationState extends State<DestinationPage>
                         ],
                       ),
                     ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
+            ),
 
-              // ===== البحث: النص يمين والأيقونة شمال =====
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: _LocationSearchCard(
-                  key: _locationCardKey,
-                  onLocationSelected: (location) =>
-                      setState(() => _currentLocation = location),
-                  onDestinationChanged: (value) =>
-                      setState(() => _destination = value.trim()),
-                ),
-                /*
+            // ===== البحث: النص يمين والأيقونة شمال =====
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: _LocationSearchCard(
+                key: _locationCardKey,
+                onLocationSelected: (location) =>
+                    setState(() => _currentLocation = location),
+                onDestinationChanged: (value) =>
+                    setState(() => _destination = value.trim()),
+                getCurrentLocation: AppDependencies.createGetCurrentLocation(),
+              ),
+              /*
                   decoration: InputDecoration(
                     hintText: _firstIsCurrentLocation ? 'موقعك الحالي' : 'اكتب وجهتك',
                     suffixIcon: const Icon(
@@ -231,119 +234,120 @@ class _DestinationState extends State<DestinationPage>
                     ),
                   ),
                 ),*/
-              ),
-              const SizedBox(height: 10),
+            ),
+            const SizedBox(height: 10),
 
-              // ===== الشيبس: لازقة يمين =====
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Row(
-                  children: [
-                    _QuickChip(
-                      icon: Icons.star_border_rounded,
-                      label: context.l10n.get('savedPlaces'),
+            // ===== الشيبس: لازقة يمين =====
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Row(
+                children: [
+                  DestinationQuickChip(
+                    icon: Icons.star_border_rounded,
+                    label: context.l10n.get('savedPlaces'),
+                  ),
+                  SizedBox(width: 10),
+                  DestinationQuickChip(
+                    icon: Icons.history_rounded,
+                    label: context.l10n.get('recentPlaces'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // ===== الخريطة + العناصر اللي فوقها =====
+            SizedBox(
+              height: 250,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: BusMapView(
+                      key: ValueKey(_currentLocation),
+                      userLocation: _currentLocation,
+                      onRecenter: () =>
+                          _locationCardKey.currentState?._locateDirect(),
                     ),
-                    SizedBox(width: 10),
-                    _QuickChip(icon: Icons.history_rounded, label: context.l10n.get('recentPlaces')),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // ===== الخريطة + العناصر اللي فوقها =====
-              SizedBox(
-                height: 250,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: BusMapView(
-                        key: ValueKey(_currentLocation),
-                        userLocation: _currentLocation,
-                        onRecenter: () =>
-                            _locationCardKey.currentState?._locateDirect(),
+                  ),
+                  // احذف الـ Positioned دول لو BusMapView عندها نفس العناصر
+                  Positioned(
+                    top: 22,
+                    left: 22,
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.directions_bus_rounded,
+                        color: Colors.white,
+                        size: 24,
                       ),
                     ),
-                    // احذف الـ Positioned دول لو BusMapView عندها نفس العناصر
-                    Positioned(
-                      top: 22,
-                      left: 22,
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.directions_bus_rounded,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+            ),
 
-              // ===== عنوان القائمة: النص يمين والفلتر شمال =====
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 14, 22, 8),
-                child: Row(
-                  children: [
-                    Text(
-                      context.l10n.get('availableBuses'),
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
+            // ===== عنوان القائمة: النص يمين والفلتر شمال =====
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 14, 22, 8),
+              child: Row(
+                children: [
+                  Text(
+                    context.l10n.get('availableBuses'),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  ),
+                  Spacer(),
+                  IconButton(
+                    onPressed: _openFilter,
+                    tooltip: context.l10n.get('filter'),
+                    icon: Icon(
+                      Icons.tune,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      size: 27,
                     ),
-                    Spacer(),
-                    IconButton(
-                      onPressed: _openFilter,
-                      tooltip: context.l10n.get('filter'),
-                      icon: Icon(
-                        Icons.tune,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        size: 27,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+            ),
 
-              Expanded(
-                child: AnimatedBuilder(
-                  animation: controller,
-                  builder: (_, _) {
-                    final buses = controller.buses.where((bus) {
-                      final matchesDestination =
-                          _destination.isEmpty ||
-                          bus.route.toLowerCase().contains(
-                            _destination.toLowerCase(),
-                          );
-                      final matchesSeats =
-                          _minimumSeats == null || bus.seats >= _minimumSeats!;
-                      return matchesDestination && matchesSeats;
-                    }).toList();
-                    return controller.isLoading
-                        ? const Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.primary,
-                            ),
-                          )
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-                            itemCount: buses.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (_, i) => _BusTile(bus: buses[i]),
-                          );
-                  },
-                ),
+            Expanded(
+              child: AnimatedBuilder(
+                animation: controller,
+                builder: (_, _) {
+                  final buses = controller.buses.where((bus) {
+                    final matchesDestination =
+                        _destination.isEmpty ||
+                        bus.route.toLowerCase().contains(
+                          _destination.toLowerCase(),
+                        );
+                    final matchesSeats =
+                        _minimumSeats == null || bus.seats >= _minimumSeats!;
+                    return matchesDestination && matchesSeats;
+                  }).toList();
+                  return controller.isLoading
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primary,
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+                          itemCount: buses.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (_, i) =>
+                              DestinationBusTile(bus: buses[i]),
+                        );
+                },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
     );
   }
 }
@@ -353,9 +357,11 @@ class _LocationSearchCard extends StatefulWidget {
     super.key,
     required this.onLocationSelected,
     required this.onDestinationChanged,
+    required this.getCurrentLocation,
   });
   final ValueChanged<LatLng> onLocationSelected;
   final ValueChanged<String> onDestinationChanged;
+  final GetCurrentLocation getCurrentLocation;
 
   @override
   State<_LocationSearchCard> createState() => _LocationSearchCardState();
@@ -368,47 +374,16 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
 
   Future<void> _locateDirect() async {
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.get('locationServiceDisabled'))),
-          );
-        }
-        return;
-      }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.deniedForever ||
-          permission == LocationPermission.denied) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.get('locationPermissionDenied'))),
-          );
-        }
-        return;
-      }
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 15),
-        ),
-      );
-      final location = LatLng(position.latitude, position.longitude);
-      final locationText =
-          '${position.latitude.toStringAsFixed(5)}, '
-          '${position.longitude.toStringAsFixed(5)}';
+      final point = await widget.getCurrentLocation();
+      if (point == null) return _showLocationUnavailable();
+      final location = _toLatLng(point);
+      final locationText = _formatLocation(point);
       (_firstIsCurrentLocation ? _firstController : _secondController).text =
           locationText;
       widget.onLocationSelected(location);
       setState(() {});
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.get('locationUnavailable'))),
-        );
-      }
+      _showLocationUnavailable();
     }
   }
 
@@ -451,205 +426,208 @@ class _LocationSearchCardState extends State<_LocationSearchCard> {
     if (!mounted) return;
     if (choice == 'map') {
       try {
-        var permission = await Geolocator.checkPermission();
-        if (permission == LocationPermission.denied) {
-          permission = await Geolocator.requestPermission();
-        }
-        if (permission == LocationPermission.deniedForever ||
-            permission == LocationPermission.denied) {
-          return;
-        }
-        final position = await Geolocator.getCurrentPosition();
-        final location = LatLng(position.latitude, position.longitude);
-        final locationText =
-            '${position.latitude.toStringAsFixed(5)}, '
-            '${position.longitude.toStringAsFixed(5)}';
+        final point = await widget.getCurrentLocation();
+        if (point == null) return;
+        final location = _toLatLng(point);
+        final locationText = _formatLocation(point);
         (_firstIsCurrentLocation ? _firstController : _secondController).text =
             locationText;
         widget.onLocationSelected(location);
         setState(() {});
       } catch (_) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.get('locationUnavailable'))),
-          );
-        }
+        _showLocationUnavailable();
       }
     }
+  }
+
+  LatLng _toLatLng(LocationPoint point) =>
+      LatLng(point.latitude, point.longitude);
+
+  String _formatLocation(LocationPoint point) =>
+      '${point.latitude.toStringAsFixed(5)}, '
+      '${point.longitude.toStringAsFixed(5)}';
+
+  void _showLocationUnavailable() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.get('locationUnavailable'))),
+    );
   }
 
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.rtl,
     child: Container(
-    height: 86,
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(24),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x12000000),
-          blurRadius: 8,
-          offset: Offset(0, 3),
-        ),
-      ],
-    ),
-    child: Row(
-      children: [
-        SizedBox(
-          width: 18,
-          child: Column(
-            children: [
-              _firstIsCurrentLocation
-                  ? const Icon(
-                      Icons.location_on_rounded,
-                      color: AppColors.primary,
-                      size: 16,
-                    )
-                  : Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF202020),
-                        shape: BoxShape.circle,
+      height: 86,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x12000000),
+            blurRadius: 8,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 18,
+            child: Column(
+              children: [
+                _firstIsCurrentLocation
+                    ? const Icon(
+                        Icons.location_on_rounded,
+                        color: AppColors.primary,
+                        size: 16,
+                      )
+                    : Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF202020),
+                          shape: BoxShape.circle,
+                        ),
                       ),
+                Expanded(
+                  child: Container(
+                    width: 1,
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+                _firstIsCurrentLocation
+                    ? Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF202020),
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.location_on_rounded,
+                        color: AppColors.primary,
+                        size: 16,
+                      ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                SizedBox(
+                  height: 30,
+                  child: TextField(
+                    controller: _firstController,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
-              Expanded(
-                child: Container(
-                  width: 1,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: _firstIsCurrentLocation
+                          ? context.l10n.get('currentLocation')
+                          : context.l10n.get('writeDestination'),
+                      hintStyle: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                      ),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(vertical: 6),
+                      suffixIcon: _firstIsCurrentLocation
+                          ? IconButton(
+                              onPressed: _chooseCurrentLocation,
+                              tooltip: context.l10n.get('selectLocation'),
+                              icon: const Icon(
+                                Icons.location_on_outlined,
+                                color: AppColors.primary,
+                                size: 0,
+                              ),
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+                Divider(
+                  height: 4,
+                  thickness: 1,
                   color: Theme.of(context).colorScheme.outlineVariant,
                 ),
-              ),
-              _firstIsCurrentLocation
-                  ? Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF202020),
-                        shape: BoxShape.circle,
+                SizedBox(
+                  height: 30,
+                  child: TextField(
+                    controller: _secondController,
+                    onChanged: widget.onDestinationChanged,
+                    textAlign: TextAlign.right,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: _firstIsCurrentLocation
+                          ? context.l10n.get('writeDestination')
+                          : context.l10n.get('currentLocation'),
+                      hintStyle: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12,
                       ),
-                    )
-                  : const Icon(
-                      Icons.location_on_rounded,
-                      color: AppColors.primary,
-                      size: 16,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(vertical: 6),
+                      suffixIcon: !_firstIsCurrentLocation
+                          ? IconButton(
+                              onPressed: _chooseCurrentLocation,
+                              tooltip: context.l10n.get('selectLocation'),
+                              icon: const Icon(
+                                Icons.location_on_outlined,
+                                color: AppColors.primary,
+                                size: 0,
+                              ),
+                            )
+                          : null,
                     ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              SizedBox(
-                height: 30,
-                child: TextField(
-                  controller: _firstController,
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: _firstIsCurrentLocation
-                        ? context.l10n.get('currentLocation')
-                        : context.l10n.get('writeDestination'),
-                    hintStyle: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
-                    ),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(vertical: 6),
-                    suffixIcon: _firstIsCurrentLocation
-                        ? IconButton(
-                            onPressed: _chooseCurrentLocation,
-                            tooltip: context.l10n.get('selectLocation'),
-                            icon: const Icon(
-                              Icons.location_on_outlined,
-                              color: AppColors.primary,
-                              size: 0,
-                            ),
-                          )
-                        : null,
                   ),
                 ),
-              ),
-              Divider(
-                height: 4,
-                thickness: 1,
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-              SizedBox(
-                height: 30,
-                child: TextField(
-                  controller: _secondController,
-                  onChanged: widget.onDestinationChanged,
-                  textAlign: TextAlign.right,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: _firstIsCurrentLocation
-                        ? context.l10n.get('writeDestination')
-                        : context.l10n.get('currentLocation'),
-                    hintStyle: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(vertical: 6),
-                    suffixIcon: !_firstIsCurrentLocation
-                        ? IconButton(
-                            onPressed: _chooseCurrentLocation,
-                            tooltip: context.l10n.get('selectLocation'),
-                            icon: const Icon(
-                              Icons.location_on_outlined,
-                              color: AppColors.primary,
-                              size: 0,
-                            ),
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: _swapLocations,
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.swap_vert_rounded,
-                color: AppColors.primary,
-                size: 19,
+          const SizedBox(width: 10),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _swapLocations,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.swap_vert_rounded,
+                  color: AppColors.primary,
+                  size: 19,
+                ),
               ),
             ),
           ),
-        ),
-      ],
-    ),
+        ],
+      ),
     ),
   );
 }
 
+// Kept temporarily for backwards compatibility with local hot-reload state.
+// ignore: unused_element
 class _QuickChip extends StatelessWidget {
   const _QuickChip({required this.icon, required this.label});
   final IconData icon;
@@ -678,6 +656,7 @@ class _QuickChip extends StatelessWidget {
   );
 }
 
+// ignore: unused_element
 class _BusTile extends StatelessWidget {
   const _BusTile({required this.bus});
   final Bus bus;

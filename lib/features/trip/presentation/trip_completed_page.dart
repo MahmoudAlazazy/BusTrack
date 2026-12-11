@@ -61,7 +61,10 @@ class _TripCompletedState extends State<TripCompletedPage> {
                   context.l10n.get('tripCompleted'),
                   style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900),
                 ),
-                Text(context.l10n.get('thanksForUsing'), style: const TextStyle()),
+                Text(
+                  context.l10n.get('thanksForUsing'),
+                  style: const TextStyle(),
+                ),
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.only(top: 14),
@@ -125,8 +128,9 @@ class _TripCompletedState extends State<TripCompletedPage> {
                                           ),
                                           textDirection: TextDirection.rtl,
                                           decoration: InputDecoration(
-                                            hintText:
-                                                context.l10n.get('writeNotes'),
+                                            hintText: context.l10n.get(
+                                              'writeNotes',
+                                            ),
                                             filled: true,
                                             fillColor: Theme.of(context)
                                                 .colorScheme
@@ -161,7 +165,9 @@ class _TripCompletedState extends State<TripCompletedPage> {
                                               Expanded(
                                                 child: Text(
                                                   notesController.text.isEmpty
-                                                      ? context.l10n.get('additionalNotes')
+                                                      ? context.l10n.get(
+                                                          'additionalNotes',
+                                                        )
                                                       : notesController.text,
                                                   textAlign: TextAlign.right,
                                                   style: TextStyle(
@@ -258,7 +264,11 @@ class _SummaryCard extends StatelessWidget {
           label: context.l10n.get('duration'),
           icon: Icons.access_time,
         ),
-        _SummaryItem(value: '12.5 km', label: context.l10n.get('distance'), icon: Icons.route),
+        _SummaryItem(
+          value: '12.5 km',
+          label: context.l10n.get('distance'),
+          icon: Icons.route,
+        ),
       ],
     ),
   );

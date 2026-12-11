@@ -20,11 +20,7 @@ class AppBottomNavigationBar extends StatefulWidget {
   static const _items = [
     (Icons.map_outlined, Icons.map, 'home'),
     (Icons.bookmark_border, Icons.bookmark, 'saved'),
-    (
-      Icons.history_outlined,
-      Icons.history,
-      'tripHistory',
-    ),
+    (Icons.history_outlined, Icons.history, 'tripHistory'),
     (Icons.person_outline, Icons.person, 'account'),
   ];
 

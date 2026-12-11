@@ -3,37 +3,43 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/media/image_picker_service.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../auth/presentation/login_page.dart';
 import 'about_page.dart';
 import 'legal_pages.dart';
 import '../../support/presentation/support_page.dart';
 import 'trip_history_page.dart';
+import 'widgets/profile_header_widgets.dart';
+import 'widgets/profile_menu_row.dart';
+import 'widgets/profile_info_row.dart';
+
+const _orange = Color(0xFFFF6500);
+
+// ═════════════════════════════════════════════════════════════════════
+//                              ProfilePage
+// ═════════════════════════════════════════════════════════════════════
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  const ProfilePage({this.imagePicker, super.key});
+  final ImagePickerService? imagePicker;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  static const orange = Color(0xFFFF6500);
   File? _profileImage;
-  File? _universityCardImage;
+
+  ImagePickerService get _imagePicker =>
+      widget.imagePicker ?? AppDependencies.createImagePickerService();
 
   Future<void> _pickProfileImage() async {
-    final image = await ImagePicker().pickImage(source: ImageSource.gallery);
+    final image = await _imagePicker.pick(source: ImageSource.gallery);
     if (image != null && mounted) {
-      setState(() => _profileImage = File(image.path));
-    }
-  }
-
-  Future<void> _pickUniversityCard() async {
-    final image = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (image != null && mounted) {
-      setState(() => _universityCardImage = File(image.path));
+      setState(() => _profileImage = image);
     }
   }
 
@@ -50,7 +56,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: FilledButton.styleFrom(backgroundColor: orange),
+            style: FilledButton.styleFrom(backgroundColor: _orange),
             child: Text(context.l10n.get('logout')),
           ),
         ],
@@ -66,410 +72,147 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  void _push(Widget page) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
   @override
   Widget build(BuildContext context) {
     final settings = AppSettingsController.instance;
+    final topInset = MediaQuery.paddingOf(context).top;
+    final panelTop = topInset + 190;
+    final scheme = Theme.of(context).colorScheme;
+
     return AnimatedBuilder(
       animation: settings,
       builder: (_, _) => Scaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          extendBodyBehindAppBar: true,
-          appBar: AppBar(
-            /*
-            title: const Text('عن التطبيق والشروط'),
-            */
-            centerTitle: true,
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-          ),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            children: [
-              Transform.translate(
-                offset: const Offset(-16, 0),
-                child: FractionallySizedBox(
-                  widthFactor: 1.125,
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    height: 240,
-                    decoration: const BoxDecoration(color: Colors.transparent),
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.only(
-                        bottomLeft: Radius.circular(64),
-                        bottomRight: Radius.circular(64),
-                      ),
-                      child: Image.asset(
-                        'assets/رسم الأتوبيس والمدينة.png',
-                        width: double.infinity,
-                        height: 240,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              /*
-              const Center(
-                child: Text(
-                  'تعرّف بذكاء .. وتوصل أسرع',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Center(
-                child: Text(
-                  'الإصدار 1.0.0',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              */
-              _item(
-                context,
-                Icons.person_outline,
-                context.l10n.get('myInformation'),
-                context.l10n.get('myInformationBody'),
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProfileInfoPage()),
-                ),
-              ),
-              _item(
-                context,
-                Icons.history_rounded,
-                context.l10n.get('tripHistory'),
-                context.l10n.get('tripHistoryBody'),
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const TripHistoryPage()),
-                ),
-              ),
-              _item(
-                context,
-                Icons.headset_mic_outlined,
-                context.l10n.get('support'),
-                context.l10n.get('supportBody'),
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SupportPage()),
-                ),
-              ),
-              _item(
-                context,
-                Icons.info_outline,
-                context.l10n.get('about'),
-                context.l10n.get('aboutBody'),
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AboutPage()),
-                ),
-              ),
-              _item(
-                context,
-                Icons.description_outlined,
-                context.l10n.get('terms'),
-                context.l10n.get('termsBody'),
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const LegalPage(type: LegalType.terms),
-                  ),
-                ),
-              ),
-              _item(
-                context,
-                Icons.shield_outlined,
-                context.l10n.get('privacy'),
-                context.l10n.get('privacyBody'),
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const LegalPage(type: LegalType.privacy),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              _setting(
-                context,
-                Icons.language,
-                context.l10n.get('language'),
-                settings.isArabic ? context.l10n.get('arabic') : context.l10n.get('english'),
-                settings.toggleLocale,
-              ),
-              _setting(
-                context,
-                settings.themeMode == ThemeMode.dark
-                    ? Icons.dark_mode_outlined
-                    : Icons.light_mode_outlined,
-                context.l10n.get('appearance'),
-                settings.themeMode == ThemeMode.dark ? context.l10n.get('darkMode') : context.l10n.get('lightMode'),
-                settings.toggleTheme,
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: OutlinedButton(
-                  onPressed: _logout,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.primary,
-                    side: BorderSide(
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                  ),
-                  child: Text(
-                    context.l10n.get('logout'),
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-              /*              Card(
-                color: Theme.of(context).colorScheme.surface,
-                elevation: 0,
-                margin: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: ListTile(
-                  onTap: _logout,
-                  leading: const Icon(Icons.logout_rounded, color: Colors.red),
-                  title: const Center(
-                    child: Text(
-                      'تسجيل الخروج',
+        backgroundColor: scheme.primary,
+        body: Stack(
+          children: [
+            ProfileGradientHeader(
+              panelTop: panelTop,
+              topInset: topInset,
+              showBack: Navigator.canPop(context),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 22),
+                child: Column(
+                  children: [
+                    _Avatar(image: _profileImage, onTap: _pickProfileImage),
+                    const SizedBox(height: 12),
+                    Text(
+                      context.l10n.get('userName'),
                       style: TextStyle(
-                        color: Colors.red,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w900,
+                        color: scheme.onPrimary,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            ProfileWhitePanel(
+              panelTop: panelTop,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
+                children: [
+                  ProfileMenuRow(
+                    icon: Icons.person_outline,
+                    title: context.l10n.get('myInformation'),
+                    subtitle: context.l10n.get('myInformationBody'),
+                    onTap: () =>
+                        _push(ProfileInfoPage(imagePicker: _imagePicker)),
+                  ),
+                  ProfileMenuRow(
+                    icon: Icons.history_rounded,
+                    title: context.l10n.get('tripHistory'),
+                    subtitle: context.l10n.get('tripHistoryBody'),
+                    onTap: () => _push(const TripHistoryPage()),
+                  ),
+                  ProfileMenuRow(
+                    icon: Icons.headset_mic_outlined,
+                    title: context.l10n.get('support'),
+                    subtitle: context.l10n.get('supportBody'),
+                    onTap: () => _push(const SupportPage()),
+                  ),
+                  ProfileMenuRow(
+                    icon: Icons.info_outline,
+                    title: context.l10n.get('about'),
+                    subtitle: context.l10n.get('aboutBody'),
+                    onTap: () => _push(const AboutPage()),
+                  ),
+                  ProfileMenuRow(
+                    icon: Icons.description_outlined,
+                    title: context.l10n.get('terms'),
+                    subtitle: context.l10n.get('termsBody'),
+                    onTap: () => _push(const LegalPage(type: LegalType.terms)),
+                  ),
+                  ProfileMenuRow(
+                    icon: Icons.shield_outlined,
+                    title: context.l10n.get('privacy'),
+                    subtitle: context.l10n.get('privacyBody'),
+                    onTap: () =>
+                        _push(const LegalPage(type: LegalType.privacy)),
+                  ),
+                  const SizedBox(height: 10),
+                  ProfileMenuRow(
+                    icon: Icons.language,
+                    title: context.l10n.get('language'),
+                    onTap: settings.toggleLocale,
+                    trailing: _ValueChip(
+                      settings.isArabic
+                          ? context.l10n.get('arabic')
+                          : context.l10n.get('english'),
+                    ),
+                    showDivider: false,
+                  ),
+                  ProfileMenuRow(
+                    icon: settings.themeMode == ThemeMode.dark
+                        ? Icons.dark_mode_outlined
+                        : Icons.light_mode_outlined,
+                    title: context.l10n.get('appearance'),
+                    onTap: settings.toggleTheme,
+                    trailing: _ValueChip(
+                      settings.themeMode == ThemeMode.dark
+                          ? context.l10n.get('darkMode')
+                          : context.l10n.get('lightMode'),
+                    ),
+                    showDivider: false,
+                  ),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    height: 54,
+                    child: OutlinedButton(
+                      onPressed: _logout,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: scheme.primary,
+                        side: BorderSide(color: scheme.primary, width: 1.4),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                      ),
+                      child: Text(
+                        context.l10n.get('logout'),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),*/
-              const SizedBox(height: 18),
-              Center(
-                child: Text(
-                  context.l10n.get('copyright'),
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
-        ),
-    );
-  }
-
-  // ignore: unused_element
-  Widget _myInfoSection() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const Padding(
-        padding: EdgeInsets.only(right: 4, bottom: 8),
-        child: Text(
-          'معلوماتي',
-          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
-        ),
-      ),
-      Card(
-        color: Colors.white,
-        elevation: 0,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  GestureDetector(
-                    onTap: _pickProfileImage,
-                    child: Stack(
-                      children: [
-                        CircleAvatar(
-                          radius: 38,
-                          backgroundColor: const Color(0xFFFFE4D4),
-                          backgroundImage: _profileImage == null
-                              ? null
-                              : FileImage(_profileImage!),
-                          child: _profileImage == null
-                              ? const Icon(
-                                  Icons.person,
-                                  color: orange,
-                                  size: 42,
-                                )
-                              : null,
-                        ),
-                        Positioned(
-                          bottom: 0,
-                          left: 0,
-                          child: CircleAvatar(
-                            radius: 13,
-                            backgroundColor: orange,
-                            child: const Icon(
-                              Icons.camera_alt,
-                              color: Colors.white,
-                              size: 15,
-                            ),
-                          ),
-                        ),
-                      ],
+                  const SizedBox(height: 18),
+                  Center(
+                    child: Text(
+                      context.l10n.get('copyright'),
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.l10n.get('name'), style: TextStyle(fontSize: 12)),
-                        SizedBox(height: 3),
-                        Text(
-                          context.l10n.get('userName'),
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: _pickProfileImage,
-                    icon: const Icon(Icons.add_a_photo_outlined, color: orange),
-                    tooltip: context.l10n.get('addPhoto'),
                   ),
                 ],
               ),
-              const Divider(height: 26),
-              _InfoRow(
-                icon: Icons.phone_outlined,
-                label: context.l10n.get('phone'),
-                value: '01XXXXXXXXX',
-              ),
-              const SizedBox(height: 13),
-              _InfoRow(
-                icon: Icons.email_outlined,
-                label: context.l10n.get('email'),
-                value: 'example@email.com',
-              ),
-              const SizedBox(height: 16),
-              GestureDetector(
-                onTap: _pickUniversityCard,
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF4EC),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFFFE1CD)),
-                  ),
-                  child: Row(
-                    children: [
-                      if (_universityCardImage == null)
-                        Image.asset(
-                          'assets/identity_uploaded.png',
-                          width: 52,
-                          height: 38,
-                        )
-                      else
-                        ClipRRect(
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(8),
-                          ),
-                          child: Image(
-                            image: FileImage(_universityCardImage!),
-                            width: 52,
-                            height: 38,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.l10n.get('universityId'),
-                              style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 16,
-                              ),
-                            ),
-                            SizedBox(height: 3),
-                            Text(
-                              context.l10n.get('addUniversityId'),
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.chevron_left, color: orange),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ],
-  );
-
-  static Widget _item(
-    BuildContext c,
-    IconData icon,
-    String title,
-    String sub,
-    VoidCallback tap,
-  ) => Card(
-    color: cTheme(c).surface,
-    elevation: 0,
-    margin: const EdgeInsets.only(bottom: 9),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-    child: ListTile(
-      onTap: tap,
-      leading: Icon(icon, color: orange),
-      title: Text(
-        title,
-        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
-      ),
-      subtitle: Text(sub),
-      trailing: const Icon(Icons.chevron_left),
-    ),
-  );
-  static ColorScheme cTheme(BuildContext context) =>
-      Theme.of(context).colorScheme;
-
-  static Widget _setting(
-    BuildContext context,
-    IconData icon,
-    String title,
-    String value,
-    VoidCallback tap,
-  ) {
-    return Card(
-      color: Theme.of(context).colorScheme.surface,
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 9),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: ListTile(
-        onTap: tap,
-        leading: Icon(icon, color: orange),
-        title: Text(
-          title,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(width: 8),
-            const Icon(Icons.swap_horiz, color: orange),
+            ),
           ],
         ),
       ),
@@ -477,109 +220,77 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(
-        color: Theme.of(context).colorScheme.outlineVariant,
-        width: 1.2,
-      ),
-    ),
-    child: Row(
-      children: [
-        Icon(icon, color: _ProfilePageState.orange, size: 22),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: const TextStyle(fontSize: 12)),
-              const SizedBox(height: 2),
-              Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
-            ],
-          ),
-        ),
-      ],
-    ),
-    );
-}
+// ═════════════════════════════════════════════════════════════════════
+//                            ProfileInfoPage
+// ═════════════════════════════════════════════════════════════════════
 
 class ProfileInfoPage extends StatefulWidget {
-  const ProfileInfoPage({super.key});
+  const ProfileInfoPage({this.imagePicker, super.key});
+  final ImagePickerService? imagePicker;
 
   @override
   State<ProfileInfoPage> createState() => _ProfileInfoPageState();
 }
 
-class _ProfileInfoPageState extends State<ProfileInfoPage>
-    with SingleTickerProviderStateMixin {
+class _ProfileInfoPageState extends State<ProfileInfoPage> {
   File? _profileImage;
   File? _universityCardImage;
-  late final AnimationController _cardAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _cardAnimation = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..repeat(reverse: true);
-  }
+  late final TextEditingController _nameController = TextEditingController(
+    text: '',
+  );
+  late final TextEditingController _phoneController = TextEditingController(
+    text: '01XXXXXXXXX',
+  );
+  bool _editingName = false;
+  bool _editingPhone = false;
+  String _nameValue = '';
+  String _phoneValue = '01XXXXXXXXX';
+  late final ImagePickerService _imagePicker =
+      widget.imagePicker ?? AppDependencies.createImagePickerService();
 
   @override
   void dispose() {
-    _cardAnimation.dispose();
+    _nameController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
   Future<void> _pickImage({required bool card}) async {
+    final scheme = Theme.of(context).colorScheme;
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       builder: (context) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 context.l10n.get('addUniversityId'),
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 14),
               ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFFFE4D4),
-                  child: Icon(
-                    Icons.camera_alt_outlined,
-                    color: Color(0xFFFF6500),
-                  ),
+                leading: CircleAvatar(
+                  backgroundColor: scheme.primaryContainer,
+                  child: Icon(Icons.camera_alt_outlined, color: scheme.primary),
                 ),
                 title: Text(context.l10n.get('takePhoto')),
                 onTap: () => Navigator.pop(context, ImageSource.camera),
               ),
               ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFEAF5FF),
+                leading: CircleAvatar(
+                  backgroundColor: scheme.surfaceContainerHighest,
                   child: Icon(
                     Icons.photo_library_outlined,
-                    color: Color(0xFF1263A3),
+                    color: scheme.primary,
                   ),
                 ),
                 title: Text(context.l10n.get('chooseFromGallery')),
@@ -591,305 +302,393 @@ class _ProfileInfoPageState extends State<ProfileInfoPage>
       ),
     );
     if (source == null) return;
-    final image = await ImagePicker().pickImage(source: source);
+    final image = await _imagePicker.pick(source: source);
     if (image == null || !mounted) return;
     setState(() {
       if (card) {
-        _universityCardImage = File(image.path);
+        _universityCardImage = image;
       } else {
-        _profileImage = File(image.path);
+        _profileImage = image;
       }
     });
-    if (card) _cardAnimation.stop();
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
+  Widget build(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+    final panelTop = topInset + 245;
+    final scheme = Theme.of(context).colorScheme;
+
+    return AnimatedBuilder(
       animation: AppSettingsController.instance,
       builder: (context, _) => Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: Text(context.l10n.get('myInformation')),
-        centerTitle: true,
-        backgroundColor: Colors.transparent,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: [
-          Card(
-            color: Theme.of(context).colorScheme.surface,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                children: [
-                  GestureDetector(
-                    onTap: () => _pickImage(card: false),
-                    child: CircleAvatar(
-                      radius: 48,
-                      backgroundColor: const Color(0xFFFFE4D4),
-                      backgroundImage: _profileImage == null
-                          ? const AssetImage('assets/add photo.png')
-                          : FileImage(_profileImage!),
+        backgroundColor: scheme.primary,
+        body: Stack(
+          children: [
+            ProfileGradientHeader(
+              panelTop: panelTop,
+              topInset: topInset,
+              showBack: true,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 18),
+                child: Column(
+                  children: [
+                    Text(
+                      context.l10n.get('myInformation'),
+                      style: TextStyle(
+                        color: scheme.onPrimary,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(context.l10n.get('addYourPhoto'), style: const TextStyle()),
-                  const Divider(height: 28),
-                  _InfoRow(
+                    const SizedBox(height: 16),
+                    _Avatar(
+                      image: _profileImage,
+                      fallbackAsset: 'assets/add photo.png',
+                      onTap: () => _pickImage(card: false),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      context.l10n.get('addYourPhoto'),
+                      style: TextStyle(color: scheme.onPrimary, fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            ProfileWhitePanel(
+              panelTop: panelTop,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
+                children: [
+                  ProfileEditableInfoRow(
                     icon: Icons.person_outline,
                     label: context.l10n.get('nameLabel'),
-                    value: context.l10n.get('userName'),
+                    value: _nameValue.isEmpty
+                        ? context.l10n.get('userName')
+                        : _nameValue,
+                    controller: _nameController,
+                    isEditing: _editingName,
+                    onEdit: () => setState(() => _editingName = true),
                   ),
-                  const SizedBox(height: 16),
-                  _InfoRow(
+                  const Divider(height: 1),
+                  ProfileEditableInfoRow(
                     icon: Icons.phone_outlined,
                     label: context.l10n.get('phoneLabel'),
-                    value: '01XXXXXXXXX',
+                    value: _phoneValue,
+                    controller: _phoneController,
+                    isEditing: _editingPhone,
+                    onEdit: () => setState(() => _editingPhone = true),
                   ),
-                  const SizedBox(height: 16),
-                  _InfoRow(
+                  const Divider(height: 1),
+                  ProfileInfoRow(
                     icon: Icons.email_outlined,
                     label: context.l10n.get('emailLabel'),
                     value: 'example@email.com',
                   ),
+                  const SizedBox(height: 26),
+                  Text(
+                    context.l10n.get('universityId'),
+                    style: TextStyle(
+                      color: scheme.onSurface,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _UniversityCard(
+                    image: _universityCardImage,
+                    onTap: () => _pickImage(card: true),
+                    onClear: () => setState(() => _universityCardImage = null),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    height: 52,
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () {
+                        setState(() {
+                          _nameValue = _nameController.text.trim().isEmpty
+                              ? context.l10n.get('userName')
+                              : _nameController.text.trim();
+                          _phoneValue = _phoneController.text.trim().isEmpty
+                              ? _phoneValue
+                              : _phoneController.text.trim();
+                          _editingName = false;
+                          _editingPhone = false;
+                        });
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(context.l10n.get('save'))),
+                        );
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _orange,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Text(
+                        context.l10n.get('save'),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ═════════════════════════════════════════════════════════════════════
+//                               Widgets
+// ═════════════════════════════════════════════════════════════════════
+
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.image, required this.onTap, this.fallbackAsset});
+  final File? image;
+  final VoidCallback onTap;
+  final String? fallbackAsset;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final ImageProvider? provider = image != null
+        ? FileImage(image!)
+        : (fallbackAsset != null ? AssetImage(fallbackAsset!) : null);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Stack(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              shape: BoxShape.circle,
+            ),
+            child: CircleAvatar(
+              radius: 44,
+              backgroundColor: scheme.primaryContainer,
+              backgroundImage: provider,
+              child: provider == null
+                  ? Icon(Icons.person, color: scheme.primary, size: 48)
+                  : null,
+            ),
           ),
-          const SizedBox(height: 14),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _pickImage(card: true),
-            child: Card(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(22),
+          PositionedDirectional(
+            bottom: 2,
+            end: 2,
+            child: Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: scheme.primary,
+                shape: BoxShape.circle,
+                border: Border.all(color: scheme.surface, width: 2),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: AnimatedBuilder(
-                  animation: _cardAnimation,
-                  builder: (context, child) =>
-                      Transform.scale(scale: 1, child: child),
-                  child: AspectRatio(
-                    aspectRatio: 1.75,
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFDFF0FF), Color(0xFFF5FAFF)],
-                              ),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: const Color(0xFFB9DDFB),
-                                width: 1.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (_universityCardImage != null)
-                          Positioned.fill(
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 650),
-                              switchInCurve: Curves.easeOutBack,
-                              transitionBuilder: (child, animation) {
-                                final slide = Tween<Offset>(
-                                  begin: const Offset(0, -1),
-                                  end: Offset.zero,
-                                ).animate(animation);
-                                return ClipRRect(
-                                  borderRadius: BorderRadius.circular(18),
-                                  child: FadeTransition(
-                                    opacity: animation,
-                                    child: SlideTransition(
-                                      position: slide,
-                                      child: child,
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: Image(
-                                key: ValueKey(_universityCardImage!.path),
-                                image: FileImage(_universityCardImage!),
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                          )
-                        else
-                          Row(
-                            children: [
-                              const SizedBox(width: 16),
-                              Container(
-                                width: 82,
-                                height: 82,
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .primaryContainer,
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Icon(
-                                  Icons.school_rounded,
-                                  color: Color(0xFF1263A3),
-                                  size: 52,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      width: 108,
-                                      height: 10,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF9AB4D0),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 14),
-                                    Container(
-                                      width: 76,
-                                      height: 9,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFABC4DE),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 20),
-                                    Row(
-                                      children: [
-                                        Container(
-                                          width: 62,
-                                          height: 9,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFB5CDE5),
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Container(
-                                          width: 48,
-                                          height: 9,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFB5CDE5),
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                            ],
-                          ),
-                        if (_universityCardImage == null)
-                          Positioned(
-                            top: 10,
-                            left: 0,
-                            right: 0,
-                            child: Center(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.surface
-                                      .withValues(alpha: .92),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  context.l10n.get('universityCardPrompt'),
-                                  style: TextStyle(
-                                    color: Color(0xFF1263A3),
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        Positioned(
-                          top: 8,
-                          right: 8,
-                          child: CircleAvatar(
-                            radius: 14,
-                            backgroundColor: Colors.black87,
-                            child: const Icon(
-                              Icons.close,
-                              color: Colors.white,
-                              size: 18,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                /*
-                child: Row(
-                  children: [
-                    if (_universityCardImage == null)
-                      const Icon(
-                        Icons.badge_outlined,
-                        color: _ProfilePageState.orange,
-                        size: 42,
-                      )
-                    else
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image(
-                          image: FileImage(_universityCardImage!),
-                          width: 70,
-                          height: 48,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.l10n.get('universityId'),
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            context.l10n.get('universityCardPrompt'),
-                            style: TextStyle(),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(
-                      Icons.add_a_photo_outlined,
-                      color: _ProfilePageState.orange,
-                    ),
-                  ],
-                ),*/
-              ),
+              child: Icon(Icons.camera_alt, color: scheme.onPrimary, size: 15),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ValueChip extends StatelessWidget {
+  const _ValueChip(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.primary.withValues(alpha: .12),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          text,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.primary,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Icon(
+          Icons.swap_horiz,
+          color: Theme.of(context).colorScheme.primary,
+          size: 18,
+        ),
+      ],
+    ),
+  );
+}
+
+class _UniversityCard extends StatelessWidget {
+  const _UniversityCard({
+    required this.image,
+    required this.onTap,
+    required this.onClear,
+  });
+
+  final File? image;
+  final VoidCallback onTap;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final radius = BorderRadius.circular(28);
+    final line = dark ? const Color(0xFF4A5A6A) : const Color(0xFFABC4DE);
+
+    Widget bar(double w, double h) => Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        color: line,
+        borderRadius: BorderRadius.circular(8),
       ),
     );
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AspectRatio(
+        aspectRatio: 1.75,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: dark
+                        ? [
+                            scheme.surfaceContainerHighest,
+                            scheme.surfaceContainer,
+                          ]
+                        : const [Color(0xFFDFF0FF), Color(0xFFF5FAFF)],
+                  ),
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: dark
+                        ? scheme.outlineVariant
+                        : const Color(0xFFB9DDFB),
+                    width: 1.5,
+                  ),
+                ),
+              ),
+            ),
+            if (image != null)
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: radius,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 500),
+                    child: Image(
+                      key: ValueKey(image!.path),
+                      image: FileImage(image!),
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      height: double.infinity,
+                    ),
+                  ),
+                ),
+              )
+            else ...[
+              Positioned.fill(
+                child: Row(
+                  children: [
+                    const SizedBox(width: 18),
+                    Container(
+                      width: 82,
+                      height: 82,
+                      decoration: BoxDecoration(
+                        color: scheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Icon(
+                        Icons.school_rounded,
+                        color: scheme.primary,
+                        size: 52,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          bar(108, 10),
+                          const SizedBox(height: 14),
+                          bar(76, 9),
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              bar(62, 9),
+                              const SizedBox(width: 12),
+                              bar(48, 9),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                  ],
+                ),
+              ),
+              Positioned(
+                top: 12,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surface.withValues(alpha: .92),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      context.l10n.get('universityCardPrompt'),
+                      style: TextStyle(
+                        color: scheme.primary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (image != null)
+              PositionedDirectional(
+                top: 10,
+                end: 10,
+                child: GestureDetector(
+                  onTap: onClear,
+                  child: CircleAvatar(
+                    radius: 14,
+                    backgroundColor: scheme.inverseSurface,
+                    child: Icon(
+                      Icons.close,
+                      color: scheme.onInverseSurface,
+                      size: 18,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

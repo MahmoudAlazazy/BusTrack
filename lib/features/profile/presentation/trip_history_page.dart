@@ -78,7 +78,12 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
   ];
 
   // null = الكل
-  static const _filters = <TripStatus?>[null, TripStatus.completed, TripStatus.ongoing, TripStatus.cancelled];
+  static const _filters = <TripStatus?>[
+    null,
+    TripStatus.completed,
+    TripStatus.ongoing,
+    TripStatus.cancelled,
+  ];
 
   TripStatus? _selected;
   bool _expanded = false;
@@ -99,67 +104,68 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
     final visibleTrips = _expanded ? filtered : filtered.take(_initialCount);
 
     return Scaffold(
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: Theme.of(context).brightness == Brightness.dark
-                  ? const [Color(0xFF050505), Color(0xFF242424)]
-                  : const [Color(0xFFFFEFE6), Color(0xFFFFF8F4)],
-            ),
-          ),
-          child: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
-              children: [
-                _header(),
-                const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (final f in _filters)
-                      _Filter(
-                        label: _filterLabel(context, f),
-                        active: _selected == f,
-                        onTap: () => _selectFilter(f),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeInOut,
-                  alignment: Alignment.topCenter,
-                  child: filtered.isEmpty
-                      ? const _EmptyState()
-                      : Column(
-                          children: [
-                            for (final trip in visibleTrips)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 14),
-                                child: _TripCard(trip: trip),
-                              ),
-                          ],
-                        ),
-                ),
-                if (filtered.length > _initialCount) ...[
-                  const SizedBox(height: 4),
-                  _moreButton(),
-                ],
-              ],
-            ),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: Theme.of(context).brightness == Brightness.dark
+                ? const [Color(0xFF050505), Color(0xFF242424)]
+                : const [Color(0xFFFFEFE6), Color(0xFFFFF8F4)],
           ),
         ),
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 24),
+            children: [
+              _header(),
+              const SizedBox(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final f in _filters)
+                    _Filter(
+                      label: _filterLabel(context, f),
+                      active: _selected == f,
+                      onTap: () => _selectFilter(f),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeInOut,
+                alignment: Alignment.topCenter,
+                child: filtered.isEmpty
+                    ? const _EmptyState()
+                    : Column(
+                        children: [
+                          for (final trip in visibleTrips)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: _TripCard(trip: trip),
+                            ),
+                        ],
+                      ),
+              ),
+              if (filtered.length > _initialCount) ...[
+                const SizedBox(height: 4),
+                _moreButton(),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 
-  String _filterLabel(BuildContext context, TripStatus? status) => switch (status) {
-    null => context.l10n.get('allTrips'),
-    TripStatus.completed => context.l10n.get('completed'),
-    TripStatus.ongoing => context.l10n.get('ongoing'),
-    TripStatus.cancelled => context.l10n.get('cancelled'),
-  };
+  String _filterLabel(BuildContext context, TripStatus? status) =>
+      switch (status) {
+        null => context.l10n.get('allTrips'),
+        TripStatus.completed => context.l10n.get('completed'),
+        TripStatus.ongoing => context.l10n.get('ongoing'),
+        TripStatus.cancelled => context.l10n.get('cancelled'),
+      };
 
   Widget _header() => SizedBox(
     height: 48,
@@ -171,7 +177,7 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
           style: TextStyle(
             fontSize: 19,
             fontWeight: FontWeight.w800,
-          color: Theme.of(context).colorScheme.onSurface,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
         Align(
@@ -279,7 +285,9 @@ class _Filter extends StatelessWidget {
       duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       decoration: BoxDecoration(
-        color: active ? const Color(0xFFFF6A00) : Theme.of(context).colorScheme.surface,
+        color: active
+            ? const Color(0xFFFF6A00)
+            : Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -292,7 +300,9 @@ class _Filter extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          color: active ? Colors.white : Theme.of(context).colorScheme.onSurface,
+          color: active
+              ? Colors.white
+              : Theme.of(context).colorScheme.onSurface,
           fontSize: 14,
           fontWeight: FontWeight.w700,
         ),

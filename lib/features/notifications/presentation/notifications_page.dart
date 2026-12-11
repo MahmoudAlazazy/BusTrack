@@ -14,61 +14,59 @@ class NotificationsPage extends StatelessWidget {
     final hasNotifications = notifications.isNotEmpty;
 
     return Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    const Spacer(),
-                    Text(
-                      context.l10n.get('notifications'),
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                      onPressed: () => Navigator.pushAndRemoveUntil(
-                        context,
-                        MaterialPageRoute(builder: (_) => const HomePage()),
-                        (route) => false,
-                      ),
-                      icon: const Icon(Icons.arrow_back_ios_new),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                if (hasNotifications) ...[
-                  const _NotificationCard(
-                    title: 'رحلتك انتهت بنجاح',
-                    subtitle: 'شكرًا لاستخدامك تطبيقنا',
-                    time: 'منذ ساعة',
-                    color: Colors.green,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  const Spacer(),
+                  Text(
+                    context.l10n.get('notifications'),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
                   ),
-                  const _NotificationCard(
-                    title: 'تحديث جديد للتطبيق',
-                    subtitle: 'استمتع بمزايا أفضل',
-                    time: 'منذ يوم',
-                    color: _orange,
-                  ),
-                  const _NotificationCard(
-                    title: 'استرداد قيمة الأجرة',
-                    subtitle: 'تمت إضافة قيمة الأجرة إلى محفظتك',
-                    time: 'منذ يومين',
-                    color: _orange,
+                  const Spacer(),
+                  IconButton(
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
+                    onPressed: () => Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(builder: (_) => const HomePage()),
+                      (route) => false,
+                    ),
+                    icon: const Icon(Icons.arrow_back_ios_new),
                   ),
                 ],
-                if (!hasNotifications)
-                  const Expanded(child: _EmptyNotifications()),
+              ),
+              const SizedBox(height: 18),
+              if (hasNotifications) ...[
+                const _NotificationCard(
+                  title: 'رحلتك انتهت بنجاح',
+                  subtitle: 'شكرًا لاستخدامك تطبيقنا',
+                  time: 'منذ ساعة',
+                  color: Colors.green,
+                ),
+                const _NotificationCard(
+                  title: 'تحديث جديد للتطبيق',
+                  subtitle: 'استمتع بمزايا أفضل',
+                  time: 'منذ يوم',
+                  color: _orange,
+                ),
+                const _NotificationCard(
+                  title: 'استرداد قيمة الأجرة',
+                  subtitle: 'تمت إضافة قيمة الأجرة إلى محفظتك',
+                  time: 'منذ يومين',
+                  color: _orange,
+                ),
               ],
-            ),
+              if (!hasNotifications)
+                const Expanded(child: _EmptyNotifications()),
+            ],
           ),
         ),
+      ),
     );
   }
 }

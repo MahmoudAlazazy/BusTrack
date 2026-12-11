@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../home/presentation/home_page.dart';
 
 class LocationPage extends StatelessWidget {
@@ -32,10 +33,7 @@ class LocationPage extends StatelessWidget {
               Text(
                 context.l10n.get('locationBody'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  height: 1.6,
-                ),
+                style: TextStyle(fontSize: 18, height: 1.6),
               ),
               const Spacer(),
               SizedBox(
@@ -44,7 +42,7 @@ class LocationPage extends StatelessWidget {
                 child: FilledButton(
                   onPressed: () => _go(context),
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF6500),
+                    backgroundColor: AppColors.primary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
                     ),
