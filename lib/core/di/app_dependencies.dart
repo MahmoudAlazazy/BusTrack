@@ -13,6 +13,11 @@ import '../../features/trip/domain/usecases/request_bus.dart' as trip;
 import '../../features/trip/presentation/trip_request_controller.dart';
 import '../../features/saved_places/data/repositories/saved_places_repository_impl.dart';
 import '../../features/saved_places/domain/repositories/saved_places_repository.dart';
+import '../../features/saved_places/domain/usecases/add_saved_place.dart';
+import '../../features/saved_places/domain/usecases/delete_saved_place.dart';
+import '../../features/saved_places/domain/usecases/get_saved_places.dart';
+import '../../features/saved_places/domain/usecases/update_saved_place.dart';
+import '../../features/saved_places/presentation/saved_places_controller.dart';
 import '../media/image_picker_service.dart';
 
 /// Composition root for application dependencies.
@@ -45,6 +50,15 @@ class AppDependencies {
 
   static SavedPlacesRepository createSavedPlacesRepository() =>
       _savedPlacesRepository;
+
+  static SavedPlacesController createSavedPlacesController() {
+    return SavedPlacesController(
+      getSavedPlaces: GetSavedPlaces(_savedPlacesRepository),
+      addSavedPlace: AddSavedPlace(_savedPlacesRepository),
+      updateSavedPlace: UpdateSavedPlace(_savedPlacesRepository),
+      deleteSavedPlace: DeleteSavedPlace(_savedPlacesRepository),
+    );
+  }
 
   static TripRequestController createTripRequestController() =>
       TripRequestController(trip.RequestBus(_tripRepository));

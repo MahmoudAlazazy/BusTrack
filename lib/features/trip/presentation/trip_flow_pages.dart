@@ -534,21 +534,3 @@ class _RoundIcon extends StatelessWidget {
     ),
   );
 }
-
-// ignore: unused_element
-class _RoutePainter extends CustomPainter {
-  @override
-  void paint(Canvas c, Size s) {
-    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFFE7F0EC));
-    final p = Paint()
-      ..color = Colors.white.withValues(alpha: .8)
-      ..strokeWidth = 26;
-    for (var i = -2; i < 8; i++) {
-      c.drawLine(Offset(i * 80, 0), Offset(i * 80 + s.width, s.height), p);
-      c.drawLine(Offset(0, i * 70), Offset(s.width, i * 70 + 100), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}

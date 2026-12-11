@@ -7,7 +7,7 @@ import '../../destination/presentation/destination_page.dart';
 import '../../profile/presentation/profile_page.dart';
 import '../../profile/presentation/trip_history_page.dart';
 import '../../saved_places/domain/entities/saved_place.dart';
-import '../../saved_places/domain/repositories/saved_places_repository.dart';
+import '../../saved_places/presentation/saved_places_controller.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -40,8 +40,8 @@ class _SavedPlacesPage extends StatefulWidget {
 }
 
 class _SavedPlacesPageState extends State<_SavedPlacesPage> {
-  final SavedPlacesRepository _repository =
-      AppDependencies.createSavedPlacesRepository();
+  late final SavedPlacesController _controller =
+      AppDependencies.createSavedPlacesController();
   final List<_SavedPlace> _places = [
     const _SavedPlace(
       Icons.home_rounded,
@@ -55,6 +55,12 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
     ),
   ];
 
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   Future<void> _edit([int? index]) async {
     final result = await showDialog<_SavedPlace>(
       context: context,
@@ -65,12 +71,12 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
     setState(() {
       if (index == null) {
         _places.add(result);
-        _repository.addPlace(
+        _controller.add(
           SavedPlace(name: result.title, address: result.address),
         );
       } else {
         _places[index] = result;
-        _repository.updatePlace(
+        _controller.update(
           index,
           SavedPlace(name: result.title, address: result.address),
         );
@@ -125,7 +131,7 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
                             onEdit: () => _edit(entry.key),
                             onDelete: () => setState(() {
                               _places.removeAt(entry.key);
-                              _repository.deletePlace(entry.key);
+                              _controller.delete(entry.key);
                             }),
                           ),
                           if (entry.key != _places.length - 1)

@@ -9,6 +9,13 @@ import 'package:bustrcker/features/transport/domain/repositories/bus_repository.
 import 'package:bustrcker/features/transport/domain/usecases/get_nearby_buses.dart';
 import 'package:bustrcker/core/settings/app_settings_controller.dart';
 import 'package:bustrcker/core/settings/settings_storage.dart';
+import 'package:bustrcker/features/saved_places/domain/entities/saved_place.dart';
+import 'package:bustrcker/features/saved_places/domain/repositories/saved_places_repository.dart';
+import 'package:bustrcker/features/saved_places/domain/usecases/add_saved_place.dart';
+import 'package:bustrcker/features/saved_places/domain/usecases/delete_saved_place.dart';
+import 'package:bustrcker/features/saved_places/domain/usecases/get_saved_places.dart';
+import 'package:bustrcker/features/saved_places/domain/usecases/update_saved_place.dart';
+import 'package:bustrcker/features/saved_places/presentation/saved_places_controller.dart';
 
 class _FakeSettingsStorage implements SettingsStorage {
   final values = <String, String>{};
@@ -44,6 +51,22 @@ class _FakeBusRepository implements BusRepository {
   ];
 }
 
+class _FakeSavedPlacesRepository implements SavedPlacesRepository {
+  final places = <SavedPlace>[];
+
+  @override
+  List<SavedPlace> getPlaces() => List.unmodifiable(places);
+
+  @override
+  void addPlace(SavedPlace place) => places.add(place);
+
+  @override
+  void updatePlace(int index, SavedPlace place) => places[index] = place;
+
+  @override
+  void deletePlace(int index) => places.removeAt(index);
+}
+
 void main() {
   test('GetCurrentLocation delegates to the repository', () async {
     final repository = _FakeMapRepository();
@@ -68,6 +91,26 @@ void main() {
       expect(repository.requestedLine, isNull);
     },
   );
+
+  test('SavedPlacesController delegates mutations through use cases', () async {
+    final repository = _FakeSavedPlacesRepository();
+    final controller = SavedPlacesController(
+      getSavedPlaces: GetSavedPlaces(repository),
+      addSavedPlace: AddSavedPlace(repository),
+      updateSavedPlace: UpdateSavedPlace(repository),
+      deleteSavedPlace: DeleteSavedPlace(repository),
+    );
+
+    await controller.add(const SavedPlace(name: 'Home', address: 'A'));
+    await controller.load();
+    expect(controller.places.single.name, 'Home');
+
+    await controller.update(0, const SavedPlace(name: 'Work', address: 'B'));
+    expect(repository.places.single.name, 'Work');
+    await controller.delete(0);
+    expect(repository.places, isEmpty);
+    controller.dispose();
+  });
 
   test('GetNearbyBuses returns domain entities', () async {
     final result = await GetNearbyBuses(_FakeBusRepository())(const NoParams());
