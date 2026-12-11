@@ -21,9 +21,11 @@ class SavedPlacesController extends ChangeNotifier {
   final DeleteSavedPlace deleteSavedPlace;
 
   List<SavedPlace> places = const [];
+  bool _disposed = false;
 
   Future<void> load() async {
     places = await getSavedPlaces(const NoParams());
+    if (_disposed) return;
     notifyListeners();
   }
 
@@ -40,5 +42,11 @@ class SavedPlacesController extends ChangeNotifier {
   Future<void> delete(int index) async {
     deleteSavedPlace(index);
     await load();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

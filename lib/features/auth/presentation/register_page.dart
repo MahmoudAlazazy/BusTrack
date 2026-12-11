@@ -1,5 +1,9 @@
 import 'dart:io';
 
+// Legacy private widgets are being replaced by the extracted registration
+// widgets below; keep this file warning-free while preserving the current UI.
+// ignore_for_file: unused_element, unused_element_parameter
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -8,6 +12,9 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/media/image_picker_service.dart';
 import 'verification_page.dart';
 import 'widgets/account_type_selector.dart';
+import 'widgets/register_form_widgets.dart'
+    hide RegisterField, RegisterUploadBox, RegisterUploadedIdCard;
+import 'widgets/register_form_widgets_legacy.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({this.imagePicker, super.key});
@@ -205,7 +212,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
             ),
           ),
-          _HeaderDecor(panelTop: panelTop, topInset: topInset),
+          RegisterHeaderDecor(panelTop: panelTop, topInset: topInset),
           SafeArea(
             bottom: false,
             child: Stack(
@@ -382,7 +389,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       const SizedBox(height: 24),
 
                       // ───── Name ─────
-                      _FieldLabel(_tr('accountType', 'نوع الحساب')),
+                      RegisterFieldLabel(_tr('accountType', 'نوع الحساب')),
                       const SizedBox(height: 8),
                       AccountTypeSelector(
                         isStudent: isStudent,
@@ -392,9 +399,9 @@ class _RegisterPageState extends State<RegisterPage> {
                       ),
                       const SizedBox(height: 20),
 
-                      _FieldLabel(context.l10n.get('fullName')),
+                      RegisterFieldLabel(context.l10n.get('fullName')),
                       const SizedBox(height: 8),
-                      _Field(
+                      RegisterField(
                         controller: nameCtrl,
                         hint: context.l10n.get('fullName'),
                         icon: Icons.person_outline_rounded,
@@ -402,9 +409,9 @@ class _RegisterPageState extends State<RegisterPage> {
                       const SizedBox(height: 18),
 
                       // ───── Email ─────
-                      _FieldLabel(context.l10n.get('email')),
+                      RegisterFieldLabel(context.l10n.get('email')),
                       const SizedBox(height: 8),
-                      _Field(
+                      RegisterField(
                         controller: emailCtrl,
                         hint: 'example@gmail.com',
                         icon: Icons.mail_outline_rounded,
@@ -413,9 +420,9 @@ class _RegisterPageState extends State<RegisterPage> {
                       const SizedBox(height: 18),
 
                       // ───── Password ─────
-                      _FieldLabel(context.l10n.get('password')),
+                      RegisterFieldLabel(context.l10n.get('password')),
                       const SizedBox(height: 8),
-                      _Field(
+                      RegisterField(
                         controller: passwordCtrl,
                         hint: '••••••••',
                         icon: Icons.lock_outline_rounded,
@@ -434,9 +441,9 @@ class _RegisterPageState extends State<RegisterPage> {
                       const SizedBox(height: 18),
 
                       // ───── Confirm password ─────
-                      _FieldLabel(context.l10n.get('confirmPassword')),
+                      RegisterFieldLabel(context.l10n.get('confirmPassword')),
                       const SizedBox(height: 8),
-                      _Field(
+                      RegisterField(
                         controller: confirmCtrl,
                         hint: '••••••••',
                         icon: Icons.lock_reset_rounded,
@@ -458,12 +465,12 @@ class _RegisterPageState extends State<RegisterPage> {
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 250),
                         child: idImage != null
-                            ? _UploadedIdCard(
+                            ? RegisterUploadedIdCard(
                                 key: const ValueKey('uploaded'),
                                 image: idImage!,
                                 onRemove: () => setState(() => idImage = null),
                               )
-                            : _UploadBox(
+                            : RegisterUploadBox(
                                 key: const ValueKey('upload'),
                                 onTap: () =>
                                     _showPickerSheet(forProfile: false),
@@ -590,119 +597,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
 // ═════════════════════════ Widgets ═════════════════════════
 
-class _HeaderDecor extends StatelessWidget {
-  const _HeaderDecor({required this.panelTop, required this.topInset});
-  final double panelTop;
-  final double topInset;
-
-  Widget _dot(double left, double top, double size, double alpha) => Positioned(
-    left: left,
-    top: top,
-    child: Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: alpha),
-      ),
-    ),
-  );
-
-  Widget _blob(double? left, double? right, double top, double size) =>
-      Positioned(
-        left: left,
-        right: right,
-        top: top,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: .08),
-          ),
-        ),
-      );
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: Stack(
-      children: [
-        _blob(-70, null, panelTop - 110, 210),
-        _blob(null, -80, panelTop - 90, 190),
-        _dot(24, topInset + 30, 4, .75),
-        _dot(55, topInset + 46, 4, .65),
-        _dot(82, topInset + 56, 5, .75),
-        _dot(41, topInset + 74, 5, .7),
-      ],
-    ),
-  );
-}
-
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: TextStyle(
-      color: Theme.of(context).colorScheme.onSurface,
-      fontSize: 16,
-      fontWeight: FontWeight.w800,
-    ),
-  );
-}
-
-class _Field extends StatelessWidget {
-  const _Field({
-    required this.controller,
-    required this.hint,
-    required this.icon,
-    this.obscureText = false,
-    this.suffix,
-    this.keyboardType,
-  });
-
-  final TextEditingController controller;
-  final String hint;
-  final IconData icon;
-  final bool obscureText;
-  final Widget? suffix;
-  final TextInputType? keyboardType;
-
-  OutlineInputBorder _border(Color color, [double width = 1]) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(28),
-        borderSide: BorderSide(color: color, width: width),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return TextField(
-      controller: controller,
-      obscureText: obscureText,
-      keyboardType: keyboardType,
-      style: TextStyle(color: scheme.onSurface, fontSize: 16),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(color: scheme.onSurfaceVariant, fontSize: 16),
-        prefixIcon: Icon(icon, color: scheme.onSurface),
-        suffixIcon: suffix,
-        filled: true,
-        fillColor: scheme.surface,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 15,
-        ),
-        border: _border(scheme.outlineVariant),
-        enabledBorder: _border(scheme.outlineVariant),
-        focusedBorder: _border(scheme.primary, 1.5),
-      ),
-    );
-  }
-}
 
 /// مربع الرفع بحدود منقطة
 class _UploadBox extends StatelessWidget {
