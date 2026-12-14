@@ -10,14 +10,16 @@ class ApiConfig {
 
   static const String _defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8080',
+    defaultValue: 'https://wasalni-api-65v8.onrender.com',
   );
 
   static const String baseUrl = _defaultBaseUrl;
 
   static bool get isConfigured => baseUrl.trim().isNotEmpty;
 
-  /// 10.0.2.2 is the host machine as seen from the Android emulator; a real
-  /// phone needs the machine's LAN address or the deployed API URL.
+  /// The compiled-in default is the deployed API, so a fresh clone talks to the
+  /// real server with no configuration. For a local backend pass
+  /// `--dart-define=API_BASE_URL=http://10.0.2.2:8080` (the host machine as seen
+  /// from the Android emulator).
   static String get apiPrefix => '$baseUrl/api/v1';
 }
