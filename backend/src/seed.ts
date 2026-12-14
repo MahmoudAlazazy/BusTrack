@@ -49,7 +49,7 @@ const PASSENGERS = [
   { name: 'عمر حسن', email: 'omar@wasalni.local', phone: '01000000014' },
 ];
 
-async function main() {
+export async function seedDatabase() {
   await runMigrations();
   const hash = await hashPassword(PASSWORD);
 
@@ -215,10 +215,12 @@ async function main() {
   console.log(`[seed] passenger: sara@wasalni.local / ${PASSWORD}`);
 }
 
-main()
-  .then(() => pool.end())
-  .then(() => process.exit(0))
-  .catch((err) => {
-    console.error('[seed] failed:', err.message);
-    process.exit(1);
-  });
+if (require.main === module) {
+  seedDatabase()
+    .then(() => pool.end())
+    .then(() => process.exit(0))
+    .catch((err) => {
+      console.error('[seed] failed:', err.message);
+      process.exit(1);
+    });
+}

@@ -1,0 +1,315 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, execFileSync } from 'node:child_process';
+import path from 'node:path';
+import net from 'node:net';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const DB_PORT = Number(process.env.TEST_DB_PORT || 5434);
+
+process.env.DATABASE_URL = `postgresql://postgres@127.0.0.1:${DB_PORT}/postgres`;
+process.env.DATABASE_SSL = 'false';
+process.env.JWT_SECRET = 'test-secret-1234567890-abcdefghijklmnop';
+process.env.RUN_MIGRATIONS = 'true';
+process.env.PUBLIC_BASE_URL = 'http://127.0.0.1:8099';
+process.env.REQUIRE_EMAIL_VERIFICATION = 'false';
+process.env.UPLOADS_DIR = '/tmp/wasalni-test-uploads';
+
+let db, server, base;
+
+function waitForPort(port, tries = 40) {
+  return new Promise((resolve, reject) => {
+    const attempt = (n) => {
+      const socket = net.connect(port, '127.0.0.1');
+      socket.once('connect', () => {
+        socket.destroy();
+        resolve();
+      });
+      socket.once('error', () => {
+        socket.destroy();
+        if (n <= 0) reject(new Error(`port ${port} never opened`));
+        else setTimeout(() => attempt(n - 1), 250);
+      });
+    };
+    attempt(tries);
+  });
+}
+
+async function api(method, route, { token, body, raw } = {}) {
+  const res = await fetch(`${base}/api/v1${route}`, {
+    method,
+    headers: {
+      ...(body && !raw ? { 'content-type': 'application/json' } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: raw ? body : body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = { raw: text };
+  }
+  return { status: res.status, body: json };
+}
+
+async function login(email, password = 'Wasalni!2026') {
+  const res = await api('POST', '/auth/login', { body: { email, password } });
+  assert.equal(res.status, 200, `login ${email}: ${JSON.stringify(res.body)}`);
+  return res.body.data.access_token;
+}
+
+before(async () => {
+  db = spawn('node', ['scripts/dev-db.mjs'], {
+    cwd: ROOT,
+    env: { ...process.env, PGLITE_PORT: String(DB_PORT), PGLITE_DIR: `/tmp/pglite-test-${DB_PORT}` },
+    stdio: 'ignore',
+  });
+  await waitForPort(DB_PORT);
+  execFileSync('node', ['dist/migrate.js'], { cwd: ROOT, env: process.env, stdio: 'ignore' });
+  execFileSync('node', ['dist/seed.js'], { cwd: ROOT, env: process.env, stdio: 'ignore' });
+  const { createApp } = await import('../dist/app.js');
+  const app = createApp();
+  await new Promise((resolve) => {
+    server = app.listen(0, '127.0.0.1', resolve);
+  });
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(async () => {
+  if (server) await new Promise((r) => server.close(r));
+  if (db) db.kill('SIGKILL');
+  const { pool } = await import('../dist/db.js');
+  await pool.end().catch(() => {});
+});
+
+test('health and the OpenAPI document', async () => {
+  const health = await fetch(`${base}/healthz`).then((r) => r.json());
+  assert.equal(health.status, 'ok');
+  const spec = await fetch(`${base}/openapi.json`).then((r) => r.json());
+  assert.equal(spec.openapi, '3.0.3');
+  assert.ok(Object.keys(spec.paths).length >= 60, `expected >=60 paths, got ${Object.keys(spec.paths).length}`);
+  assert.ok(spec.paths['/api/v1/driver/requests/{id}/accept']);
+  const docs = await fetch(`${base}/docs`);
+  assert.equal(docs.status, 200);
+  assert.match(await docs.text(), /SwaggerUIBundle/);
+});
+
+test('register a passenger, then sign in', async () => {
+  const email = `newpassenger${Date.now()}@example.com`;
+  const created = await api('POST', '/auth/register', {
+    body: { role: 'passenger', full_name: 'راكب جديد', email, phone: `0109${Date.now().toString().slice(-7)}`, password: 'Passenger!2026' },
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  assert.ok(created.body.data.access_token);
+  assert.equal(created.body.data.user.role, 'passenger');
+  const me = await api('GET', '/auth/me', { token: created.body.data.access_token });
+  assert.equal(me.body.data.user.email, email);
+});
+
+test('register a driver: the account starts pending approval', async () => {
+  const email = `newdriver${Date.now()}@example.com`;
+  const created = await api('POST', '/auth/register', {
+    body: { role: 'driver', full_name: 'سائق جديد', email, phone: `0119${Date.now().toString().slice(-7)}`, password: 'Driver!2026' },
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  assert.equal(created.body.data.user.driver_status, 'pending');
+  const blocked = await api('GET', '/driver/home', { token: created.body.data.access_token });
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.body.error.code, 'driver_not_approved');
+});
+
+test('duplicate email is refused with a clear code', async () => {
+  const res = await api('POST', '/auth/register', {
+    body: { role: 'passenger', full_name: 'مكرر', email: 'sara@wasalni.local', phone: '01099999999', password: 'Whatever!2026' },
+  });
+  assert.equal(res.status, 409);
+  assert.equal(res.body.error.code, 'email_taken');
+});
+
+test('password reset: forgot, code, new password, old one dead', async () => {
+  const forgot = await api('POST', '/auth/forgot-password', { body: { email: 'donia@wasalni.local' } });
+  assert.equal(forgot.status, 200);
+  const code = forgot.body.data.dev_code;
+  assert.match(String(code), /^\d{6}$/);
+  const reset = await api('POST', '/auth/reset-password', { body: { email: 'donia@wasalni.local', code, new_password: 'NewPass!2026' } });
+  assert.equal(reset.status, 200, JSON.stringify(reset.body));
+  const oldLogin = await api('POST', '/auth/login', { body: { email: 'donia@wasalni.local', password: 'Wasalni!2026' } });
+  assert.equal(oldLogin.status, 401);
+  const newLogin = await api('POST', '/auth/login', { body: { email: 'donia@wasalni.local', password: 'NewPass!2026' } });
+  assert.equal(newLogin.status, 200);
+  const back = await api('POST', '/auth/change-password', {
+    token: newLogin.body.data.access_token,
+    body: { current_password: 'NewPass!2026', new_password: 'Wasalni!2026' },
+  });
+  assert.equal(back.status, 200);
+});
+
+test('role guards: each surface refuses the other roles', async () => {
+  const passenger = await login('sara@wasalni.local');
+  const driver = await login('driver1@wasalni.local');
+  const admin = await login('admin@wasalni.local');
+  assert.equal((await api('GET', '/driver/home', { token: passenger })).status, 403);
+  assert.equal((await api('GET', '/admin/overview', { token: driver })).status, 403);
+  assert.equal((await api('GET', '/passenger/home', { token: admin })).status, 403);
+  assert.equal((await api('GET', '/auth/me')).status, 401);
+  assert.equal((await api('GET', '/auth/me', { token: 'not-a-token' })).status, 401);
+});
+
+test('the whole ride: passenger asks, driver accepts, seats move, passenger sees it', async () => {
+  const passenger = await login('omar@wasalni.local');
+  const driver = await login('driver2@wasalni.local');
+  const routes = await api('GET', '/routes');
+  const station = routes.body.data.items[0].stations[2];
+  assert.ok(station.id);
+
+  const created = await api('POST', '/passenger/requests', {
+    token: passenger,
+    body: { pickup_station_id: station.id, passengers_count: 2 },
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const requestId = created.body.data.request.id;
+  assert.equal(created.body.data.request.status, 'pending');
+  assert.ok(created.body.data.request.fare > 0);
+  assert.ok(created.body.data.request.expires_in_seconds > 0);
+  assert.ok(created.body.data.notified_drivers >= 1);
+
+  const second = await api('POST', '/passenger/requests', { token: passenger, body: { pickup_station_id: station.id } });
+  assert.equal(second.status, 409, 'a second open request is refused');
+  assert.equal(second.body.error.code, 'request_already_open');
+
+  const pending = await api('GET', '/driver/requests?status=pending', { token: driver });
+  assert.ok(pending.body.data.items.some((r) => r.id === requestId));
+
+  const accepted = await api('POST', `/driver/requests/${requestId}/accept`, { token: driver });
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
+  assert.equal(accepted.body.data.request.status, 'accepted');
+  assert.equal(accepted.body.data.trip.status, 'active');
+  assert.ok(accepted.body.data.trip.seats_available >= 0);
+
+  const home = await api('GET', '/passenger/home', { token: passenger });
+  assert.equal(home.body.data.active_request.status, 'accepted');
+  assert.equal(home.body.data.active_request.driver.full_name, 'كريم نبيل');
+
+  const thread = await api('POST', '/threads', { token: passenger, body: { other_user_id: accepted.body.data.trip.driver.id } });
+  assert.equal(thread.status, 200);
+  const threadId = thread.body.data.id;
+  const sent = await api('POST', `/threads/${threadId}/messages`, { token: passenger, body: { body: 'أنا عند المحطة' } });
+  assert.equal(sent.status, 200);
+  assert.equal(sent.body.data.mine, true);
+  const messages = await api('GET', `/threads/${threadId}/messages`, { token: driver });
+  assert.ok(messages.body.data.items.some((m) => m.body === 'أنا عند المحطة'));
+
+  const manifest = await api('GET', `/driver/trips/${accepted.body.data.trip.id}/passengers`, { token: driver });
+  assert.ok(manifest.body.data.items.some((r) => r.id === requestId));
+  const boarded = await api('POST', `/driver/trips/${accepted.body.data.trip.id}/passengers/${requestId}/board`, { token: driver });
+  assert.equal(boarded.status, 200);
+  assert.ok(boarded.body.data.request.boarded_at);
+
+  const notifications = await api('GET', '/notifications?filter=unread', { token: passenger });
+  assert.ok(notifications.body.data.unread_count >= 1);
+
+  const completed = await api('POST', `/driver/trips/${accepted.body.data.trip.id}/complete`, { token: driver });
+  assert.equal(completed.status, 200);
+  assert.equal(completed.body.data.completed_requests, 1);
+  const history = await api('GET', '/passenger/history', { token: passenger });
+  assert.ok(history.body.data.items.some((r) => r.id === requestId && r.status === 'completed'));
+});
+
+test('a request nobody answers expires instead of hanging', async () => {
+  const passenger = await login('omar@wasalni.local');
+  const routes = await api('GET', '/routes');
+  const station = routes.body.data.items[1].stations[0];
+  const created = await api('POST', '/passenger/requests', { token: passenger, body: { pickup_station_id: station.id } });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const requestId = created.body.data.request.id;
+  const { pool } = await import('../dist/db.js');
+  await pool.query(`update wasalni.ride_requests set expires_at = now() - interval '1 minute' where id = $1`, [requestId]);
+  const listed = await api('GET', '/passenger/requests?status=expired', { token: passenger });
+  assert.ok(listed.body.data.items.some((r) => r.id === requestId));
+});
+
+test('admin approves a pending driver, and then that driver can drive', async () => {
+  const admin = await login('admin@wasalni.local');
+  const pending = await api('GET', '/admin/driver-applications?status=pending', { token: admin });
+  assert.ok(pending.body.data.items.length >= 1);
+  const application = pending.body.data.items[0];
+  const approved = await api('POST', `/admin/driver-applications/${application.id}/approve`, { token: admin });
+  assert.equal(approved.status, 200, JSON.stringify(approved.body));
+  assert.equal(approved.body.data.status, 'approved');
+  const driverToken = await login('driver3@wasalni.local');
+  const home = await api('GET', '/driver/home', { token: driverToken });
+  assert.equal(home.status, 200);
+  const online = await api('PATCH', '/driver/status', { token: driverToken, body: { is_online: true } });
+  assert.equal(online.body.data.is_online, true);
+});
+
+test('suspension is enforced by the server on the next request', async () => {
+  const admin = await login('admin@wasalni.local');
+  const drivers = await api('GET', '/admin/drivers', { token: admin });
+  const target = drivers.body.data.items.find((d) => d.email === 'driver2@wasalni.local');
+  const token = await login('driver2@wasalni.local');
+  assert.equal((await api('GET', '/driver/home', { token })).status, 200);
+  const suspended = await api('POST', `/admin/users/${target.id}/suspend`, { token: admin, body: { reason: 'اختبار' } });
+  assert.equal(suspended.status, 200);
+  const blocked = await api('GET', '/driver/home', { token });
+  // The suspension bumps the token version, so the old token is refused as ended
+  // (401) and a fresh sign-in is refused as suspended (403). Both mean blocked.
+  assert.ok([401, 403].includes(blocked.status), `expected the old token to be refused, got ${blocked.status}`);
+  const relogin = await api('POST', '/auth/login', { body: { email: 'driver2@wasalni.local', password: 'Wasalni!2026' } });
+  assert.equal(relogin.status, 403);
+  const restored = await api('POST', `/admin/users/${target.id}/activate`, { token: admin });
+  assert.equal(restored.status, 200);
+  assert.equal((await api('GET', '/driver/home', { token: await login('driver2@wasalni.local') })).status, 200);
+});
+
+test('live position flows from the driver to the passenger tracker and the admin map', async () => {
+  const driver = await login('driver1@wasalni.local');
+  const passenger = await login('sara@wasalni.local');
+  const push = await api('POST', '/driver/location', { token: driver, body: { lat: 26.5563, lng: 31.6912, heading: 90, speed_mps: 6 } });
+  assert.equal(push.status, 200);
+  const trips = await api('GET', '/passenger/trips', { token: passenger });
+  const trip = trips.body.data.items[0];
+  assert.ok(trip.location, 'the trip carries the driver position');
+  assert.equal(trip.location.lat, 26.5563);
+  const track = await api('GET', `/passenger/trips/${trip.id}/track`, { token: passenger });
+  assert.equal(track.status, 200);
+  const admin = await login('admin@wasalni.local');
+  const live = await api('GET', '/admin/fleet/live', { token: admin });
+  assert.ok(live.body.data.items.some((b) => b.driver.full_name === 'أحمد محمد علي' && b.position));
+});
+
+test('uploads accept a base64 image and return a public url', async () => {
+  const passenger = await login('sara@wasalni.local');
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c6300010000050001', 'hex').toString('base64');
+  const res = await api('POST', '/uploads/base64', { token: passenger, body: { filename: 'id.png', mime_type: 'image/png', data_base64: png } });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.match(res.body.data.url, /\/uploads\//);
+  const bad = await api('POST', '/uploads/base64', { token: passenger, body: { filename: 'x.exe', mime_type: 'application/x-msdownload', data_base64: png } });
+  assert.equal(bad.status, 400);
+});
+
+test('validation refuses unknown fields and bad input', async () => {
+  const res = await api('POST', '/auth/login', { body: { email: 'sara@wasalni.local', password: 'Wasalni!2026', role: 'admin' } });
+  assert.equal(res.status, 400);
+  assert.equal(res.body.error.code, 'validation_error');
+  const short = await api('POST', '/auth/register', {
+    body: { role: 'passenger', full_name: 'قصير', email: 'short@example.com', phone: '01012345678', password: '123' },
+  });
+  assert.equal(short.status, 400);
+});
+
+test('admin creates a route and a station, and the reference endpoint shows them', async () => {
+  const admin = await login('admin@wasalni.local');
+  const created = await api('POST', '/admin/routes', { token: admin, body: { name: 'خط تجريبي', code: `T${Date.now().toString().slice(-5)}`, color: '#123456' } });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const routeId = created.body.data.route.id;
+  const station = await api('POST', `/admin/routes/${routeId}/stations`, { token: admin, body: { name: 'محطة تجريبية', lat: 26.55, lng: 31.69 } });
+  assert.equal(station.status, 200);
+  const reference = await api('GET', '/routes');
+  const found = reference.body.data.items.find((r) => r.id === routeId);
+  assert.ok(found);
+  assert.equal(found.stations.length, 1);
+  assert.equal(found.stations[0].name, 'محطة تجريبية');
+});
