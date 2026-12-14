@@ -46,7 +46,7 @@ class _FakeMapRepository implements MapRepository {
 
 class _FakeBusRepository implements BusRepository {
   @override
-  List<Bus> nearbyBuses() => const [
+  Future<List<Bus>> nearbyBuses() async => const [
     Bus(line: '1', route: 'Route', eta: '2 min', distance: '500 m', seats: 18),
   ];
 }

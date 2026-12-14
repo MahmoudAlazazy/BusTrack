@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/network/api_client.dart';
 import 'register_page.dart';
 import 'forgot_password_page.dart';
 import '../../home/presentation/home_page.dart';
@@ -24,17 +26,35 @@ class _LoginPageState extends State<LoginPage> {
   static const _orangeDark = Color(0xFFE94E00);
   static const _orangeLight = Color(0xFFFF8A1F);
 
-  void _login() {
+  bool _busy = false;
+
+  Future<void> _login() async {
     if (email.text.trim().isEmpty || password.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.get('loginRequired'))),
       );
       return;
     }
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const HomePage()),
-    );
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await AppDependencies.authApi.login(
+        email: email.text,
+        password: password.text,
+      );
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const HomePage()),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   void _openRegister() => Navigator.push(

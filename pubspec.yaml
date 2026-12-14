@@ -41,6 +41,7 @@ dependencies:
   latlong2: ^0.10.1
   geolocator: ^14.0.2
   shared_preferences: ^2.5.3
+  http: ^1.2.2
   emoji_picker_flutter: ^4.5.4
 
 dev_dependencies:

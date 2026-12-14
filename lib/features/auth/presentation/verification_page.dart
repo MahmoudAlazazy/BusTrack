@@ -4,10 +4,16 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/network/api_client.dart';
+import '../../home/presentation/home_page.dart';
 
 class VerificationPage extends StatefulWidget {
-  const VerificationPage({super.key});
+  const VerificationPage({super.key, this.email});
+
+  /// The address the code was sent to, so the app can confirm it on the API.
+  final String? email;
 
   @override
   State<VerificationPage> createState() => _VerificationPageState();
@@ -52,7 +58,9 @@ class _VerificationPageState extends State<VerificationPage> {
     super.dispose();
   }
 
-  void _verify() {
+  bool _busy = false;
+
+  Future<void> _verify() async {
     final code = _controllers.map((c) => c.text).join();
     if (code.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -60,15 +68,43 @@ class _VerificationPageState extends State<VerificationPage> {
       );
       return;
     }
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(context.l10n.get('emailVerified'))));
-    Navigator.pop(context);
+    final email = widget.email;
+    if (email == null || email.isEmpty) {
+      Navigator.pop(context);
+      return;
+    }
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await AppDependencies.authApi.verifyEmail(email: email, code: code);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.get('emailVerified'))));
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const HomePage()),
+        (route) => false,
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
-  void _resend() {
+  Future<void> _resend() async {
     setState(() => _seconds = 45);
     _startTimer();
+    final email = widget.email;
+    if (email == null || email.isEmpty) return;
+    try {
+      await AppDependencies.authApi.resendCode(email);
+    } on ApiException catch (_) {
+      // The countdown already restarted; the next attempt can try again.
+    }
   }
 
   @override

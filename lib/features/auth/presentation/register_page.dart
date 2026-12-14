@@ -8,9 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/di/app_dependencies.dart';
+import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/media/image_picker_service.dart';
 import 'verification_page.dart';
+import '../../home/presentation/home_page.dart';
 import 'widgets/account_type_selector.dart';
 import 'widgets/register_form_widgets.dart'
     hide RegisterField, RegisterUploadBox, RegisterUploadedIdCard;
@@ -63,7 +66,9 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  void _submit() {
+  bool _busy = false;
+
+  Future<void> _submit() async {
     final name = nameCtrl.text.trim();
     final email = emailCtrl.text.trim();
     final pass = passwordCtrl.text;
@@ -88,10 +93,34 @@ class _RegisterPageState extends State<RegisterPage> {
       return;
     }
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const VerificationPage()),
-    );
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final result = await AppDependencies.authApi.register(
+        name: name,
+        email: email,
+        password: pass,
+      );
+      if (!mounted) return;
+      if (result['email_verification_required'] == true) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => VerificationPage(email: email)),
+        );
+      } else {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const HomePage()),
+          (route) => false,
+        );
+      }
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _pickImage(ImageSource source) async {

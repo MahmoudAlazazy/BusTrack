@@ -1,5 +1,6 @@
 import '../entities/bus.dart';
 
 abstract interface class BusRepository {
-  List<Bus> nearbyBuses();
+  /// Buses on the road right now, with their live position and free seats.
+  Future<List<Bus>> nearbyBuses();
 }

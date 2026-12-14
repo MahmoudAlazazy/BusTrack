@@ -5,10 +5,10 @@ import '../../features/home/presentation/map_controller.dart';
 import '../../features/location/data/repositories/location_repository_impl.dart';
 import '../../features/location/domain/usecases/get_current_location.dart'
     as location;
-import '../../features/transport/data/repositories/bus_repository_impl.dart';
+import '../../features/transport/data/repositories/bus_api_repository.dart';
 import '../../features/transport/domain/usecases/get_nearby_buses.dart';
 import '../../features/transport/presentation/bus_controller.dart';
-import '../../features/trip/data/repositories/trip_repository_impl.dart';
+import '../../features/trip/data/repositories/trip_api_repository.dart';
 import '../../features/trip/domain/usecases/request_bus.dart' as trip;
 import '../../features/trip/presentation/trip_request_controller.dart';
 import '../../features/saved_places/data/repositories/saved_places_repository_impl.dart';
@@ -19,6 +19,9 @@ import '../../features/saved_places/domain/usecases/get_saved_places.dart';
 import '../../features/saved_places/domain/usecases/update_saved_place.dart';
 import '../../features/saved_places/presentation/saved_places_controller.dart';
 import '../media/image_picker_service.dart';
+import '../network/api_client.dart';
+import '../../features/auth/data/auth_api.dart';
+import '../../features/notifications/data/notifications_api.dart';
 
 /// Composition root for application dependencies.
 /// Presentation widgets receive ready-to-use controllers instead of creating
@@ -29,11 +32,16 @@ class AppDependencies {
   // The composition root owns application-scoped dependencies. Keeping these
   // instances here prevents screens from silently getting different in-memory
   // repositories and makes the lifetime of shared state explicit.
+  /// One HTTP client for the whole app: it owns the token and the session.
+  static final ApiClient apiClient = ApiClient();
+  static final AuthApi authApi = AuthApi(apiClient);
+  static final NotificationsApi notificationsApi = NotificationsApi(apiClient);
+
   static final _mapRepository = MapRepositoryImpl();
-  static final _busRepository = BusRepositoryImpl();
+  static final _busRepository = BusApiRepository(apiClient);
   static const _locationRepository = LocationRepositoryImpl();
   static final _savedPlacesRepository = SavedPlacesRepositoryImpl();
-  static final _tripRepository = TripRepositoryImpl();
+  static final _tripRepository = TripApiRepository(apiClient);
 
   static MapController createMapController() {
     return MapController(
