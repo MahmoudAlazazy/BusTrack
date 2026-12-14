@@ -1,0 +1,18 @@
+{
+  "name": "wasalni-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wasalni (وصلني) backend: passenger and driver APIs with Swagger docs",
+  "main": "dist/index.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "./node_modules/.bin/tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "node dist/index.js",
+    "migrate": "node dist/migrate.js",
+    "seed": "node dist/seed.js",
+    "typecheck": "./node_modules/.bin/tsc -p tsconfig.json --noEmit",
+    "db:local": "node scripts/dev-db.mjs",
+    "test": "./node_modules/.bin/tsc -p tsconfig.json && node --test test/*.test.mjs"
+  }
+}

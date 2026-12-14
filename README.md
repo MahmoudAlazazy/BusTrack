@@ -15,3 +15,7 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+
+## Backend
+
+The shared API for the passenger app, the driver app and the fleet dashboard lives in [backend/](backend/README.md): Node + TypeScript, Postgres, JWT auth with passenger/driver/admin roles, and Swagger at /docs.

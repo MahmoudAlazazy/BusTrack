@@ -1,0 +1,312 @@
+import { z } from 'zod';
+import { route } from '../http';
+import { one, q, tx } from '../db';
+import { badRequest, conflict, forbidden, notFound } from '../util';
+import { list, pagination } from '../util';
+import {
+  estimateEtaMinutes,
+  expireStaleRequests,
+  fareFor,
+  haversineKm,
+  listRideRequests,
+  listTrips,
+  loadRideRequest,
+  loadTrip,
+  notify,
+  rideRequestTtl,
+} from '../domain';
+
+route({
+  method: 'get',
+  path: '/api/passenger/home',
+  tag: 'Passenger',
+  summary: 'Home screen: my live request, buses on the road, unread count',
+  auth: 'passenger',
+  handler: async ({ user }) => {
+    await expireStaleRequests();
+    const activeRequest = (await listRideRequests(
+      `where r.passenger_id = $1 and r.status in ('pending','accepted')`,
+      [user!.id],
+      'r.created_at desc',
+      1,
+    ))[0] ?? null;
+    const buses = await listTrips(`where t.status = 'active'`, [], 't.started_at desc', 20);
+    const unread = await one<{ count: string }>(`select count(*)::text as count from wasalni.notifications where user_id = $1 and read_at is null`, [user!.id]);
+    const rides = await one<{ count: string }>(`select count(*)::text as count from wasalni.ride_requests where passenger_id = $1 and status = 'completed'`, [user!.id]);
+    const routes = await q<any>(`select id, code, name, direction, color from wasalni.bus_routes where is_active order by name`);
+    return {
+      active_request: activeRequest,
+      buses,
+      routes: routes.map((r) => ({ id: r.id, code: r.code, name: r.name, direction: r.direction, color: r.color })),
+      unread_notifications: Number(unread?.count ?? 0),
+      completed_rides: Number(rides?.count ?? 0),
+    };
+  },
+});
+
+route({
+  method: 'get',
+  path: '/api/passenger/trips',
+  tag: 'Passenger',
+  summary: 'Trips I can join, with the live bus position',
+  auth: 'passenger',
+  query: z.object({ route_id: z.string().uuid().optional(), status: z.enum(['active', 'scheduled', 'completed']).optional() }),
+  handler: async ({ query }) => {
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (query.route_id) {
+      params.push(query.route_id);
+      where.push(`t.route_id = $${params.length}`);
+    }
+    params.push(query.status ?? 'active');
+    where.push(`t.status = $${params.length}`);
+    return { items: await listTrips(where.length ? `where ${where.join(' and ')}` : '', params, 't.started_at desc', 50) };
+  },
+});
+
+route({
+  method: 'get',
+  path: '/api/passenger/trips/:id',
+  tag: 'Passenger',
+  summary: 'One trip: bus, driver, seats, stations, and my request on it',
+  auth: 'passenger',
+  params: z.object({ id: z.string().uuid() }),
+  handler: async ({ user, params }) => {
+    const trip = await loadTrip(params.id);
+    if (!trip) throw notFound('الرحلة غير موجودة');
+    const stations = await q<any>(`select id, name, lat, lng, sequence from wasalni.stations where route_id = $1 order by sequence`, [trip.route.id]);
+    const myRequest = (await listRideRequests(`where r.trip_id = $1 and r.passenger_id = $2`, [params.id, user!.id], 'r.created_at desc', 1))[0] ?? null;
+    return {
+      ...trip,
+      stations: stations.map((s) => ({ id: s.id, name: s.name, lat: s.lat === null ? null : Number(s.lat), lng: s.lng === null ? null : Number(s.lng), sequence: Number(s.sequence) })),
+      my_request: myRequest,
+    };
+  },
+});
+
+route({
+  method: 'get',
+  path: '/api/passenger/trips/:id/track',
+  tag: 'Passenger',
+  summary: 'Live tracking: bus position, distance and ETA to my pickup',
+  auth: 'passenger',
+  params: z.object({ id: z.string().uuid() }),
+  handler: async ({ user, params }) => {
+    const trip = await loadTrip(params.id);
+    if (!trip) throw notFound('الرحلة غير موجودة');
+    const myRequest = (await listRideRequests(
+      `where r.trip_id = $1 and r.passenger_id = $2 and r.status in ('pending','accepted')`,
+      [params.id, user!.id],
+      'r.created_at desc',
+      1,
+    ))[0] ?? null;
+    let pickup: { lat: number; lng: number } | null = null;
+    if (myRequest?.pickup.station_id) {
+      const station = await one<any>(`select lat, lng from wasalni.stations where id = $1`, [myRequest.pickup.station_id]);
+      if (station && station.lat !== null) pickup = { lat: Number(station.lat), lng: Number(station.lng) };
+    }
+    const distance = trip.location && pickup ? haversineKm(trip.location, pickup) : null;
+    return {
+      trip_id: trip.id,
+      status: trip.status,
+      bus: trip.vehicle,
+      driver: trip.driver,
+      location: trip.location,
+      pickup,
+      distance_km: distance,
+      eta_minutes: distance === null ? null : estimateEtaMinutes(distance),
+      seats_available: trip.seats_available,
+      my_request: myRequest,
+      updated_at: new Date().toISOString(),
+    };
+  },
+});
+
+route({
+  method: 'post',
+  path: '/api/passenger/requests',
+  tag: 'Passenger',
+  summary: 'Request a ride (45-second window for a driver to accept)',
+  description:
+    'Give a trip or a pickup station. The API prices the ride, sets the accept window from RIDE_REQUEST_TTL_SECONDS and notifies the drivers who are online. While a request is pending or accepted the passenger cannot open another.',
+  auth: 'passenger',
+  body: z.object({
+    trip_id: z.string().uuid().optional(),
+    pickup_station_id: z.string().uuid().optional(),
+    dropoff_station_id: z.string().uuid().optional(),
+    passengers_count: z.number().int().min(1).max(6).default(1),
+    note: z.string().trim().max(300).optional(),
+  }),
+  handler: async ({ user, body }) => {
+    await expireStaleRequests();
+    const open = await one(
+      `select 1 from wasalni.ride_requests where passenger_id = $1 and status in ('pending','accepted')`,
+      [user!.id],
+    );
+    if (open) throw conflict('عندك طلب رحلة مفتوح بالفعل', 'request_already_open');
+
+    let trip: any = null;
+    if (body.trip_id) {
+      trip = await one<any>(`select * from wasalni.trips where id = $1`, [body.trip_id]);
+      if (!trip) throw notFound('الرحلة غير موجودة');
+      if (trip.status !== 'active') throw badRequest('الرحلة مش شغالة دلوقتي');
+      if (Number(trip.seats_taken) + body.passengers_count > Number(trip.seats_total)) {
+        throw conflict('مفيش مقاعد كفاية في الرحلة دي', 'no_seats');
+      }
+    }
+
+    let pickupStation: any = null;
+    if (body.pickup_station_id) {
+      pickupStation = await one<any>(`select * from wasalni.stations where id = $1`, [body.pickup_station_id]);
+      if (!pickupStation) throw notFound('المحطة غير موجودة');
+      if (trip && pickupStation.route_id !== trip.route_id) throw badRequest('المحطة مش على خط الرحلة');
+    } else if (!trip) {
+      throw badRequest('حدد رحلة أو محطة للانطلاق');
+    }
+
+    const dropStation = body.dropoff_station_id
+      ? await one<any>(`select * from wasalni.stations where id = $1`, [body.dropoff_station_id])
+      : null;
+
+    let distanceKm = 1.5;
+    if (pickupStation?.lat !== null && pickupStation?.lat !== undefined && dropStation?.lat !== null && dropStation?.lat !== undefined) {
+      distanceKm = haversineKm(
+        { lat: Number(pickupStation.lat), lng: Number(pickupStation.lng) },
+        { lat: Number(dropStation.lat), lng: Number(dropStation.lng) },
+      );
+    }
+    const fare = fareFor(distanceKm, body.passengers_count);
+    const expiresAt = new Date(Date.now() + rideRequestTtl() * 1000);
+
+    const request = await one<any>(
+      `insert into wasalni.ride_requests
+         (passenger_id, trip_id, pickup_station_id, dropoff_station_id, pickup_label, dropoff_label,
+          passengers_count, fare, distance_km, eta_minutes, status, expires_at)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending',$11)
+       returning id`,
+      [
+        user!.id,
+        body.trip_id ?? null,
+        body.pickup_station_id ?? null,
+        body.dropoff_station_id ?? null,
+        pickupStation?.name ?? (trip ? 'محطة على الخط' : 'موقع الراكب'),
+        dropStation?.name ?? null,
+        body.passengers_count,
+        fare,
+        distanceKm,
+        estimateEtaMinutes(distanceKm),
+        expiresAt.toISOString(),
+      ],
+    );
+
+    // Tell the drivers who are online; each one gets the card the driver app shows.
+    const drivers = await q<{ user_id: string }>(
+      `select dp.user_id from wasalni.driver_profiles dp
+         join wasalni.driver_applications a on a.driver_id = dp.user_id
+        where dp.is_online and a.status = 'approved'`,
+    );
+    for (const d of drivers) {
+      await notify(d.user_id, {
+        type: 'ride_request',
+        title: 'طلب رحلة جديد',
+        body: `${user!.full_name ?? 'راكب'} من ${pickupStation?.name ?? 'نقطة قريبة'} - ${body.passengers_count} راكب`,
+        data: { ride_request_id: request!.id },
+      });
+    }
+
+    return { request: await loadRideRequest(request!.id), expires_in_seconds: rideRequestTtl(), notified_drivers: drivers.length };
+  },
+});
+
+route({
+  method: 'get',
+  path: '/api/passenger/requests',
+  tag: 'Passenger',
+  summary: 'My ride requests',
+  auth: 'passenger',
+  query: z.object({ status: z.string().optional(), page: z.string().optional(), limit: z.string().optional() }),
+  handler: async ({ user, query }) => {
+    await expireStaleRequests();
+    const { page, limit, offset } = pagination(query);
+    const params: unknown[] = [user!.id];
+    let where = `where r.passenger_id = $1`;
+    if (query.status) {
+      params.push(query.status);
+      where += ` and r.status = $${params.length}`;
+    }
+    const rows = await listRideRequests(where, params, 'r.created_at desc', limit + offset);
+    const total = await one<{ count: string }>(
+      `select count(*)::text as count from wasalni.ride_requests r ${where}`,
+      params,
+    );
+    return list(rows.slice(offset), Number(total?.count ?? 0), page, limit);
+  },
+});
+
+route({
+  method: 'get',
+  path: '/api/passenger/requests/:id',
+  tag: 'Passenger',
+  summary: 'One of my ride requests',
+  auth: 'passenger',
+  params: z.object({ id: z.string().uuid() }),
+  handler: async ({ user, params }) => {
+    const row = await one<any>(`select passenger_id from wasalni.ride_requests where id = $1`, [params.id]);
+    if (!row) throw notFound('الطلب غير موجود');
+    if (row.passenger_id !== user!.id) throw forbidden('الطلب ده مش بتاعك');
+    return { request: await loadRideRequest(params.id) };
+  },
+});
+
+route({
+  method: 'post',
+  path: '/api/passenger/requests/:id/cancel',
+  tag: 'Passenger',
+  summary: 'Cancel my pending or accepted request',
+  auth: 'passenger',
+  params: z.object({ id: z.string().uuid() }),
+  handler: async ({ user, params }) => {
+    const row = await one<any>(`select * from wasalni.ride_requests where id = $1`, [params.id]);
+    if (!row) throw notFound('الطلب غير موجود');
+    if (row.passenger_id !== user!.id) throw forbidden('الطلب ده مش بتاعك');
+    if (!['pending', 'accepted'].includes(row.status)) throw badRequest('مش ممكن تلغي طلب في الحالة دي');
+    await tx(async (c) => {
+      await c.query(`update wasalni.ride_requests set status = 'cancelled', responded_at = now() where id = $1`, [params.id]);
+      if (row.trip_id) {
+        await c.query(`update wasalni.trips set seats_taken = greatest(0, seats_taken - $2) where id = $1`, [row.trip_id, row.passengers_count]);
+      }
+    });
+    if (row.driver_id) {
+      await notify(row.driver_id, {
+        type: 'ride_request_cancelled',
+        title: 'الراكب ألغى الرحلة',
+        body: 'الطلب اتلغى، المقاعد رجعت للرحلة.',
+        data: { ride_request_id: row.id },
+      });
+    }
+    return { request: await loadRideRequest(params.id) };
+  },
+});
+
+route({
+  method: 'get',
+  path: '/api/passenger/history',
+  tag: 'Passenger',
+  summary: 'My past rides',
+  auth: 'passenger',
+  query: z.object({ page: z.string().optional(), limit: z.string().optional() }),
+  handler: async ({ user, query }) => {
+    const { page, limit, offset } = pagination(query);
+    const rows = await listRideRequests(
+      `where r.passenger_id = $1 and r.status in ('completed','cancelled','declined','expired')`,
+      [user!.id],
+      'r.created_at desc',
+      limit + offset,
+    );
+    const total = await one<{ count: string }>(
+      `select count(*)::text as count from wasalni.ride_requests where passenger_id = $1 and status in ('completed','cancelled','declined','expired')`,
+      [user!.id],
+    );
+    return list(rows.slice(offset), Number(total?.count ?? 0), page, limit);
+  },
+});
