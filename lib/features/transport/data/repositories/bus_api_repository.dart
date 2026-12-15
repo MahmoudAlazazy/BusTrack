@@ -25,6 +25,15 @@ class BusApiRepository implements BusRepository {
       final station = stations.isEmpty ? null : stations.first;
       final distanceKm = _distanceKm(location, station);
       final driver = (trip['driver'] as Map<String, dynamic>?) ?? const {};
+      final vehicle = (trip['vehicle'] as Map<String, dynamic>?) ?? const {};
+      final stationNames = [
+        for (final station in stations) (station['name'] as String?) ?? '',
+      ];
+      final currentId = trip['current_station_id'] as String?;
+      var currentIndex = -1;
+      for (var i = 0; i < stations.length; i++) {
+        if (stations[i]['id'] == currentId) currentIndex = i;
+      }
       final etaMinutes = (trip['eta_to_destination_minutes'] as num?)?.toInt();
       return Bus(
         line: (route['code'] as String?) ?? (route['name'] as String?) ?? '',
@@ -33,8 +42,18 @@ class BusApiRepository implements BusRepository {
         eta: etaMinutes == null ? '—' : '$etaMinutes دقيقة',
         distance: distanceKm == null ? '—' : '${distanceKm.toStringAsFixed(1)} كم',
         seats: (trip['seats_available'] as num?)?.toInt() ?? 0,
-        driverName: (driver['name'] as String?) ?? '',
+        // The payload calls it full_name; reading 'name' left the card empty
+        // and the screen fell back to a placeholder.
+        driverName: (driver['full_name'] as String?) ?? (driver['name'] as String?) ?? '',
         driverRating: (driver['rating'] as num?)?.toDouble(),
+        direction: switch ((route['direction'] as String?) ?? '') {
+          'outbound' => 'ذهاب',
+          'inbound' => 'عودة',
+          _ => '',
+        },
+        plate: (vehicle['plate_number'] as String?) ?? '',
+        stations: stationNames,
+        currentStationIndex: currentIndex,
       );
     }).toList(growable: false);
   }

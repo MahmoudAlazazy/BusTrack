@@ -26,7 +26,12 @@ class BusDetailsPage extends StatelessWidget {
             left: 0,
             right: 0,
             height: 320,
-            child: _RouteMap(),
+            child: _RouteMap(
+              label: bus.currentStationIndex >= 0 &&
+                      bus.currentStationIndex < bus.stations.length
+                  ? bus.stations[bus.currentStationIndex]
+                  : '—',
+            ),
           ),
           SafeArea(
             child: SingleChildScrollView(
@@ -68,7 +73,13 @@ class BusDetailsPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const SizedBox(height: 150, child: _Stops()),
+                        SizedBox(
+                          height: 150,
+                          child: _Stops(
+                            stations: bus.stations,
+                            currentIndex: bus.currentStationIndex,
+                          ),
+                        ),
                         SizedBox(
                           width: double.infinity,
                           height: 50,
@@ -129,12 +140,16 @@ class BusDetailsPage extends StatelessWidget {
     ),
     child: Row(
       children: [
-        _Info('8 min', context.l10n.get('expectedTime'), orange),
+        _Info(bus.eta, context.l10n.get('expectedTime'), orange),
         _Info(
           '${context.l10n.get('line')} ${bus.line}',
-          context.l10n.get('routeDirection'),
+          bus.direction.isEmpty
+              ? (bus.route.isEmpty
+                  ? context.l10n.get('routeDirection')
+                  : '${context.l10n.get('direction')}: ${bus.route}')
+              : '${context.l10n.get('direction')}: ${bus.direction}',
         ),
-        _Info('18', context.l10n.get('availableSeats')),
+        _Info('${bus.seats}', context.l10n.get('availableSeats')),
       ],
     ),
   );
@@ -193,7 +208,7 @@ class BusDetailsPage extends StatelessWidget {
             children: [
               Text(context.l10n.get('busNumber'), style: TextStyle()),
               Text(
-                'A7263',
+                bus.plate.isEmpty ? '—' : bus.plate,
                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
               ),
             ],
@@ -233,6 +248,12 @@ class _Info extends StatelessWidget {
 }
 
 class _RouteMap extends StatelessWidget {
+  const _RouteMap({required this.label});
+
+  /// The stop the bus is at, from the route the server returned; a dash when it
+  /// has not placed the bus yet.
+  final String label;
+
   @override
   Widget build(BuildContext context) => Stack(
     children: [
@@ -241,7 +262,7 @@ class _RouteMap extends StatelessWidget {
         top: 78,
         right: 70,
         child: Text(
-          context.l10n.get('tahrirSquare'),
+          label,
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
       ),
@@ -269,11 +290,24 @@ class _Circle extends StatelessWidget {
   );
 }
 
+/// The three stops around the bus: the one before it, the one it is at, and the
+/// next one. They come from the route the server returned; when it has not
+/// placed the bus yet the slots read as a dash instead of sample names.
 class _Stops extends StatelessWidget {
-  const _Stops();
+  const _Stops({required this.stations, required this.currentIndex});
+
+  final List<String> stations;
+  final int currentIndex;
+
+  String _nameAt(int index) {
+    if (index < 0 || index >= stations.length) return '—';
+    return stations[index];
+  }
 
   @override
-  Widget build(BuildContext context) => Directionality(
+  Widget build(BuildContext context) {
+    final at = currentIndex < 0 ? 1 : currentIndex;
+    return Directionality(
     textDirection: TextDirection.ltr,
     child: Row(
       children: [
@@ -282,16 +316,16 @@ class _Stops extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              Text(context.l10n.get('gizaStation')),
+              Text(_nameAt(at - 1)),
               Text(
-                context.l10n.get('tahrirSquare'),
+                _nameAt(at),
                 style: TextStyle(
                   color: BusDetailsPage.orange,
                   fontSize: 17,
                   fontWeight: FontWeight.w900,
                 ),
               ),
-              Text(context.l10n.get('ramsesStation')),
+              Text(_nameAt(at + 1)),
             ],
           ),
         ),
@@ -319,8 +353,9 @@ class _Stops extends StatelessWidget {
           ),
         ),
       ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 // ignore: unused_element

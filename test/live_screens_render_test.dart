@@ -25,6 +25,8 @@ import 'package:bustrcker/features/saved_places/presentation/saved_places_contro
 import 'package:bustrcker/features/transport/data/repositories/bus_api_repository.dart';
 import 'package:bustrcker/features/transport/domain/usecases/get_nearby_buses.dart';
 import 'package:bustrcker/features/transport/presentation/bus_controller.dart';
+import 'package:bustrcker/features/transport/presentation/bus_details_page.dart';
+import 'package:bustrcker/features/auth/presentation/login_page.dart';
 import 'package:bustrcker/features/trip/data/repositories/trip_api_repository.dart';
 import 'package:bustrcker/features/trip/presentation/trip_flow_pages.dart';
 import 'package:bustrcker/features/trip/domain/usecases/cancel_request.dart';
@@ -186,6 +188,39 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(seconds: 1));
     await _shoot(tester, '/tmp/screen_saved_places.png');
+  });
+
+  testWidgets('bus details renders the live bus', (tester) async {
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    final api = ApiClient(
+      httpClient: _LivePayloads({
+        '/passenger/trips': '/tmp/live/buses.json',
+        '/routes': '/tmp/live/routes.json',
+      }),
+      baseUrl: 'https://live.test/api/v1',
+    );
+    final controller = BusController(GetNearbyBuses(BusApiRepository(api)));
+    await controller.load();
+    expect(controller.buses, isNotEmpty, reason: 'the live payload carries a bus');
+
+    await tester.pumpWidget(_wrap(BusDetailsPage(bus: controller.buses.first)));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 1));
+    await _shoot(tester, '/tmp/screen_bus_details.png');
+  });
+
+  testWidgets('the sign-in screen paints', (tester) async {
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_wrap(const LoginPage()));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 1));
+    await _shoot(tester, '/tmp/screen_login.png');
   });
 
   testWidgets('the request confirmation shows the live line', (tester) async {

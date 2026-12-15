@@ -93,7 +93,7 @@ class DestinationBusTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${context.l10n.get('direction')}: ${bus.route}',
+                    '${context.l10n.get('direction')}: ${bus.direction.isEmpty ? bus.route : bus.direction}',
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 12,
