@@ -76,7 +76,7 @@ class BusDetailsPage extends StatelessWidget {
                             onPressed: () => Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => const RequestConfirmationPage(),
+                                builder: (_) => RequestConfirmationPage(line: bus.line, destination: bus.route),
                               ),
                             ),
                             style: FilledButton.styleFrom(

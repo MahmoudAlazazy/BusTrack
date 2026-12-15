@@ -11,16 +11,34 @@ class TripApiRepository implements TripRepository {
   final ApiClient _api;
 
   @override
-  Future<bool> requestBus(BusRequest request) async {
+  Future<String?> requestBus(BusRequest request) async {
     final route = await _routeFor(request.line);
-    final stationId = route?['station_id'] as String?;
     final body = <String, dynamic>{'passengers_count': 1};
+    final stationId = route?['station_id'] as String?;
     if (stationId != null) body['pickup_station_id'] = stationId;
 
     final created = await _api.post('/passenger/requests', body: body);
     final rideRequest = created['request'] as Map<String, dynamic>?;
-    return rideRequest != null && rideRequest['status'] == 'pending';
+    if (rideRequest == null || rideRequest['status'] != 'pending') return null;
+    return rideRequest['id'] as String?;
   }
+
+  @override
+  Future<RideRequestStatus> requestStatus(String requestId) async {
+    final data = await _api.get('/passenger/requests/$requestId');
+    final request = data['request'] as Map<String, dynamic>?;
+    return _status(request?['status'] as String?);
+  }
+
+  RideRequestStatus _status(String? raw) => switch (raw) {
+        'pending' => RideRequestStatus.pending,
+        'accepted' => RideRequestStatus.accepted,
+        'declined' => RideRequestStatus.declined,
+        'expired' => RideRequestStatus.expired,
+        'cancelled' => RideRequestStatus.cancelled,
+        'completed' => RideRequestStatus.completed,
+        _ => RideRequestStatus.unknown,
+      };
 
   Future<Map<String, dynamic>?> _routeFor(String line) async {
     final data = await _api.get('/routes');

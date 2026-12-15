@@ -11,6 +11,7 @@ import 'package:bustrcker/features/notifications/data/repositories/notifications
 import 'package:bustrcker/features/transport/data/repositories/bus_api_repository.dart';
 import 'package:bustrcker/features/trip/data/repositories/trip_api_repository.dart';
 import 'package:bustrcker/features/trip/domain/entities/bus_request.dart';
+import 'package:bustrcker/features/trip/domain/repositories/trip_repository.dart';
 import 'package:bustrcker/features/history/data/repositories/ride_history_api_repository.dart';
 
 const _baseUrl = 'https://wasalni-api-65v8.onrender.com/api/v1';
@@ -65,25 +66,24 @@ void main() {
     }
   });
 
-  test('request: a real ride request is created and priced by the server', () async {
+  test('request: created, priced, watched, then cancelled', () async {
     final repository = TripApiRepository(api);
-    final created = await repository.requestBus(
+    final requestId = await repository.requestBus(
       const BusRequest(line: 'R1', destination: 'كلية الهندسة'),
     );
-    expect(created, isTrue);
+    expect(requestId, isNotNull);
+    expect(await repository.requestStatus(requestId!), RideRequestStatus.pending);
 
     final mine = await api.get('/passenger/requests', query: {'status': 'pending'});
     final items = mine['items'] as List<dynamic>;
-    expect(items, isNotEmpty);
-    final request = items.first as Map<String, dynamic>;
-    expect(request['status'], 'pending');
+    final request = items.firstWhere((raw) => (raw as Map<String, dynamic>)['id'] == requestId) as Map<String, dynamic>;
     expect(request['fare'], isA<num>());
     expect(request['passengers_count'], isA<int>());
     expect(request['expires_in_seconds'], isA<int>());
     expect(request['expires_in_seconds'], greaterThan(0));
 
-    // Clean up so the next pass starts from the same state.
-    await api.post('/passenger/requests/${request['id']}/cancel');
+    await api.post('/passenger/requests/$requestId/cancel');
+    expect(await repository.requestStatus(requestId), RideRequestStatus.cancelled);
   });
 
   test('routes: stations come back with numeric coordinates', () async {

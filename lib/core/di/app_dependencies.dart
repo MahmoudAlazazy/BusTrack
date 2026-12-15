@@ -10,6 +10,7 @@ import '../../features/transport/domain/usecases/get_nearby_buses.dart';
 import '../../features/transport/presentation/bus_controller.dart';
 import '../../features/trip/data/repositories/trip_api_repository.dart';
 import '../../features/trip/domain/usecases/request_bus.dart' as trip;
+import '../../features/trip/domain/usecases/watch_request_status.dart';
 import '../../features/trip/presentation/trip_request_controller.dart';
 import '../../features/saved_places/data/repositories/saved_places_repository_impl.dart';
 import '../../features/saved_places/domain/repositories/saved_places_repository.dart';
@@ -75,7 +76,10 @@ class AppDependencies {
   }
 
   static TripRequestController createTripRequestController() =>
-      TripRequestController(trip.RequestBus(_tripRepository));
+      TripRequestController(
+        trip.RequestBus(_tripRepository),
+        WatchRequestStatus(_tripRepository),
+      );
 
   static NotificationsController createNotificationsController() =>
       NotificationsController(notificationsRepository);

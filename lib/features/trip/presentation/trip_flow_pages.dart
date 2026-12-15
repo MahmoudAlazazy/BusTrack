@@ -1,41 +1,88 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../domain/entities/bus_request.dart';
+import '../domain/repositories/trip_repository.dart';
 import 'trip_page.dart';
+import 'trip_request_controller.dart';
 import '../../../shared/widgets/bus_map_view.dart';
 
 const _orange = Color(0xFFFF6500);
 
 class RequestConfirmationPage extends StatefulWidget {
-  const RequestConfirmationPage({super.key});
+  const RequestConfirmationPage({
+    super.key,
+    required this.line,
+    required this.destination,
+  });
+
+  /// The bus line the passenger tapped, and where they are going: the request
+  /// is created for that line, and the destination is kept for the confirmation.
+  final String line;
+  final String destination;
+
   @override
   State<RequestConfirmationPage> createState() => _RequestConfirmationState();
 }
 
 class _RequestConfirmationState extends State<RequestConfirmationPage> {
   static const orange = Color(0xFFFF6500);
+
+  late final TripRequestController _controller =
+      AppDependencies.createTripRequestController();
+  bool _navigated = false;
+
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 10), () {
-      if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (_, _, _) => const BusOnRoutePage(),
-            transitionDuration: const Duration(milliseconds: 500),
-            reverseTransitionDuration: const Duration(milliseconds: 350),
-            transitionsBuilder: (_, animation, _, child) => FadeTransition(
-              opacity: CurvedAnimation(
-                parent: animation,
-                curve: Curves.easeInOut,
-              ),
-              child: child,
-            ),
+    _controller.addListener(_onRequestChanged);
+    _controller.request(line: widget.line, destination: widget.destination);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onRequestChanged);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onRequestChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (_controller.status == BusRequestStatus.failed && !_navigated) {
+      _navigated = true;
+      final message = _controller.error?.message ?? 'مش قادر أبعت الطلب دلوقتي';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      Navigator.pop(context);
+      return;
+    }
+    if (_controller.rideStatus == RideRequestStatus.accepted && !_navigated) {
+      _navigated = true;
+      Navigator.pushReplacement(
+        context,
+        PageRouteBuilder(
+          pageBuilder: (_, _, _) => const BusOnRoutePage(),
+          transitionDuration: const Duration(milliseconds: 500),
+          reverseTransitionDuration: const Duration(milliseconds: 350),
+          transitionsBuilder: (_, animation, _, child) => FadeTransition(
+            opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+            child: child,
           ),
-        );
-      }
-    });
+        ),
+      );
+      return;
+    }
+    if ((_controller.rideStatus == RideRequestStatus.declined ||
+            _controller.rideStatus == RideRequestStatus.expired ||
+            _controller.rideStatus == RideRequestStatus.cancelled) &&
+        !_navigated) {
+      _navigated = true;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('مفيش سائق قبل الطلب. جرّب تاني.')),
+      );
+      Navigator.pop(context);
+    }
   }
 
   @override
