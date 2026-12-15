@@ -8,6 +8,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/media/image_picker_service.dart';
 import '../../../core/settings/app_settings_controller.dart';
+import '../../auth/data/auth_api.dart';
 import '../../auth/presentation/login_page.dart';
 import 'about_page.dart';
 import 'legal_pages.dart';
@@ -25,8 +26,12 @@ const _orange = Color(0xFFFF6500);
 // ═════════════════════════════════════════════════════════════════════
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({this.imagePicker, super.key});
+  const ProfilePage({this.imagePicker, this.authApi, super.key});
   final ImagePickerService? imagePicker;
+
+  /// Overridable so a render test can feed the page the account payload the
+  /// live API actually returns.
+  final AuthApi? authApi;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -40,6 +45,12 @@ class _ProfilePageState extends State<ProfilePage> {
   String _displayName = '';
   String? _email;
 
+  /// The photo already saved on the server, so a returning user sees it instead
+  /// of the empty person icon.
+  String? _avatarUrl;
+
+  AuthApi get _auth => widget.authApi ?? AppDependencies.authApi;
+
   @override
   void initState() {
     super.initState();
@@ -48,11 +59,13 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _loadAccount() async {
     try {
-      final user = await AppDependencies.authApi.me();
+      final user = await _auth.me();
       if (!mounted) return;
       setState(() {
         _displayName = (user['full_name'] as String?) ?? '';
         _email = user['email'] as String?;
+        final avatar = (user['avatar_url'] as String?)?.trim();
+        if (avatar != null && avatar.isNotEmpty) _avatarUrl = avatar;
       });
     } catch (_) {
       // Signed out or offline: the header keeps the generic label.
@@ -90,7 +103,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
 
     if (confirmed == true && mounted) {
-      await AppDependencies.authApi.logout();
+      await _auth.logout();
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
         context,
@@ -124,7 +137,11 @@ class _ProfilePageState extends State<ProfilePage> {
                 padding: const EdgeInsets.only(top: 22),
                 child: Column(
                   children: [
-                    _Avatar(image: _profileImage, onTap: _pickProfileImage),
+                    _Avatar(
+                      image: _profileImage,
+                      remoteUrl: _avatarUrl,
+                      onTap: _pickProfileImage,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       _displayName.isNotEmpty
@@ -547,21 +564,57 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
 //                               Widgets
 // ═════════════════════════════════════════════════════════════════════
 
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.image, required this.onTap, this.fallbackAsset});
+class _Avatar extends StatefulWidget {
+  const _Avatar({
+    required this.image,
+    required this.onTap,
+    this.remoteUrl,
+    this.fallbackAsset,
+  });
+
+  /// A photo just picked on this device, which wins until it is uploaded.
   final File? image;
+
+  /// The photo saved on the account, used when nothing was picked yet.
+  final String? remoteUrl;
+
   final VoidCallback onTap;
   final String? fallbackAsset;
 
   @override
+  State<_Avatar> createState() => _AvatarState();
+}
+
+class _AvatarState extends State<_Avatar> {
+  /// True once the photo failed to decode. A broken photo then looks exactly
+  /// like no photo: the same person icon, nothing new invented.
+  bool _broken = false;
+
+  @override
+  void didUpdateWidget(covariant _Avatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.image?.path != widget.image?.path ||
+        oldWidget.remoteUrl != widget.remoteUrl) {
+      _broken = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final ImageProvider? provider = image != null
-        ? FileImage(image!)
-        : (fallbackAsset != null ? AssetImage(fallbackAsset!) : null);
+    final remote = widget.remoteUrl?.trim() ?? '';
+    final ImageProvider? provider = _broken
+        ? null
+        : widget.image != null
+        ? FileImage(widget.image!)
+        : remote.isNotEmpty
+        ? NetworkImage(remote)
+        : (widget.fallbackAsset != null
+              ? AssetImage(widget.fallbackAsset!)
+              : null);
 
     return GestureDetector(
-      onTap: onTap,
+      onTap: widget.onTap,
       child: Stack(
         children: [
           Container(
@@ -574,6 +627,12 @@ class _Avatar extends StatelessWidget {
               radius: 44,
               backgroundColor: scheme.primaryContainer,
               backgroundImage: provider,
+              onBackgroundImageError: provider == null
+                  ? null
+                  : (_, _) {
+                      if (!mounted) return;
+                      setState(() => _broken = true);
+                    },
               child: provider == null
                   ? Icon(Icons.person, color: scheme.primary, size: 48)
                   : null,

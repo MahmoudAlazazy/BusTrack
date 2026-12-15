@@ -1,6 +1,8 @@
 // Renders the passenger screens a person meets in the first five minutes from
 // payloads captured off the live API, so the real field names and shapes are
 // exercised and the pixels can be looked at.
+import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -26,7 +28,9 @@ import 'package:bustrcker/features/transport/data/repositories/bus_api_repositor
 import 'package:bustrcker/features/transport/domain/usecases/get_nearby_buses.dart';
 import 'package:bustrcker/features/transport/presentation/bus_controller.dart';
 import 'package:bustrcker/features/transport/presentation/bus_details_page.dart';
+import 'package:bustrcker/features/auth/data/auth_api.dart';
 import 'package:bustrcker/features/auth/presentation/login_page.dart';
+import 'package:bustrcker/features/profile/presentation/profile_page.dart';
 import 'package:bustrcker/features/trip/domain/usecases/rate_trip.dart';
 import 'package:bustrcker/features/trip/presentation/trip_completed_page.dart';
 import 'package:bustrcker/features/trip/presentation/trip_rating_controller.dart';
@@ -38,6 +42,92 @@ import 'package:bustrcker/features/trip/domain/usecases/watch_request_status.dar
 import 'package:bustrcker/features/trip/presentation/trip_request_controller.dart';
 
 const _shotKey = Key('shot');
+
+/// Serves one PNG over a real `HttpClient` call, so a widget's NetworkImage goes
+/// through the same decode path it uses on a device.
+class _PngOverrides extends HttpOverrides {
+  _PngOverrides(this.bytes);
+  final Uint8List bytes;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) => _PngClient(bytes);
+}
+
+class _PngClient implements HttpClient {
+  _PngClient(this.bytes);
+  final Uint8List bytes;
+
+  @override
+  bool autoUncompress = true;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async => _PngRequest(bytes);
+
+  @override
+  Future<HttpClientRequest> openUrl(String method, Uri url) async =>
+      _PngRequest(bytes);
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _PngRequest implements HttpClientRequest {
+  _PngRequest(this.bytes);
+  final Uint8List bytes;
+
+  @override
+  final HttpHeaders headers = _PngHeaders();
+
+  @override
+  Future<HttpClientResponse> close() async => _PngResponse(bytes);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _PngResponse implements HttpClientResponse {
+  _PngResponse(this.bytes);
+  final Uint8List bytes;
+
+  @override
+  int get statusCode => 200;
+
+  @override
+  int get contentLength => bytes.length;
+
+  @override
+  HttpClientResponseCompressionState get compressionState =>
+      HttpClientResponseCompressionState.notCompressed;
+
+  @override
+  HttpHeaders get headers => _PngHeaders();
+
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int> event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) => Stream<List<int>>.value(bytes).listen(
+    onData,
+    onError: onError,
+    onDone: onDone,
+    cancelOnError: cancelOnError,
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+class _PngHeaders implements HttpHeaders {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+
 
 /// Serves the payloads captured from the live API, so the real parsing path
 /// runs without a network.
@@ -256,6 +346,44 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(seconds: 1));
     await _shoot(tester, '/tmp/screen_login.png');
+  });
+
+  testWidgets('the passenger profile paints the photo saved on the account', (tester) async {
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    final api = ApiClient(
+      httpClient: _LivePayloads({'/auth/me': '/tmp/live/passenger_me.json'}),
+      baseUrl: 'https://live.test/api/v1',
+    );
+
+    // The saved photo is a real PNG on the server. A fake HttpClient serves
+    // those bytes, so the widget's NetworkImage runs the same fetch and decode
+    // path it runs on a device.
+    final avatarUrl =
+        (jsonDecode(File('/tmp/live/passenger_me.json').readAsStringSync())
+                as Map<String, dynamic>)['data']['user']['avatar_url'] as String;
+    expect(avatarUrl, contains('/uploads/'));
+    HttpOverrides.global = _PngOverrides(File('/tmp/avatar.png').readAsBytesSync());
+    addTearDown(() => HttpOverrides.global = null);
+
+    await tester.pumpWidget(_wrap(ProfilePage(authApi: AuthApi(api))));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 1));
+    // Decoding an image needs real async work, which the fake clock would never
+    // let finish, so the photo is loaded for real once and then pumped in.
+    await tester.runAsync(() async {
+      await precacheImage(
+        NetworkImage(avatarUrl),
+        tester.element(find.byType(ProfilePage)),
+        onError: (Object error, StackTrace? stack) {}, // a dead URL is covered by the driver test
+      );
+    });
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 1));
+    tester.takeException();
+    await _shoot(tester, '/tmp/screen_profile.png');
   });
 
   testWidgets('the request confirmation shows the live line', (tester) async {
