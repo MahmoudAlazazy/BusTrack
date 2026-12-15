@@ -56,6 +56,35 @@ class RideTracking {
   final double? driverRating;
   final RideRequestStatus requestStatus;
 
+  /// A finished trip's tracker drops the fare, distance and duration; the
+  /// completed screen reads them from the passenger's history row instead.
+  RideTracking withFinishedRide({
+    required double? fare,
+    required double? distanceKm,
+    required int? etaMinutes,
+  }) => RideTracking(
+    tripId: tripId,
+    status: status,
+    routeId: routeId,
+    routeName: routeName,
+    routeCode: routeCode,
+    driverName: driverName,
+    driverPhone: driverPhone,
+    driverId: driverId,
+    plate: plate,
+    model: model,
+    locationStale: locationStale,
+    lat: lat,
+    lng: lng,
+    etaMinutes: etaMinutes ?? this.etaMinutes,
+    distanceKm: distanceKm ?? this.distanceKm,
+    currentStationName: currentStationName,
+    stopsRemaining: stopsRemaining,
+    fare: fare ?? this.fare,
+    driverRating: driverRating,
+    requestStatus: requestStatus,
+  );
+
   bool get hasPosition => lat != null && lng != null;
   bool get canCallDriver => driverPhone.trim().isNotEmpty;
   bool get tripFinished => status == 'completed';

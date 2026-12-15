@@ -218,6 +218,8 @@ route({
       `select id, name, sequence from wasalni.stations where route_id = $1 order by sequence`,
       [trip.route.id],
     );
+    // The station the bus is at is recorded by the driver's own position pushes
+    // (or by an operator), so the app and the dashboard read the same value.
     const currentIndex = stations.findIndex((s) => s.id === trip.current_station_id);
     const currentStation = currentIndex >= 0 ? stations[currentIndex] : null;
     return {

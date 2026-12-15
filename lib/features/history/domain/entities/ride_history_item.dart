@@ -10,6 +10,7 @@ class RideHistoryItem {
     required this.distanceKm,
     required this.createdAt,
     required this.driverName,
+    this.tripId,
   });
 
   final String id;
@@ -21,6 +22,9 @@ class RideHistoryItem {
   final double? distanceKm;
   final DateTime createdAt;
   final String? driverName;
+
+  /// The trip this ride ran on, when the server still knows it.
+  final String? tripId;
 
   bool get isCompleted => status == 'completed';
   bool get isCancelled => status == 'cancelled' || status == 'declined' || status == 'expired';

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/error/failure.dart';
 import '../domain/entities/ride_tracking.dart';
 import '../domain/usecases/cancel_request.dart';
+import '../domain/usecases/load_completed_ride.dart';
 import '../domain/usecases/watch_ride.dart';
 
 /// Keeps one ride's live state fresh from the API, so the screen only renders
@@ -12,7 +13,8 @@ import '../domain/usecases/watch_ride.dart';
 class RideController extends ChangeNotifier {
   RideController(
     this._watchRide,
-    this._cancelRequest, {
+    this._cancelRequest,
+    this._loadCompletedRide, {
     required this.tripId,
     this.requestId,
     this.pollInterval = const Duration(seconds: 5),
@@ -20,6 +22,7 @@ class RideController extends ChangeNotifier {
 
   final WatchRide _watchRide;
   final CancelRequest _cancelRequest;
+  final LoadCompletedRide _loadCompletedRide;
   final String tripId;
   final String? requestId;
   final Duration pollInterval;
@@ -46,6 +49,25 @@ class RideController extends ChangeNotifier {
     } finally {
       loading = false;
       notifyListeners();
+    }
+  }
+
+  /// The ride as the completed screen shows it: the tracker's last state plus
+  /// the fare, distance and duration from the passenger's history row.
+  Future<RideTracking?> completedRide() async {
+    final live = tracking;
+    if (live == null) return null;
+    try {
+      final row = await _loadCompletedRide(tripId);
+      if (row == null) return live;
+      return live.withFinishedRide(
+        fare: row.fare,
+        distanceKm: row.distanceKm,
+        etaMinutes: live.etaMinutes,
+      );
+    } catch (exception) {
+      error = Failure.fromObject(exception);
+      return live;
     }
   }
 

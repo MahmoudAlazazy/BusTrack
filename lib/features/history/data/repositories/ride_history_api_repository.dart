@@ -22,6 +22,7 @@ class RideHistoryApiRepository implements RideHistoryRepository {
         pickupLabel: (pickup['label'] as String?) ?? '',
         dropoffLabel: dropoff['label'] as String?,
         passengers: _int(row['passengers_count']),
+        tripId: row['trip_id'] as String?,
         fare: _double(row['fare']),
         distanceKm: row['distance_km'] == null ? null : _double(row['distance_km']),
         createdAt: DateTime.tryParse((row['created_at'] as String?) ?? '')?.toLocal() ?? DateTime.now(),

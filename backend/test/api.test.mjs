@@ -438,3 +438,96 @@ test('tracking carries the current station and the stops left, and rating needs 
   const refused = await api('POST', `/passenger/trips/${trip.id}/rating`, { token: sara, body: { stars: 5 } });
   assert.equal(refused.status, 400, JSON.stringify(refused.body));
 });
+
+test('the current station advances by itself from the driver GPS, and never goes back', async () => {
+  const admin = await login('admin@wasalni.local');
+  const sara = await login('sara@wasalni.local');
+  const stamp = Date.now();
+  const driverEmail = `gpsdriver${stamp}@example.com`;
+  const routes = await api('GET', '/routes', { token: sara });
+  const route = routes.body.data.items[0];
+  const stations = (await api('GET', `/routes/${route.id}`, { token: sara })).body.data.stations
+    .filter((s) => s.lat !== null && s.lng !== null);
+  assert.ok(stations.length >= 3, 'this route needs at least three placed stations');
+
+  await api('POST', '/auth/register', {
+    body: { role: 'driver', full_name: 'سائق التتبع', email: driverEmail, phone: `015${stamp.toString().slice(-8)}`, password: 'Driver!2026' },
+  });
+  const applications = await api('GET', '/admin/driver-applications?status=pending', { token: admin });
+  const application = applications.body.data.items.find((a) => a.driver.email === driverEmail);
+  const driver = await login(driverEmail, 'Driver!2026');
+  const driverId = (await api('GET', '/auth/me', { token: driver })).body.data.user.id;
+  // the operator cannot approve an application without its documents
+  const submitted = await api('POST', '/driver/application', {
+    token: driver,
+    body: {
+      national_id_front_url: 'https://example.com/id-front.png',
+      national_id_back_url: 'https://example.com/id-back.png',
+      license_front_url: 'https://example.com/lic-front.png',
+      license_back_url: 'https://example.com/lic-back.png',
+      photo_url: 'https://example.com/photo.png',
+    },
+  });
+  assert.equal(submitted.status, 200, JSON.stringify(submitted.body));
+  const approvedApplication = await api('POST', `/admin/driver-applications/${application.id}/approve`, { token: admin });
+  assert.equal(approvedApplication.status, 200, JSON.stringify(approvedApplication.body));
+
+  const vehicles = await api('GET', '/admin/vehicles', { token: admin });
+  const vehicle = vehicles.body.data.items[0];
+  const trip = await api('POST', '/admin/trips', {
+    token: admin,
+    body: { route_id: route.id, driver_id: driverId, vehicle_id: vehicle.id },
+  });
+  assert.equal(trip.status, 200, JSON.stringify(trip.body));
+  const tripId = trip.body.data.id ?? trip.body.data.trip?.id;
+  assert.ok(tripId, `trip id: ${JSON.stringify(trip.body.data)}`);
+  await api('POST', `/driver/trips/${tripId}/start`, { token: driver });
+
+  const push = async (station) => {
+    const res = await api('POST', '/driver/location', {
+      token: driver,
+      body: { lat: Number(station.lat), lng: Number(station.lng), trip_id: tripId },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    return res.body.data.current_station;
+  };
+  const track = async () => {
+    const res = await api('GET', `/passenger/trips/${tripId}/track`, { token: sara });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    return res.body.data;
+  };
+
+  // along the line: the station only ever moves forward and the count only falls
+  let previousName = null;
+  let previousStops = null;
+  for (const station of stations) {
+    await push(station);
+    const live = await track();
+    assert.ok(live.current_station, `a station after pushing ${station.name}`);
+    if (previousStops !== null) {
+      assert.ok(live.stops_remaining <= previousStops, `stops must not grow (${station.name})`);
+    }
+    previousName = live.current_station.name;
+    previousStops = live.stops_remaining;
+  }
+  assert.equal(previousStops, 0, 'the last station leaves nothing after it');
+  assert.ok(stations.some((station) => station.name === previousName));
+
+  // jitter: the bus wobbles back near the first station it passed
+  const before = await track();
+  const jitter = await api('POST', '/driver/location', {
+    token: driver,
+    body: { lat: Number(stations[0].lat) + 0.0002, lng: Number(stations[0].lng) - 0.0002, trip_id: tripId },
+  });
+  assert.equal(jitter.status, 200);
+  const after = await track();
+  assert.equal(after.current_station.name, before.current_station.name, 'jitter must not move the station back');
+  assert.equal(after.stops_remaining, before.stops_remaining);
+
+  // pushing the same station again changes nothing
+  await push(stations[stations.length - 1]);
+  const steady = await track();
+  assert.equal(steady.current_station.name, after.current_station.name);
+  assert.equal(steady.stops_remaining, 0);
+});
+;

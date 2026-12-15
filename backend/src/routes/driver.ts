@@ -5,6 +5,7 @@ import { badRequest, conflict, forbidden, notFound } from '../util';
 import { list, pagination } from '../util';
 import {
   expireStaleRequests,
+  haversineKm,
   listRideRequests,
   listTrips,
   loadRideRequest,
@@ -35,6 +36,44 @@ function applicationDto(row: any) {
     submitted_at: row.submitted_at ? new Date(row.submitted_at).toISOString() : null,
     reviewed_at: row.reviewed_at ? new Date(row.reviewed_at).toISOString() : null,
     documents_complete: Boolean(row.national_id_front_url && row.national_id_back_url && row.license_front_url && row.license_back_url && row.photo_url),
+  };
+}
+
+/// How close the bus has to come to a station for it to count as reached.
+const STATION_RADIUS_KM = 0.3;
+
+/// Records the station the bus has reached, from its own position: the furthest
+/// station ahead of the one already recorded that the bus is now within
+/// [STATION_RADIUS_KM] of. It only ever moves forward, so GPS jitter near a
+/// station it already passed cannot send it back.
+async function advanceStation(
+  tripId: string,
+  lat: number,
+  lng: number,
+): Promise<{ id: string; name: string; stops_remaining: number } | null> {
+  const trip = await one<any>(`select id, route_id, current_station_id from wasalni.trips where id = $1`, [tripId]);
+  if (!trip) return null;
+  const stations = await q<any>(
+    `select id, name, sequence, lat, lng from wasalni.stations
+      where route_id = $1 and lat is not null and lng is not null
+      order by sequence`,
+    [trip.route_id],
+  );
+  if (!stations.length) return null;
+  const currentIndex = stations.findIndex((s) => s.id === trip.current_station_id);
+  let reachedIndex = currentIndex;
+  stations.forEach((station, index) => {
+    if (index <= currentIndex) return;
+    const km = haversineKm({ lat, lng }, { lat: Number(station.lat), lng: Number(station.lng) });
+    if (km <= STATION_RADIUS_KM) reachedIndex = index;
+  });
+  if (reachedIndex === currentIndex) return null;
+  const reached = stations[reachedIndex];
+  await q(`update wasalni.trips set current_station_id = $2 where id = $1`, [tripId, reached.id]);
+  return {
+    id: reached.id,
+    name: reached.name,
+    stops_remaining: Math.max(0, stations.length - reachedIndex - 1),
   };
 }
 
@@ -167,7 +206,13 @@ route({
         [user!.id, trip?.id ?? null, body.lat, body.lng, body.heading ?? null, body.speed_mps ?? null],
       );
     });
-    return { recorded: true, trip_id: trip?.id ?? null, at: new Date().toISOString() };
+    const station = trip ? await advanceStation(trip.id, body.lat, body.lng) : null;
+    return {
+      recorded: true,
+      trip_id: trip?.id ?? null,
+      current_station: station,
+      at: new Date().toISOString(),
+    };
   },
 });
 

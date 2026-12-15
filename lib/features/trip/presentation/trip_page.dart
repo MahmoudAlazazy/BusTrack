@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
 
+import '../domain/entities/ride_tracking.dart';
 import 'ride_controller.dart';
 import 'trip_completed_page.dart';
 import '../../../shared/widgets/bus_map_view.dart';
@@ -44,15 +45,7 @@ class _TripPageState extends State<TripPage> {
     if (eta != null && (eta * 60) > _remainingSeconds) _remainingSeconds = eta * 60;
     if (ride != null && ride.tripFinished && !_movedToCompleted) {
       _movedToCompleted = true;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => TripCompletedPage(
-            controller: AppDependencies.createTripRatingController(ride.tripId),
-            ride: ride,
-          ),
-        ),
-      );
+      _openCompleted(ride);
       return;
     }
     setState(() {});
@@ -68,10 +61,20 @@ class _TripPageState extends State<TripPage> {
   /// Ends the ride on the server, then shows the completed screen with what
   /// the server knows about it.
   Future<void> _finish() async {
-    final ride = widget.controller.tracking;
     await widget.controller.cancelRide();
-    if (!mounted || ride == null) return;
+    if (!mounted) return;
+    final ride = widget.controller.tracking;
+    if (ride == null) return;
     _movedToCompleted = true;
+    await _openCompleted(ride);
+  }
+
+  /// His completed screen shows the fare, the duration and the distance, and a
+  /// finished trip's tracker no longer carries them: they come from the
+  /// passenger's history row for this trip.
+  Future<void> _openCompleted(RideTracking live) async {
+    final ride = await widget.controller.completedRide() ?? live;
+    if (!mounted) return;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(

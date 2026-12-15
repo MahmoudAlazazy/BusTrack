@@ -29,6 +29,9 @@ import 'package:bustrcker/features/trip/presentation/trip_flow_pages.dart';
 import 'package:bustrcker/features/trip/presentation/trip_page.dart';
 import 'package:bustrcker/features/trip/presentation/trip_rating_controller.dart';
 import 'package:bustrcker/features/trip/presentation/trip_request_controller.dart';
+import 'package:bustrcker/features/trip/domain/usecases/load_completed_ride.dart';
+import 'package:bustrcker/features/history/domain/entities/ride_history_item.dart';
+import 'package:bustrcker/features/history/domain/repositories/ride_history_repository.dart';
 
 class _FakeTrips implements TripRepository {
   _FakeTrips({this.accepted = false, this.status = 'scheduled'});
@@ -122,6 +125,12 @@ Future<void> _capture(WidgetTester tester, String path) async {
   });
 }
 
+
+class _FakeHistory implements RideHistoryRepository {
+  @override
+  Future<List<RideHistoryItem>> pastRides() async => const [];
+}
+
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -187,6 +196,7 @@ void main() {
     final controller = RideController(
       WatchRide(repository),
       CancelRequest(repository),
+      LoadCompletedRide(_FakeHistory()),
       tripId: 'trip-1',
       requestId: 'request-1',
     );
@@ -198,6 +208,7 @@ void main() {
     final controller = RideController(
       WatchRide(repository),
       CancelRequest(repository),
+      LoadCompletedRide(_FakeHistory()),
       tripId: 'trip-1',
       requestId: 'request-1',
     );
