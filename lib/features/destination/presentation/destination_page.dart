@@ -7,13 +7,17 @@ import '../../../core/di/app_dependencies.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../transport/domain/entities/bus.dart';
 import '../../transport/presentation/bus_details_page.dart';
+import '../../transport/presentation/bus_controller.dart';
 import '../../notifications/presentation/notifications_page.dart';
 import 'widgets/destination_widgets.dart';
 import '../../location/domain/entities/location_point.dart';
 import '../../location/domain/usecases/get_current_location.dart';
 
 class DestinationPage extends StatefulWidget {
-  const DestinationPage({super.key});
+  const DestinationPage({super.key, this.controller});
+
+  /// Injected by the render harness; the app leaves it null.
+  final BusController? controller;
 
   @override
   State<DestinationPage> createState() => _DestinationState();
@@ -21,7 +25,7 @@ class DestinationPage extends StatefulWidget {
 
 class _DestinationState extends State<DestinationPage>
     with SingleTickerProviderStateMixin {
-  final controller = AppDependencies.createBusController();
+  late final controller = widget.controller ?? AppDependencies.createBusController();
   int? _minimumSeats;
   LatLng? _currentLocation;
   String _destination = '';

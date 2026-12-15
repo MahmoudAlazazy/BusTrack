@@ -277,8 +277,10 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
     ),
     child: Row(
       children: [
-        _Stat('2 min', context.l10n.get('remainingTime'), true),
-        _Stat('1', context.l10n.get('untilArrival'), false),
+        // Nobody has taken the request yet, so there is no arrival time and no
+        // stop count the server could stand behind. A dash beats a made-up 2.
+        _Stat('—', context.l10n.get('remainingTime'), true),
+        _Stat('—', context.l10n.get('untilArrival'), false),
         Expanded(
           child: Image.asset(
             'assets/bus.png',
@@ -288,7 +290,7 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
           ),
         ),
         Text(
-          '${context.l10n.get('line')} 245',
+          widget.line,
           style: TextStyle(fontWeight: FontWeight.w900),
         ),
         SizedBox(width: 12),
@@ -315,7 +317,7 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                context.l10n.get('driverName'),
+                context.l10n.get('noDriverYet'),
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
               ),
               // No driver is assigned while the request is waiting, so there
