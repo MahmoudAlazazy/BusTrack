@@ -34,14 +34,18 @@ class _HomePageState extends State<HomePage> {
 }
 
 class SavedPlacesPage extends StatefulWidget {
-  const SavedPlacesPage();
+  const SavedPlacesPage({super.key, this.controller});
+
+  /// Injected by the render harness; the app leaves it null.
+  final SavedPlacesController? controller;
+
   @override
   State<SavedPlacesPage> createState() => SavedPlacesPageState();
 }
 
 class SavedPlacesPageState extends State<SavedPlacesPage> {
   late final SavedPlacesController _controller =
-      AppDependencies.createSavedPlacesController();
+      widget.controller ?? AppDependencies.createSavedPlacesController();
 
   @override
   void initState() {

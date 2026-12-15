@@ -6,6 +6,7 @@ import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../domain/entities/chat_message.dart';
+import '../domain/repositories/chat_repository.dart';
 
 /// One conversation. Sending posts to the server and shows the message it
 /// stored; the screen polls while it is open so the other side's replies show
@@ -15,17 +16,21 @@ class ChatConversationPage extends StatefulWidget {
     super.key,
     required this.threadId,
     required this.title,
+    this.repository,
   });
 
   final String threadId;
   final String title;
+
+  /// Injected by the render harness; the app leaves it null.
+  final ChatRepository? repository;
 
   @override
   State<ChatConversationPage> createState() => _ChatConversationPageState();
 }
 
 class _ChatConversationPageState extends State<ChatConversationPage> {
-  late final _repository = AppDependencies.chatRepository;
+  late final _repository = widget.repository ?? AppDependencies.chatRepository;
   final _input = TextEditingController();
   final _scroll = ScrollController();
   List<ChatMessage> _messages = const [];

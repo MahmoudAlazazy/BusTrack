@@ -468,16 +468,20 @@ class _RegisterPageState extends State<RegisterPage> {
                       ),
                       const SizedBox(height: 18),
 
-                      // ───── Password ─────
-                      RegisterFieldLabel(context.l10n.get('password')),
+                      // ───── Phone ─────
+                      RegisterFieldLabel(_tr('phoneNumber', 'رقم الموبايل')),
                       const SizedBox(height: 8),
                       RegisterField(
                         controller: phoneCtrl,
-                        hint: context.l10n.get('phoneNumber'),
+                        hint: '01012345678',
                         icon: Icons.phone_outlined,
                         keyboardType: TextInputType.phone,
                       ),
                       const SizedBox(height: 18),
+
+                      // ───── Password ─────
+                      RegisterFieldLabel(context.l10n.get('password')),
+                      const SizedBox(height: 8),
                       RegisterField(
                         controller: passwordCtrl,
                         hint: '••••••••',

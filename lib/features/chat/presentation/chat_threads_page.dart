@@ -4,18 +4,22 @@ import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../domain/entities/chat_thread.dart';
+import '../domain/repositories/chat_repository.dart';
 import 'chat_conversation_page.dart';
 
 /// The passenger's conversations, newest first, read from the server.
 class ChatThreadsPage extends StatefulWidget {
-  const ChatThreadsPage({super.key});
+  const ChatThreadsPage({super.key, this.repository});
+
+  /// Injected by the render harness; the app leaves it null.
+  final ChatRepository? repository;
 
   @override
   State<ChatThreadsPage> createState() => _ChatThreadsPageState();
 }
 
 class _ChatThreadsPageState extends State<ChatThreadsPage> {
-  late final _repository = AppDependencies.chatRepository;
+  late final _repository = widget.repository ?? AppDependencies.chatRepository;
   List<ChatThread> _threads = const [];
   bool _loading = true;
   String? _error;
