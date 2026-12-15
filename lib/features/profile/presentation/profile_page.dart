@@ -33,6 +33,30 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   File? _profileImage;
 
+  /// The signed-in account, straight from the API, so the header shows the real
+  /// name instead of a placeholder.
+  String _displayName = '';
+  String? _email;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAccount();
+  }
+
+  Future<void> _loadAccount() async {
+    try {
+      final user = await AppDependencies.authApi.me();
+      if (!mounted) return;
+      setState(() {
+        _displayName = (user['full_name'] as String?) ?? '';
+        _email = user['email'] as String?;
+      });
+    } catch (_) {
+      // Signed out or offline: the header keeps the generic label.
+    }
+  }
+
   ImagePickerService get _imagePicker =>
       widget.imagePicker ?? AppDependencies.createImagePickerService();
 
@@ -64,6 +88,8 @@ class _ProfilePageState extends State<ProfilePage> {
     );
 
     if (confirmed == true && mounted) {
+      await AppDependencies.authApi.logout();
+      if (!mounted) return;
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const LoginPage()),
@@ -99,13 +125,26 @@ class _ProfilePageState extends State<ProfilePage> {
                     _Avatar(image: _profileImage, onTap: _pickProfileImage),
                     const SizedBox(height: 12),
                     Text(
-                      context.l10n.get('userName'),
+                      _displayName.isNotEmpty
+                          ? _displayName
+                          : context.l10n.get('userName'),
                       style: TextStyle(
                         color: scheme.onPrimary,
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                    if (_email != null && _email!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          _email!,
+                          style: TextStyle(
+                            color: scheme.onPrimary.withValues(alpha: 0.75),
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

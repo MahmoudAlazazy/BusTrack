@@ -133,6 +133,32 @@ void main() {
     }
   });
 
+  test('a fresh account registers, requests a ride and cancels it', () async {
+    final fresh = ApiClient(baseUrl: _baseUrl);
+    final freshAuth = AuthApi(fresh);
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final email = 'passenger$stamp@example.com';
+    final phone = '0109${stamp.toString().substring(stamp.toString().length - 7)}';
+
+    final created = await freshAuth.register(
+      name: 'راكب اختبار',
+      email: email,
+      password: 'Passenger!2026',
+      phone: phone,
+    );
+    expect(created['user'], isA<Map<String, dynamic>>());
+    final me = await freshAuth.me();
+    expect(me['email'], email);
+    expect(me['role'], 'passenger');
+
+    final trips = TripApiRepository(fresh);
+    final requestId = await trips.requestBus(const BusRequest(line: 'R2', destination: 'المستشفى الجامعي'));
+    expect(requestId, isNotNull);
+    expect(await trips.requestStatus(requestId!), RideRequestStatus.pending);
+    await fresh.post('/passenger/requests/$requestId/cancel');
+    expect(await trips.requestStatus(requestId), RideRequestStatus.cancelled);
+  });
+
   test('trips: one trip detail and the live tracker map cleanly', () async {
     final data = await api.get('/passenger/trips');
     final items = data['items'] as List<dynamic>;
