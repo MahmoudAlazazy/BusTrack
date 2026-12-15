@@ -182,124 +182,25 @@ class _BusMapViewState extends State<BusMapView> {
     );
   }
 
-  /// The road colours, sampled from the app's own splash: the ribbon is
-  /// rgb(35,41,53) with rgb(255,225,80) dashes.
-  static const _roadNavy = Color(0xFF232935);
-  static const _roadDash = Color(0xFFFFE150);
-  static const _brandOrange = Color(0xFFFF6500);
-  static const _creamDash = Color(0xFFFFE9D2);
+  static const _routeOrange = Color(0xFFFF6500);
 
-  /// The route as a road: a wide ribbon with round bends, a dashed centre line,
-  /// and the part already driven in the brand orange.
+  /// The route as one clean orange line over the roads, with rounded bends.
   List<Widget> _progressLayers(List<LatLng> points) {
-    final bus = _bus;
-    final route = widget.routeLine;
-    final behind = <LatLng>[];
-    final ahead = <LatLng>[];
-    if (route == null || bus == null) {
-      ahead.addAll(points);
-    } else {
-      final (rawBehind, rawAhead) =
-          route.splitAt(RoutePoint(bus.latitude, bus.longitude));
-      behind.addAll([for (final p in rawBehind) LatLng(p.lat, p.lng)]);
-      ahead.addAll([for (final p in rawAhead) LatLng(p.lat, p.lng)]);
-    }
     return [
-      // the road body, one ribbon per state, so a bend never breaks the shape
       PolylineLayer(
         polylines: [
           Polyline(
             points: points,
-            color: _roadNavy,
-            strokeWidth: 17,
+            color: _routeOrange,
+            strokeWidth: 7,
             strokeCap: StrokeCap.round,
             strokeJoin: StrokeJoin.round,
+            borderStrokeWidth: 1.5,
+            borderColor: const Color(0xFFE05500),
           ),
         ],
       ),
-      if (behind.length > 1)
-        PolylineLayer(
-          polylines: [
-            Polyline(
-              points: behind,
-              color: _brandOrange,
-              strokeWidth: 17,
-              strokeCap: StrokeCap.round,
-              strokeJoin: StrokeJoin.round,
-            ),
-          ],
-        ),
-      // the centre line, dashed, in the colour of whichever stretch it is on
-      PolylineLayer(
-        polylines: [
-          for (final segment in _dashes(ahead))
-            Polyline(
-              points: segment,
-              color: _roadDash,
-              strokeWidth: 3,
-              strokeCap: StrokeCap.round,
-            ),
-          for (final segment in _dashes(behind))
-            Polyline(
-              points: segment,
-              color: _creamDash,
-              strokeWidth: 3,
-              strokeCap: StrokeCap.round,
-            ),
-        ],
-      ),
     ];
-  }
-
-  /// Cuts a line into dashes of [dashMeters] with [gapMeters] between them.
-  List<List<LatLng>> _dashes(
-    List<LatLng> points, {
-    double dashMeters = 16,
-    double gapMeters = 14,
-  }) {
-    if (points.length < 2) return const [];
-    const metersPerDegreeLat = 111320.0;
-    final latScale = metersPerDegreeLat;
-    final lngScale = metersPerDegreeLat * math.cos(points.first.latitude * math.pi / 180);
-    double metersBetween(LatLng a, LatLng b) {
-      final dy = (b.latitude - a.latitude) * latScale;
-      final dx = (b.longitude - a.longitude) * lngScale;
-      return math.sqrt(dx * dx + dy * dy);
-    }
-
-    final result = <List<LatLng>>[];
-    var current = <LatLng>[points.first];
-    var onDash = true;
-    var left = dashMeters;
-    for (var i = 1; i < points.length; i++) {
-      var from = points[i - 1];
-      final to = points[i];
-      var segment = metersBetween(from, to);
-      while (segment > 0) {
-        if (segment < left) {
-          if (onDash) current.add(to);
-          left -= segment;
-          segment = 0;
-          break;
-        }
-        final ratio = left / segment;
-        final cut = LatLng(
-          from.latitude + (to.latitude - from.latitude) * ratio,
-          from.longitude + (to.longitude - from.longitude) * ratio,
-        );
-        if (onDash) {
-          current.add(cut);
-          if (current.length > 1) result.add(current);
-        }
-        onDash = !onDash;
-        left = onDash ? dashMeters : gapMeters;
-        current = onDash ? <LatLng>[cut] : <LatLng>[];
-        from = cut;
-        segment = metersBetween(from, to);
-      }
-    }
-    if (onDash && current.length > 1) result.add(current);
-    return result;
   }
 
   List<Marker> _markers() {
@@ -335,9 +236,13 @@ class _BusMapViewState extends State<BusMapView> {
       );
     }
     if (stops.isNotEmpty) {
+      final first = LatLng(stops.first.lat, stops.first.lng);
+      final last = LatLng(stops.last.lat, stops.last.lng);
       markers
-        ..add(_startMarker(LatLng(stops.first.lat, stops.first.lng)))
-        ..add(_endMarker(LatLng(stops.last.lat, stops.last.lng)));
+        ..add(_stopLabel(first, stops.first.name, toRight: true))
+        ..add(_stopLabel(last, stops.last.name, toRight: false))
+        ..add(_startMarker(first))
+        ..add(_endMarker(last));
     }
 
     for (final position in widget.busPositions) {
@@ -366,33 +271,79 @@ class _BusMapViewState extends State<BusMapView> {
     return markers;
   }
 
-  /// The bus: small, in a soft peach circle like the splash, pointing the way
-  /// it drives.
+  /// A white pill beside a stop, offset so it never sits on the line. The
+  /// offset is in degrees rather than Alignment, because Alignment flips with
+  /// the page direction and the pill would jump to the wrong side.
+  Marker _stopLabel(LatLng point, String name, {required bool toRight}) {
+    if (name.isEmpty) {
+      return Marker(point: point, width: 0, height: 0, child: const SizedBox.shrink());
+    }
+    const latOffset = 0.0011;
+    const lngOffset = 0.0011;
+    final anchor = LatLng(
+      point.latitude + (toRight ? latOffset : -latOffset),
+      point.longitude + (toRight ? lngOffset : -lngOffset),
+    );
+    return Marker(
+      point: anchor,
+      width: 132,
+      height: 24,
+      alignment: Alignment.center,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(11),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: .16), blurRadius: 5),
+          ],
+        ),
+        child: Text(
+          name,
+          maxLines: 1,
+          textAlign: TextAlign.center,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF232935),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The bus: a small orange glyph with a soft glow, turned to its heading.
   Marker _busMarker(LatLng position) => Marker(
     point: position,
-    width: 38,
-    height: 38,
+    width: 46,
+    height: 46,
     child: Stack(
       alignment: Alignment.center,
       children: [
         Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: const Color(0xFFFFE6D5),
-            border: Border.all(color: Colors.white, width: 2),
-            boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 5),
-            ],
+            gradient: RadialGradient(
+              colors: [
+                const Color(0xFFFF6500).withValues(alpha: .38),
+                const Color(0xFFFF6500).withValues(alpha: 0),
+              ],
+            ),
           ),
         ),
-        Icon(Icons.directions_bus_rounded, color: const Color(0xFF232935), size: 19),
         Transform.rotate(
           angle: (widget.busHeading ?? 0) * math.pi / 180,
-          child: const Align(
-            alignment: Alignment.topCenter,
-            child: Padding(
-              padding: EdgeInsets.only(top: 1),
-              child: Icon(Icons.navigation_rounded, color: Color(0xFFFF6500), size: 11),
+          child: Container(
+            padding: const EdgeInsets.all(3),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.directions_bus_rounded,
+              color: Color(0xFFFF6500),
+              size: 18,
             ),
           ),
         ),
@@ -408,7 +359,7 @@ class _BusMapViewState extends State<BusMapView> {
     child: Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFF232935),
+        color: const Color(0xFF111827),
         border: Border.all(color: Colors.white, width: 3),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 3),
@@ -422,7 +373,7 @@ class _BusMapViewState extends State<BusMapView> {
     point: point,
     width: 22,
     height: 30,
-    child: const Icon(Icons.place_rounded, color: Color(0xFF232935), size: 24),
+    child: const Icon(Icons.place_rounded, color: Color(0xFFE5342A), size: 30),
   );
 
   void _frameRoute(List<LatLng> points) {
