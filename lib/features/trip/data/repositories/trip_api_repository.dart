@@ -56,6 +56,7 @@ class TripApiRepository implements TripRepository {
       routeCode: _text(route['code']),
       driverName: _text(driver['full_name']),
       driverPhone: _text(driver['phone']),
+      driverId: _text(driver['id']),
       plate: _text(bus['plate_number']),
       model: _text(bus['model']),
       lat: _number(location['lat']),

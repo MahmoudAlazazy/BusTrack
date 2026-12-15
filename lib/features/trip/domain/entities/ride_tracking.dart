@@ -11,6 +11,7 @@ class RideTracking {
     required this.routeCode,
     required this.driverName,
     required this.driverPhone,
+    this.driverId = '',
     required this.plate,
     required this.model,
     required this.locationStale,
@@ -30,6 +31,7 @@ class RideTracking {
   final String routeCode;
   final String driverName;
   final String driverPhone;
+  final String driverId;
   final String plate;
   final String model;
   final double? lat;

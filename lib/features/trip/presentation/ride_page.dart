@@ -7,6 +7,8 @@ import '../../transport/presentation/live_bus_map.dart';
 import '../domain/entities/bus_request.dart';
 import '../domain/entities/ride_tracking.dart';
 import 'ride_controller.dart';
+import '../../chat/presentation/chat_conversation_page.dart';
+import '../../../core/network/api_client.dart';
 
 const _orange = Color(0xFFFF6500);
 
@@ -65,6 +67,27 @@ class _RidePageState extends State<RidePage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.get('callDriver'))),
       );
+    }
+  }
+
+  /// Opens the chat thread with this ride's driver and shows it.
+  Future<void> _messageDriver(RideTracking ride) async {
+    if (ride.driverId.isEmpty) return;
+    try {
+      final threadId = await AppDependencies.chatRepository.openThread(ride.driverId);
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => ChatConversationPage(
+            threadId: threadId,
+            title: ride.driverName,
+          ),
+        ),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 
@@ -132,6 +155,7 @@ class _RidePageState extends State<RidePage> {
                 busy: _controller.cancelling,
                 onRetry: _controller.start,
                 onCall: ride == null ? null : () => _callDriver(ride),
+                onMessage: ride == null ? null : () => _messageDriver(ride),
                 onCancel: ride == null || !_canCancel(ride) ? null : _cancelRide,
               ),
             ],
@@ -225,6 +249,7 @@ class _Details extends StatelessWidget {
     required this.busy,
     required this.onRetry,
     required this.onCall,
+    required this.onMessage,
     required this.onCancel,
   });
 
@@ -233,6 +258,7 @@ class _Details extends StatelessWidget {
   final bool busy;
   final VoidCallback onRetry;
   final VoidCallback? onCall;
+  final VoidCallback? onMessage;
   final VoidCallback? onCancel;
 
   @override
@@ -360,22 +386,42 @@ class _Details extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: FilledButton.icon(
-                onPressed: onCall,
-                icon: const Icon(Icons.phone, size: 24),
-                label: Text(
-                  l10n.get('callDriver'),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 56,
+                    child: FilledButton.icon(
+                      onPressed: onCall,
+                      icon: const Icon(Icons.phone, size: 24),
+                      label: Text(
+                        l10n.get('callDriver'),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        shape: const StadiumBorder(),
+                      ),
+                    ),
+                  ),
                 ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                  shape: const StadiumBorder(),
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: FilledButton(
+                    onPressed: onMessage,
+                    style: FilledButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: .14),
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      shape: const CircleBorder(),
+                    ),
+                    child: const Icon(Icons.chat_bubble_outline_rounded, size: 24),
+                  ),
                 ),
-              ),
+              ],
             ),
             const SizedBox(height: 10),
             SizedBox(
