@@ -50,14 +50,15 @@ class BusTrackApp extends StatelessWidget {
           GlobalCupertinoLocalizations.delegate,
         ],
         themeMode: settings.themeMode,
-        theme: _theme(Brightness.light),
-        darkTheme: _theme(Brightness.dark),
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
         home: const SplashPage(),
       ),
     );
   }
 
-  static ThemeData _theme(Brightness brightness) {
+  /// The app's own theme, used by the screens and by the visual tests.
+  static ThemeData buildTheme(Brightness brightness) {
     final dark = brightness == Brightness.dark;
     final scheme = dark
         ? const ColorScheme.dark(

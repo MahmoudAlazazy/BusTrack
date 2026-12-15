@@ -17,6 +17,7 @@ class RequestConfirmationPage extends StatefulWidget {
     super.key,
     required this.line,
     required this.destination,
+    this.controller,
   });
 
   /// The bus line the passenger tapped, and where they are going: the request
@@ -24,20 +25,25 @@ class RequestConfirmationPage extends StatefulWidget {
   final String line;
   final String destination;
 
+  /// Injected in tests; the screen builds its own controller otherwise.
+  final TripRequestController? controller;
+
   @override
   State<RequestConfirmationPage> createState() => _RequestConfirmationState();
 }
 
 class _RequestConfirmationState extends State<RequestConfirmationPage> {
   late final TripRequestController _controller =
-      AppDependencies.createTripRequestController();
+      widget.controller ?? AppDependencies.createTripRequestController();
   bool _navigated = false;
 
   @override
   void initState() {
     super.initState();
     _controller.addListener(_onRequestChanged);
-    _controller.request(line: widget.line, destination: widget.destination);
+    if (widget.controller == null) {
+      _controller.request(line: widget.line, destination: widget.destination);
+    }
   }
 
   @override
@@ -231,6 +237,8 @@ class _Summary extends StatelessWidget {
             Expanded(
               child: Text(
                 destination.isEmpty ? line : destination,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
               ),
             ),

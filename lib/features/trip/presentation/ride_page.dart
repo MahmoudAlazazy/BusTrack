@@ -14,20 +14,30 @@ const _orange = Color(0xFFFF6500);
 /// the server assigned, the distance and ETA it reports, and the two actions a
 /// passenger needs — call the driver, or drop the ride.
 class RidePage extends StatefulWidget {
-  const RidePage({super.key, required this.tripId, this.requestId});
+  const RidePage({
+    super.key,
+    required this.tripId,
+    this.requestId,
+    this.controller,
+  });
 
   final String tripId;
   final String? requestId;
+
+  /// Injected in tests; the screen builds its own controller otherwise.
+  final RideController? controller;
 
   @override
   State<RidePage> createState() => _RidePageState();
 }
 
 class _RidePageState extends State<RidePage> {
-  late final RideController _controller = AppDependencies.createRideController(
-    tripId: widget.tripId,
-    requestId: widget.requestId,
-  );
+  late final RideController _controller =
+      widget.controller ??
+      AppDependencies.createRideController(
+        tripId: widget.tripId,
+        requestId: widget.requestId,
+      );
 
   @override
   void initState() {
@@ -255,6 +265,8 @@ class _Details extends StatelessWidget {
                     current.routeName.isEmpty
                         ? l10n.get('busOnTheWay')
                         : current.routeName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -313,7 +325,9 @@ class _Details extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 if (current.etaMinutes != null)
                   _Chip(
