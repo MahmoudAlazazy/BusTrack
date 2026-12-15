@@ -83,6 +83,8 @@ class TripApiRepository implements TripRepository {
       fare: _number(data['fare']),
       driverRating: _number(driver['rating']),
       requestStatus: _status(myRequest['status'] as String?),
+      myRatingStars: ((data['my_rating'] as Map<String, dynamic>?)?['stars'] as num?)?.toInt(),
+      myRatingComment: (data['my_rating'] as Map<String, dynamic>?)?['comment'] as String?,
       routeLine: _routeLine(data),
     );
   }

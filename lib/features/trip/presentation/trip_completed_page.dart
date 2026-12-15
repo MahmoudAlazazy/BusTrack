@@ -27,6 +27,15 @@ class _TripCompletedState extends State<TripCompletedPage> {
   void initState() {
     super.initState();
     widget.controller.addListener(_onChanged);
+    // His own rating, when he already sent one: the screen opens on it rather
+    // than looking unrated and inviting a second send.
+    final stars = widget.ride.myRatingStars;
+    if (stars != null) {
+      rating = stars;
+      showNotes = true;
+    }
+    final comment = widget.ride.myRatingComment;
+    if (comment != null && comment.isNotEmpty) notesController.text = comment;
   }
 
   void _onChanged() {

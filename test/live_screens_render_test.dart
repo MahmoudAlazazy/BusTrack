@@ -238,6 +238,12 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(seconds: 1));
+    // Five stars tapped, so the filled state is what gets looked at.
+    final stars = find.byIcon(Icons.star);
+    if (stars.evaluate().isNotEmpty) {
+      await tester.tap(stars.at(4));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
     await _shoot(tester, '/tmp/screen_trip_completed.png');
   });
 

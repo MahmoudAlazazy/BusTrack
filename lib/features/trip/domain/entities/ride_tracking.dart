@@ -27,12 +27,19 @@ class RideTracking {
     this.driverRating,
     this.requestStatus = RideRequestStatus.unknown,
     this.routeLine,
+    this.myRatingStars,
+    this.myRatingComment,
   });
 
   final String tripId;
 
   /// The road line the bus drives, with its stops and which ones are behind it.
   final RouteLine? routeLine;
+
+  /// What this passenger already rated this ride, when he did. The end-of-ride
+  /// screen opens on his own stars instead of looking unrated.
+  final int? myRatingStars;
+  final String? myRatingComment;
 
   /// The trip state on the server: scheduled, active or completed.
   final String status;

@@ -275,8 +275,15 @@ async function trackingPayload(tripId: string, passengerId: string) {
   const etaToPickup = stale || travelToPickup === null ? null : withFloor(travelToPickup + (Math.max(0, stopsBeforePickup) * DWELL_SECONDS) / 60);
   const etaToDestination = stale || travelToDestination === null ? null : withFloor(travelToDestination + (Math.max(0, stopsToDestination) * DWELL_SECONDS) / 60);
   const currentStation = currentIndex >= 0 ? stations[currentIndex] : null;
+  // What this passenger already said about the ride, so the end-of-ride screen
+  // can open on his own rating instead of looking unrated after he sent one.
+  const myRating = await one<any>(
+    `select stars, comment from wasalni.trip_ratings where trip_id = $1 and passenger_id = $2`,
+    [trip.id, passengerId],
+  );
   return {
     trip_id: trip.id,
+    my_rating: myRating ? { stars: Number(myRating.stars), comment: myRating.comment ?? null } : null,
     status: trip.status,
     route: trip.route,
     bus: trip.vehicle,
@@ -573,7 +580,11 @@ route({
     const row = await one<any>(
       `insert into wasalni.trip_ratings (trip_id, passenger_id, driver_id, stars, comment)
        values ($1,$2,$3,$4,$5)
-       on conflict (trip_id, passenger_id) do update set stars = excluded.stars, comment = excluded.comment
+       on conflict (trip_id, passenger_id) do update
+         set stars = excluded.stars,
+             -- A second rating that sends only stars keeps the note he wrote,
+             -- instead of wiping it.
+             comment = coalesce(excluded.comment, wasalni.trip_ratings.comment)
        returning id, stars, comment, created_at`,
       [params.id, user!.id, trip.driver.id, body.stars, body.comment ?? null],
     );
