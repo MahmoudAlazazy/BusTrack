@@ -182,11 +182,16 @@ class _BusMapViewState extends State<BusMapView> {
     );
   }
 
-  /// The line, drawn as a road: a soft casing under a wide core, the travelled
-  /// part in the full colour and the part ahead in a light tint of it.
+  /// The road colours, sampled from the app's own splash: the ribbon is
+  /// rgb(35,41,53) with rgb(255,225,80) dashes.
+  static const _roadNavy = Color(0xFF232935);
+  static const _roadDash = Color(0xFFFFE150);
+  static const _brandOrange = Color(0xFFFF6500);
+  static const _creamDash = Color(0xFFFFE9D2);
+
+  /// The route as a road: a wide ribbon with round bends, a dashed centre line,
+  /// and the part already driven in the brand orange.
   List<Widget> _progressLayers(List<LatLng> points) {
-    const travelled = Color(0xFFFF6500);
-    const aheadColor = Color(0xFFFFC79B);
     final bus = _bus;
     final route = widget.routeLine;
     final behind = <LatLng>[];
@@ -200,30 +205,101 @@ class _BusMapViewState extends State<BusMapView> {
       ahead.addAll([for (final p in rawAhead) LatLng(p.lat, p.lng)]);
     }
     return [
+      // the road body, one ribbon per state, so a bend never breaks the shape
       PolylineLayer(
         polylines: [
           Polyline(
             points: points,
-            color: Colors.white.withValues(alpha: .92),
-            strokeWidth: 11,
-            borderStrokeWidth: 1,
-            borderColor: const Color(0x1A000000),
+            color: _roadNavy,
+            strokeWidth: 17,
+            strokeCap: StrokeCap.round,
+            strokeJoin: StrokeJoin.round,
           ),
         ],
       ),
-      if (ahead.length > 1)
-        PolylineLayer(
-          polylines: [
-            Polyline(points: ahead, color: aheadColor, strokeWidth: 7),
-          ],
-        ),
       if (behind.length > 1)
         PolylineLayer(
           polylines: [
-            Polyline(points: behind, color: travelled, strokeWidth: 7),
+            Polyline(
+              points: behind,
+              color: _brandOrange,
+              strokeWidth: 17,
+              strokeCap: StrokeCap.round,
+              strokeJoin: StrokeJoin.round,
+            ),
           ],
         ),
+      // the centre line, dashed, in the colour of whichever stretch it is on
+      PolylineLayer(
+        polylines: [
+          for (final segment in _dashes(ahead))
+            Polyline(
+              points: segment,
+              color: _roadDash,
+              strokeWidth: 3,
+              strokeCap: StrokeCap.round,
+            ),
+          for (final segment in _dashes(behind))
+            Polyline(
+              points: segment,
+              color: _creamDash,
+              strokeWidth: 3,
+              strokeCap: StrokeCap.round,
+            ),
+        ],
+      ),
     ];
+  }
+
+  /// Cuts a line into dashes of [dashMeters] with [gapMeters] between them.
+  List<List<LatLng>> _dashes(
+    List<LatLng> points, {
+    double dashMeters = 16,
+    double gapMeters = 14,
+  }) {
+    if (points.length < 2) return const [];
+    const metersPerDegreeLat = 111320.0;
+    final latScale = metersPerDegreeLat;
+    final lngScale = metersPerDegreeLat * math.cos(points.first.latitude * math.pi / 180);
+    double metersBetween(LatLng a, LatLng b) {
+      final dy = (b.latitude - a.latitude) * latScale;
+      final dx = (b.longitude - a.longitude) * lngScale;
+      return math.sqrt(dx * dx + dy * dy);
+    }
+
+    final result = <List<LatLng>>[];
+    var current = <LatLng>[points.first];
+    var onDash = true;
+    var left = dashMeters;
+    for (var i = 1; i < points.length; i++) {
+      var from = points[i - 1];
+      final to = points[i];
+      var segment = metersBetween(from, to);
+      while (segment > 0) {
+        if (segment < left) {
+          if (onDash) current.add(to);
+          left -= segment;
+          segment = 0;
+          break;
+        }
+        final ratio = left / segment;
+        final cut = LatLng(
+          from.latitude + (to.latitude - from.latitude) * ratio,
+          from.longitude + (to.longitude - from.longitude) * ratio,
+        );
+        if (onDash) {
+          current.add(cut);
+          if (current.length > 1) result.add(current);
+        }
+        onDash = !onDash;
+        left = onDash ? dashMeters : gapMeters;
+        current = onDash ? <LatLng>[cut] : <LatLng>[];
+        from = cut;
+        segment = metersBetween(from, to);
+      }
+    }
+    if (onDash && current.length > 1) result.add(current);
+    return result;
   }
 
   List<Marker> _markers() {
@@ -290,24 +366,37 @@ class _BusMapViewState extends State<BusMapView> {
     return markers;
   }
 
-  /// The bus: small, on the line, pointing the way it drives.
+  /// The bus: small, in a soft peach circle like the splash, pointing the way
+  /// it drives.
   Marker _busMarker(LatLng position) => Marker(
     point: position,
-    width: 34,
-    height: 34,
-    child: Transform.rotate(
-      angle: (widget.busHeading ?? 0) * math.pi / 180,
-      child: Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: .22), blurRadius: 4),
-          ],
+    width: 38,
+    height: 38,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFFFFE6D5),
+            border: Border.all(color: Colors.white, width: 2),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 5),
+            ],
+          ),
         ),
-        padding: const EdgeInsets.all(3),
-        child: const Icon(Icons.navigation_rounded, color: Color(0xFFFF6500), size: 20),
-      ),
+        Icon(Icons.directions_bus_rounded, color: const Color(0xFF232935), size: 19),
+        Transform.rotate(
+          angle: (widget.busHeading ?? 0) * math.pi / 180,
+          child: const Align(
+            alignment: Alignment.topCenter,
+            child: Padding(
+              padding: EdgeInsets.only(top: 1),
+              child: Icon(Icons.navigation_rounded, color: Color(0xFFFF6500), size: 11),
+            ),
+          ),
+        ),
+      ],
     ),
   );
 
@@ -319,7 +408,7 @@ class _BusMapViewState extends State<BusMapView> {
     child: Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFF12B76A),
+        color: const Color(0xFF232935),
         border: Border.all(color: Colors.white, width: 3),
         boxShadow: [
           BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 3),
@@ -333,7 +422,7 @@ class _BusMapViewState extends State<BusMapView> {
     point: point,
     width: 22,
     height: 30,
-    child: const Icon(Icons.place_rounded, color: Color(0xFF101828), size: 26),
+    child: const Icon(Icons.place_rounded, color: Color(0xFF232935), size: 24),
   );
 
   void _frameRoute(List<LatLng> points) {
