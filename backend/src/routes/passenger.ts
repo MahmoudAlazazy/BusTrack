@@ -212,6 +212,14 @@ route({
       if (station && station.lat !== null) pickup = { lat: Number(station.lat), lng: Number(station.lng) };
     }
     const distance = trip.location && pickup ? haversineKm(trip.location, pickup) : null;
+    // Where the bus is on the line, so the app can name the station and count
+    // what is left of the line after it.
+    const stations = await q<any>(
+      `select id, name, sequence from wasalni.stations where route_id = $1 order by sequence`,
+      [trip.route.id],
+    );
+    const currentIndex = stations.findIndex((s) => s.id === trip.current_station_id);
+    const currentStation = currentIndex >= 0 ? stations[currentIndex] : null;
     return {
       trip_id: trip.id,
       status: trip.status,
@@ -222,6 +230,10 @@ route({
       pickup,
       distance_km: distance,
       eta_minutes: distance === null ? null : estimateEtaMinutes(distance),
+      current_station: currentStation ? { id: currentStation.id, name: currentStation.name } : null,
+      stops_remaining: currentIndex >= 0 ? Math.max(0, stations.length - currentIndex - 1) : null,
+      stations_total: stations.length,
+      fare: myRequest?.fare ?? null,
       seats_available: trip.seats_available,
       my_request: myRequest,
       updated_at: new Date().toISOString(),
@@ -392,6 +404,50 @@ route({
       });
     }
     return { request: await loadRideRequest(params.id) };
+  },
+});
+
+route({
+  method: 'post',
+  path: '/api/passenger/trips/:id/rating',
+  tag: 'Passenger',
+  summary: 'Rate the driver after a ride',
+  auth: 'passenger',
+  params: z.object({ id: z.string().uuid() }),
+  body: z.object({
+    stars: z.number().int().min(1).max(5),
+    comment: z.string().trim().max(500).optional(),
+  }),
+  handler: async ({ user, params, body }) => {
+    const trip = await loadTrip(params.id);
+    if (!trip) throw notFound('الرحلة غير موجودة');
+    const mine = await one<any>(
+      `select id from wasalni.ride_requests
+        where trip_id = $1 and passenger_id = $2 and status = 'completed'
+        order by created_at desc limit 1`,
+      [params.id, user!.id],
+    );
+    if (!mine) throw badRequest('ما ينفعش تقيّم رحلة مش بتاعتك أو لسه مخلصتش', 'not_your_ride');
+    const row = await one<any>(
+      `insert into wasalni.trip_ratings (trip_id, passenger_id, driver_id, stars, comment)
+       values ($1,$2,$3,$4,$5)
+       on conflict (trip_id, passenger_id) do update set stars = excluded.stars, comment = excluded.comment
+       returning id, stars, comment, created_at`,
+      [params.id, user!.id, trip.driver.id, body.stars, body.comment ?? null],
+    );
+    // The driver's average is what his profile shows.
+    await q(
+      `update wasalni.driver_profiles set rating = (
+         select round(avg(stars)::numeric, 1) from wasalni.trip_ratings where driver_id = $1
+       ) where user_id = $1`,
+      [trip.driver.id],
+    );
+    return {
+      id: row!.id,
+      stars: Number(row!.stars),
+      comment: row!.comment ?? null,
+      created_at: row!.created_at,
+    };
   },
 });
 

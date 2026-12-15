@@ -113,7 +113,7 @@ const TRIP_SELECT = `
          rt.id as route_id, rt.name as route_name, rt.code as route_code, rt.direction as route_direction, rt.color as route_color,
          d.id as driver_id, d.full_name as driver_name, d.phone as driver_phone, d.avatar_url as driver_avatar,
          v.id as vehicle_id, v.plate_number, v.model as vehicle_model, v.color as vehicle_color, v.capacity,
-         dp.current_lat, dp.current_lng, dp.heading, dp.location_updated_at, dp.is_online
+         dp.current_lat, dp.current_lng, dp.heading, dp.location_updated_at, dp.is_online, dp.rating as driver_rating
     from wasalni.trips t
     join wasalni.bus_routes rt on rt.id = t.route_id
     join wasalni.users d on d.id = t.driver_id
@@ -132,6 +132,7 @@ export function tripDto(row: any) {
       phone: row.driver_phone ?? null,
       avatar_url: row.driver_avatar ?? null,
       is_online: row.is_online ?? false,
+      rating: row.driver_rating === null || row.driver_rating === undefined ? null : Number(row.driver_rating),
     },
     vehicle: row.vehicle_id
       ? { id: row.vehicle_id, plate_number: row.plate_number, model: row.vehicle_model, color: row.vehicle_color, capacity: Number(row.capacity) }

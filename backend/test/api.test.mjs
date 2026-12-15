@@ -417,3 +417,24 @@ test('registration keeps the ID photo and the profile photo', async () => {
   assert.equal(saved.body.data.user.avatar_url, up.body.data.url);
   assert.equal(saved.body.data.user.id_image_url, up.body.data.url);
 });
+
+test('tracking carries the current station and the stops left, and rating needs a finished ride', async () => {
+  const sara = await login('sara@wasalni.local');
+  const trips = await api('GET', '/passenger/trips?status=active', { token: sara });
+  assert.equal(trips.status, 200, JSON.stringify(trips.body));
+  const trip = trips.body.data.items[0];
+  assert.ok(trip, 'an active trip is needed for this check');
+
+  const track = await api('GET', `/passenger/trips/${trip.id}/track`, { token: sara });
+  assert.equal(track.status, 200, JSON.stringify(track.body));
+  const data = track.body.data;
+  assert.ok('current_station' in data, 'tracking names the station the bus is at');
+  assert.ok('stops_remaining' in data, 'tracking counts the stops left');
+  if (data.current_station !== null) {
+    assert.equal(typeof data.current_station.name, 'string');
+    assert.equal(typeof data.stops_remaining, 'number');
+  }
+
+  const refused = await api('POST', `/passenger/trips/${trip.id}/rating`, { token: sara, body: { stars: 5 } });
+  assert.equal(refused.status, 400, JSON.stringify(refused.body));
+});
