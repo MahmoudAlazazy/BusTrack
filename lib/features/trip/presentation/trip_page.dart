@@ -240,43 +240,6 @@ class _StationBanner extends StatelessWidget {
   );
 }
 
-class _BusMarker extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Transform.rotate(
-    angle: -.62,
-    child: Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
-        color: const Color(0xFFFF6500),
-        borderRadius: BorderRadius.circular(15),
-        boxShadow: const [BoxShadow(color: Color(0x55FF6500), blurRadius: 12)],
-      ),
-      child: const Icon(
-        Icons.directions_bus_rounded,
-        color: Colors.white,
-        size: 34,
-      ),
-    ),
-  );
-}
-
-class _UserMarker extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 30,
-    height: 30,
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-      shape: BoxShape.circle,
-      border: Border.all(color: const Color(0xFF1769FF), width: 4),
-      boxShadow: const [
-        BoxShadow(color: Color(0x551769FF), blurRadius: 20, spreadRadius: 10),
-      ],
-    ),
-  );
-}
-
 class _DistanceBadge extends StatelessWidget {
   const _DistanceBadge({required this.km});
   final double? km;

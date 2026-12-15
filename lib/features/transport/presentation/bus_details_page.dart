@@ -165,10 +165,18 @@ class BusDetailsPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  context.l10n.get('driverName'),
+                  bus.driverName.isEmpty
+                      ? context.l10n.get('driverName')
+                      : bus.driverName,
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
                 ),
-                Text('4.8 ⭐', style: TextStyle(fontWeight: FontWeight.bold)),
+                // Only the rating the server has; a driver nobody rated yet
+                // shows no number at all.
+                if (bus.driverRating != null)
+                  Text(
+                    '${bus.driverRating!.toStringAsFixed(1)} ⭐',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
               ],
             ),
           ),

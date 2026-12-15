@@ -24,12 +24,17 @@ class BusApiRepository implements BusRepository {
       final location = trip['location'] as Map<String, dynamic>?;
       final station = stations.isEmpty ? null : stations.first;
       final distanceKm = _distanceKm(location, station);
+      final driver = (trip['driver'] as Map<String, dynamic>?) ?? const {};
+      final etaMinutes = (trip['eta_to_destination_minutes'] as num?)?.toInt();
       return Bus(
         line: (route['code'] as String?) ?? (route['name'] as String?) ?? '',
         route: (route['name'] as String?) ?? '',
-        eta: distanceKm == null ? '—' : '${math.max(1, (distanceKm / 18 * 60).round())} دقيقة',
+        // The server's own ETA, never the old distance-over-a-fixed-speed guess.
+        eta: etaMinutes == null ? '—' : '$etaMinutes دقيقة',
         distance: distanceKm == null ? '—' : '${distanceKm.toStringAsFixed(1)} كم',
         seats: (trip['seats_available'] as num?)?.toInt() ?? 0,
+        driverName: (driver['name'] as String?) ?? '',
+        driverRating: (driver['rating'] as num?)?.toDouble(),
       );
     }).toList(growable: false);
   }

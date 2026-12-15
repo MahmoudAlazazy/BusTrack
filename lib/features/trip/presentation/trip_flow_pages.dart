@@ -318,10 +318,9 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                 context.l10n.get('driverName'),
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
               ),
-              Text(
-                '4.8 ⭐',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-              ),
+              // No driver is assigned while the request is waiting, so there
+              // is no rating to show yet; the card shows none rather than a
+              // number nobody earned.
             ],
           ),
         ),
