@@ -233,7 +233,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('خط الجامعة'), findsOneWidget);
+    expect(find.text('جاري تأكيد الطلب'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await _capture(tester, '/tmp/request_waiting.png');
     await tester.pumpWidget(const SizedBox.shrink());
