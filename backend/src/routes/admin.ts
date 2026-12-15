@@ -570,6 +570,34 @@ route({
 });
 
 route({
+  method: 'patch',
+  path: '/api/admin/stations/:id',
+  tag: 'Admin',
+  summary: 'Move or rename a station, or change its place in the order',
+  auth: 'admin',
+  params: z.object({ id: z.string().uuid() }),
+  body: z.object({
+    name: z.string().trim().min(2).max(120).optional(),
+    lat: z.number().min(-90).max(90).nullable().optional(),
+    lng: z.number().min(-180).max(180).nullable().optional(),
+    sequence: z.number().int().min(1).optional(),
+  }),
+  handler: async ({ params, body }) => {
+    const row = await one<any>(
+      `update wasalni.stations set
+         name = coalesce($2, name),
+         lat = case when $3::boolean then $4 else lat end,
+         lng = case when $3::boolean then $5 else lng end,
+         sequence = coalesce($6, sequence)
+       where id = $1 returning *`,
+      [params.id, body.name ?? null, body.lat !== undefined, body.lat ?? null, body.lng ?? null, body.sequence ?? null],
+    );
+    if (!row) throw notFound('المحطة غير موجودة');
+    return { station: { id: row.id, route_id: row.route_id, name: row.name, lat: row.lat === null ? null : Number(row.lat), lng: row.lng === null ? null : Number(row.lng), sequence: Number(row.sequence) } };
+  },
+});
+
+route({
   method: 'delete',
   path: '/api/admin/stations/:id',
   tag: 'Admin',

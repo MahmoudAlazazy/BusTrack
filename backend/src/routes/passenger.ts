@@ -213,8 +213,7 @@ async function trackingPayload(tripId: string, passengerId: string) {
     [trip.route.id],
   );
   const currentIndex = stations.findIndex((s) => s.id === trip.current_station_id);
-  const routeRow = await one<any>(`select shape from wasalni.bus_routes where id = $1`, [trip.route.id]);
-  const routeShape = Array.isArray(routeRow?.shape) ? routeRow!.shape : null;
+  const routeShape = await shapeForStations(stations);
   const currentStation = currentIndex >= 0 ? stations[currentIndex] : null;
   return {
     trip_id: trip.id,
@@ -527,3 +526,31 @@ route({
     return list(rows.slice(offset), Number(total?.count ?? 0), page, limit);
   },
 });
+
+/// The line the bus drives, built from the stations this trip will actually
+/// stop at, in their order. Cached per station sequence, so adding, skipping or
+/// reordering a station produces its own line instead of a stale route shape.
+async function shapeForStations(stations: any[]): Promise<number[][] | null> {
+  const usable = stations.filter((s) => s.lat !== null && s.lng !== null);
+  if (usable.length < 2) return null;
+  const key = usable.map((s) => s.id).join(',');
+  const cached = await one<any>(`select shape from wasalni.route_shapes where station_ids = $1`, [key]);
+  if (Array.isArray(cached?.shape) && cached!.shape.length > 1) return cached!.shape;
+  const path = usable.map((s) => `${Number(s.lng)},${Number(s.lat)}`).join(';');
+  const url = `https://router.project-osrm.org/route/v1/driving/${path}?overview=full&geometries=geojson&steps=false`;
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const body: any = await response.json();
+    const coordinates = body?.routes?.[0]?.geometry?.coordinates;
+    if (body?.code !== 'Ok' || !Array.isArray(coordinates)) return null;
+    const shape = coordinates.map(([lng, lat]: [number, number]) => [Number(lat.toFixed(6)), Number(lng.toFixed(6))]);
+    await q(
+      `insert into wasalni.route_shapes (station_ids, shape) values ($1, $2::jsonb)
+       on conflict (station_ids) do update set shape = excluded.shape, updated_at = now()`,
+      [key, JSON.stringify(shape)],
+    );
+    return shape;
+  } catch {
+    return null;
+  }
+}
