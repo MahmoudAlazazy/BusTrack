@@ -43,6 +43,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   final nameCtrl = TextEditingController();
   final emailCtrl = TextEditingController();
+  final phoneCtrl = TextEditingController();
   final passwordCtrl = TextEditingController();
   final confirmCtrl = TextEditingController();
 
@@ -50,6 +51,7 @@ class _RegisterPageState extends State<RegisterPage> {
   void dispose() {
     nameCtrl.dispose();
     emailCtrl.dispose();
+    phoneCtrl.dispose();
     passwordCtrl.dispose();
     confirmCtrl.dispose();
     super.dispose();
@@ -70,12 +72,15 @@ class _RegisterPageState extends State<RegisterPage> {
   Future<void> _submit() async {
     final name = nameCtrl.text.trim();
     final email = emailCtrl.text.trim();
+    final phone = phoneCtrl.text.trim();
     final pass = passwordCtrl.text;
     final confirm = confirmCtrl.text;
     String? error;
 
     if (name.isEmpty || email.isEmpty) {
       error = context.l10n.get('registerNameEmailRequired');
+    } else if (!RegExp(r'^0?1[0-9]{9}$').hasMatch(phone)) {
+      error = context.l10n.get('registerPhoneInvalid');
     } else if (pass.isEmpty || confirm.isEmpty) {
       error = context.l10n.get('registerPasswordRequired');
     } else if (pass.length < 6) {
@@ -99,12 +104,28 @@ class _RegisterPageState extends State<RegisterPage> {
         name: name,
         email: email,
         password: pass,
+        phone: phone,
       );
+      // The upload endpoint needs the account, so the photos go up right after
+      // the account exists: here when registration returns a session, and in
+      // the verification screen when the server wants the code first.
+      if (AppDependencies.authApi.isSignedIn) {
+        await AppDependencies.authApi.saveRegistrationImages(
+          idImage: idImage,
+          profileImage: profileImage,
+        );
+      }
       if (!mounted) return;
       if (result['email_verification_required'] == true) {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => VerificationPage(email: email)),
+          MaterialPageRoute(
+            builder: (_) => VerificationPage(
+              email: email,
+              idImage: idImage,
+              profileImage: profileImage,
+            ),
+          ),
         );
       } else {
         Navigator.pushAndRemoveUntil(
@@ -450,6 +471,13 @@ class _RegisterPageState extends State<RegisterPage> {
                       // ───── Password ─────
                       RegisterFieldLabel(context.l10n.get('password')),
                       const SizedBox(height: 8),
+                      RegisterField(
+                        controller: phoneCtrl,
+                        hint: context.l10n.get('phoneNumber'),
+                        icon: Icons.phone_outlined,
+                        keyboardType: TextInputType.phone,
+                      ),
+                      const SizedBox(height: 18),
                       RegisterField(
                         controller: passwordCtrl,
                         hint: '••••••••',

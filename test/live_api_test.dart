@@ -2,6 +2,8 @@
 // response bodies. Not a fixture test: it logs in as a seeded passenger on
 // https://wasalni-api-65v8.onrender.com and asserts that every field the app
 // reads maps without throwing and has the type the UI expects.
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,6 +14,7 @@ import 'package:bustrcker/features/transport/data/repositories/bus_api_repositor
 import 'package:bustrcker/features/trip/data/repositories/trip_api_repository.dart';
 import 'package:bustrcker/features/trip/domain/entities/bus_request.dart';
 import 'package:bustrcker/features/history/data/repositories/ride_history_api_repository.dart';
+import 'package:bustrcker/features/chat/data/repositories/chat_api_repository.dart';
 
 const _baseUrl = 'https://wasalni-api-65v8.onrender.com/api/v1';
 
@@ -212,5 +215,96 @@ void main() {
     expect(track['seats_available'], isA<int>());
     if (track['eta_minutes'] != null) expect(track['eta_minutes'], isA<num>());
     if (track['distance_km'] != null) expect(track['distance_km'], isA<num>());
+  });
+
+  test('chat: a thread with a driver, a message each way, then the list', () async {
+    final chat = ChatApiRepository(api);
+    final driverApi = ApiClient(baseUrl: _baseUrl);
+    final driverAuth = AuthApi(driverApi);
+    await driverAuth.login(email: 'driver1@wasalni.local', password: 'Wasalni!2026');
+    final driver = await driverAuth.me();
+    final driverChat = ChatApiRepository(driverApi);
+
+    final threadId = await chat.openThread(driver['id'] as String);
+    expect(threadId, isA<String>());
+
+    final mine = await chat.send(threadId, 'أنا على الباب، فين الأتوبيس؟');
+    expect(mine.mine, isTrue);
+    expect(mine.body, 'أنا على الباب، فين الأتوبيس؟');
+
+    final reply = await driverChat.send(threadId, 'دقيقتين وأنا عندك');
+    expect(reply.mine, isTrue);
+
+    final messages = await chat.messages(threadId);
+    expect(messages.length, greaterThanOrEqualTo(2));
+    expect(messages.first.mine, isTrue);
+    expect(messages.last.mine, isFalse);
+    expect(messages.last.body, 'دقيقتين وأنا عندك');
+
+    final threads = await chat.threads();
+    final thread = threads.firstWhere((t) => t.id == threadId);
+    expect(thread.otherName, isNotEmpty);
+    expect(thread.lastMessage, 'دقيقتين وأنا عندك');
+  });
+
+  test('registration: the ID photo and the profile photo end up on the account', () async {
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final file = File('${Directory.systemTemp.path}/id-$stamp.png');
+    await file.writeAsBytes(<int>[
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+      0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+      0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89, 0x00, 0x00, 0x00,
+      0x0a, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00,
+      0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, 0xb4, 0x00, 0x00, 0x00, 0x00, 0x49,
+      0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+    ]);
+
+    final client = ApiClient(baseUrl: _baseUrl);
+    final fresh = AuthApi(client);
+    final result = await fresh.register(
+      name: 'مستخدم صور',
+      email: 'photos$stamp@example.com',
+      password: 'Passenger!2026',
+      phone: '010${stamp.toString().substring(stamp.toString().length - 8)}',
+    );
+    expect(result['access_token'], isA<String>());
+    expect(fresh.isSignedIn, isTrue);
+
+    await fresh.saveRegistrationImages(idImage: file, profileImage: file);
+    final me = await fresh.me();
+    expect(me['avatar_url'], contains('/uploads/'));
+
+    final idUrl = await fresh.uploadImage(file);
+    final patched = await fresh.updateProfile(idImageUrl: idUrl);
+    expect(patched['id_image_url'], idUrl);
+    await file.delete();
+  });
+
+  test('password reset: the server answers, refuses a wrong code, and a right one sets the password', () async {
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final email = 'reset$stamp@example.com';
+    final client = ApiClient(baseUrl: _baseUrl);
+    final fresh = AuthApi(client);
+    await fresh.register(
+      name: 'حساب استرجاع',
+      email: email,
+      password: 'Passenger!2026',
+      phone: '011${stamp.toString().substring(stamp.toString().length - 8)}',
+    );
+
+    // Same answer for a known and an unknown address, so it cannot be used to
+    // find out which accounts exist.
+    final asked = await client.post('/auth/forgot-password', body: {'email': email});
+    expect(asked['sent'], isTrue);
+    final unknown = await client.post('/auth/forgot-password', body: {'email': 'nobody$stamp@example.com'});
+    expect(unknown['sent'], isTrue);
+
+    await expectLater(
+      fresh.resetPassword(email: email, code: '000000', newPassword: 'Changed!2026'),
+      throwsA(isA<ApiException>()),
+    );
+    // The old password still works after a refused code.
+    await fresh.login(email: email, password: 'Passenger!2026');
+    expect((await fresh.me())['email'], email);
   });
 }

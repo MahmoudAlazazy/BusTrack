@@ -15,6 +15,7 @@ import 'trip_history_page.dart';
 import 'widgets/profile_header_widgets.dart';
 import 'widgets/profile_menu_row.dart';
 import 'widgets/profile_info_row.dart';
+import '../../chat/presentation/chat_threads_page.dart';
 
 const _orange = Color(0xFFFF6500);
 
@@ -166,6 +167,12 @@ class _ProfilePageState extends State<ProfilePage> {
                     title: context.l10n.get('tripHistory'),
                     subtitle: context.l10n.get('tripHistoryBody'),
                     onTap: () => _push(const TripHistoryPage()),
+                  ),
+                  ProfileMenuRow(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    title: context.l10n.get('messagesTitle'),
+                    subtitle: context.l10n.get('messagesBody'),
+                    onTap: () => _push(const ChatThreadsPage()),
                   ),
                   ProfileMenuRow(
                     icon: Icons.headset_mic_outlined,

@@ -1,3 +1,5 @@
+import '../../features/chat/data/repositories/chat_api_repository.dart';
+import '../../features/chat/domain/repositories/chat_repository.dart';
 import '../../features/location/data/repositories/location_repository_impl.dart';
 import '../../features/location/domain/usecases/get_current_location.dart'
     as location;
@@ -42,6 +44,7 @@ class AppDependencies {
   static final AuthApi authApi = AuthApi(apiClient);
   static final NotificationsRepository notificationsRepository = NotificationsApiRepository(apiClient);
   static final RideHistoryRepository rideHistoryRepository = RideHistoryApiRepository(apiClient);
+  static final ChatRepository chatRepository = ChatApiRepository(apiClient);
 
   static final _busRepository = BusApiRepository(apiClient);
   static const _locationRepository = LocationRepositoryImpl();

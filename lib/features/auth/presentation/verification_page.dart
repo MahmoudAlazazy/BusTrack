@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,10 +11,19 @@ import '../../../core/network/api_client.dart';
 import '../../home/presentation/home_page.dart';
 
 class VerificationPage extends StatefulWidget {
-  const VerificationPage({super.key, this.email});
+  const VerificationPage({
+    super.key,
+    this.email,
+    this.idImage,
+    this.profileImage,
+  });
 
   /// The address the code was sent to, so the app can confirm it on the API.
   final String? email;
+
+  /// Photos chosen at registration, saved once the account has a session.
+  final File? idImage;
+  final File? profileImage;
 
   @override
   State<VerificationPage> createState() => _VerificationPageState();
@@ -77,6 +87,10 @@ class _VerificationPageState extends State<VerificationPage> {
     setState(() => _busy = true);
     try {
       await AppDependencies.authApi.verifyEmail(email: email, code: code);
+      await AppDependencies.authApi.saveRegistrationImages(
+        idImage: widget.idImage,
+        profileImage: widget.profileImage,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import '../../../core/network/api_client.dart';
 
 /// Real accounts on the Wasalni API. One table, three roles: the passenger app
@@ -74,6 +77,41 @@ class AuthApi {
         'new_password': newPassword,
       });
 
+  /// Sends one file to the API and returns the public URL it stored it at.
+  Future<String> uploadImage(File file) async {
+    final bytes = await file.readAsBytes();
+    final name = file.path.split(Platform.pathSeparator).last;
+    final extension = name.contains('.')
+        ? name.split('.').last.toLowerCase()
+        : 'jpg';
+    final mimeType = switch (extension) {
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'pdf' => 'application/pdf',
+      _ => 'image/jpeg',
+    };
+    final data = await _api.post('/uploads/base64', body: {
+      'filename': name,
+      'mime_type': mimeType,
+      'data_base64': base64Encode(bytes),
+    });
+    return data['url'].toString();
+  }
+
+  /// Keeps the ID photo and the profile photo chosen at registration: upload
+  /// both, then put the URLs on the account. Needs a signed-in session.
+  Future<void> saveRegistrationImages({
+    File? idImage,
+    File? profileImage,
+  }) async {
+    String? avatarUrl;
+    String? idImageUrl;
+    if (profileImage != null) avatarUrl = await uploadImage(profileImage);
+    if (idImage != null) idImageUrl = await uploadImage(idImage);
+    if (avatarUrl == null && idImageUrl == null) return;
+    await updateProfile(avatarUrl: avatarUrl, idImageUrl: idImageUrl);
+  }
+
   Future<Map<String, dynamic>> me() async {
     final data = await _api.get('/auth/me');
     return data['user'] as Map<String, dynamic>;
@@ -83,11 +121,13 @@ class AuthApi {
     String? fullName,
     String? phone,
     String? avatarUrl,
+    String? idImageUrl,
   }) async {
     final body = <String, dynamic>{};
     if (fullName != null) body['full_name'] = fullName;
     if (phone != null) body['phone'] = phone;
     if (avatarUrl != null) body['avatar_url'] = avatarUrl;
+    if (idImageUrl != null) body['id_image_url'] = idImageUrl;
     final data = await _api.patch('/auth/me', body: body);
     return data['user'] as Map<String, dynamic>;
   }
