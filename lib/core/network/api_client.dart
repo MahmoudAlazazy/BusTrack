@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
+import '../storage/session_store.dart';
 import 'api_config.dart';
 
 /// One API failure, carrying the server's own code so screens can react to
@@ -24,14 +24,16 @@ class ApiException implements Exception {
 }
 
 /// Thin JSON client over the Wasalni API: bearer token, envelope unwrapping,
-/// refresh on 401, and the demo session kept in shared preferences.
+/// refresh on 401, and the session kept in secure storage between launches.
 class ApiClient {
-  ApiClient({http.Client? httpClient, String? baseUrl})
+  ApiClient({http.Client? httpClient, String? baseUrl, SessionStore? sessionStore})
       : _http = httpClient ?? http.Client(),
-        _baseUrl = baseUrl ?? ApiConfig.apiPrefix;
+        _baseUrl = baseUrl ?? ApiConfig.apiPrefix,
+        _store = sessionStore ?? SessionStore();
 
   final http.Client _http;
   final String _baseUrl;
+  final SessionStore _store;
 
   static const _accessKey = 'wasalni_access_token';
   static const _refreshKey = 'wasalni_refresh_token';
@@ -44,14 +46,21 @@ class ApiClient {
   Map<String, dynamic>? get user => _user;
   bool get isSignedIn => (_accessToken ?? '').isNotEmpty;
 
+  /// The refresh token of the current session, so signing out can end it on the
+  /// server as well as on this phone.
+  String? get refreshToken => _refreshToken;
+
   /// Reads the saved session back when the app starts.
   Future<void> restore() async {
-    final prefs = await SharedPreferences.getInstance();
-    _accessToken = prefs.getString(_accessKey);
-    _refreshToken = prefs.getString(_refreshKey);
-    final rawUser = prefs.getString(_userKey);
+    _accessToken = await _store.read(_accessKey);
+    _refreshToken = await _store.read(_refreshKey);
+    final rawUser = await _store.read(_userKey);
     if (rawUser != null && rawUser.isNotEmpty) {
-      _user = jsonDecode(rawUser) as Map<String, dynamic>;
+      try {
+        _user = jsonDecode(rawUser) as Map<String, dynamic>;
+      } catch (_) {
+        _user = null;
+      }
     }
   }
 
@@ -59,20 +68,25 @@ class ApiClient {
     _accessToken = payload['access_token'] as String?;
     _refreshToken = payload['refresh_token'] as String?;
     _user = payload['user'] as Map<String, dynamic>?;
-    final prefs = await SharedPreferences.getInstance();
-    if (_accessToken != null) await prefs.setString(_accessKey, _accessToken!);
-    if (_refreshToken != null) await prefs.setString(_refreshKey, _refreshToken!);
-    if (_user != null) await prefs.setString(_userKey, jsonEncode(_user));
+    if (_accessToken != null) await _store.write(_accessKey, _accessToken!);
+    if (_refreshToken != null) await _store.write(_refreshKey, _refreshToken!);
+    if (_user != null) await _store.write(_userKey, jsonEncode(_user));
+  }
+
+  /// Keeps the account the server just described, so the next launch opens with
+  /// the same name and phone without another round trip.
+  Future<void> saveUser(Map<String, dynamic> user) async {
+    _user = user;
+    await _store.write(_userKey, jsonEncode(user));
   }
 
   Future<void> clearSession() async {
     _accessToken = null;
     _refreshToken = null;
     _user = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_accessKey);
-    await prefs.remove(_refreshKey);
-    await prefs.remove(_userKey);
+    await _store.delete(_accessKey);
+    await _store.delete(_refreshKey);
+    await _store.delete(_userKey);
   }
 
   Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) =>

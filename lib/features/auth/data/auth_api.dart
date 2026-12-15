@@ -18,6 +18,28 @@ class AuthApi {
     return _api.user ?? const {};
   }
 
+  /// Reads the stored session back and asks the server whether it is still
+  /// good before the app decides where to land.
+  ///
+  /// A passenger who signed in once opens the app into his account: an access
+  /// token that is past its fifteen minutes is refreshed silently inside the
+  /// client. Only when the server refuses the refresh is the session cleared,
+  /// so the next screen is the sign-in form instead of an app where every
+  /// request fails.
+  Future<Map<String, dynamic>> restoreSession() async {
+    await _api.restore();
+    if (!_api.isSignedIn) return const {};
+    try {
+      final data = await _api.get('/auth/me');
+      final user = data['user'] as Map<String, dynamic>;
+      await _api.saveUser(user);
+      return user;
+    } on ApiException {
+      await _api.clearSession();
+      return const {};
+    }
+  }
+
   Future<Map<String, dynamic>> login({
     required String email,
     required String password,
@@ -132,7 +154,20 @@ class AuthApi {
     return data['user'] as Map<String, dynamic>;
   }
 
+  /// Signing out ends the session on the server too: the API revokes the
+  /// session behind this token pair, so the access token this app was holding
+  /// is refused from the next request on and the refresh token cannot bring it
+  /// back. A phone with no network still signs out locally.
   Future<void> logout() async {
+    final refresh = _api.refreshToken;
+    try {
+      await _api.post('/auth/logout', body: {
+        if (refresh != null && refresh.isNotEmpty) 'refresh_token': refresh,
+      });
+    } catch (_) {
+      // No network, or the session was already gone: clearing it locally is
+      // still what the passenger asked for.
+    }
     await _api.clearSession();
   }
 }

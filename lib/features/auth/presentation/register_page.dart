@@ -11,6 +11,7 @@ import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/media/image_picker_service.dart';
+import 'login_page.dart';
 import 'verification_page.dart';
 import '../../home/presentation/home_page.dart';
 import 'widgets/account_type_selector.dart';
@@ -114,6 +115,10 @@ class _RegisterPageState extends State<RegisterPage> {
           idImage: idImage,
           profileImage: profileImage,
         );
+        // A new account does not walk into the app by itself. The session the
+        // register call opened is ended on the server, and he signs in with the
+        // email and password he just chose.
+        await AppDependencies.authApi.logout();
       }
       if (!mounted) return;
       if (result['email_verification_required'] == true) {
@@ -128,9 +133,14 @@ class _RegisterPageState extends State<RegisterPage> {
           ),
         );
       } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تم إنشاء الحساب. سجّل الدخول بالإيميل وكلمة المرور اللي كتبتهم.'),
+          ),
+        );
         Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(builder: (_) => const HomePage()),
+          MaterialPageRoute(builder: (_) => const LoginPage()),
           (route) => false,
         );
       }
