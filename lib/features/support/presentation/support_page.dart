@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 
+import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../data/support_api.dart';
 
 class SupportPage extends StatefulWidget {
   const SupportPage({super.key});
@@ -12,20 +14,62 @@ class SupportPage extends StatefulWidget {
 
 class _SupportPageState extends State<SupportPage> {
   final _messageController = TextEditingController();
-  final List<String> _messages = [];
+  final List<SupportMessage> _messages = [];
+  final SupportApi _api = AppDependencies.supportApi;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// The conversation lives on the server, so the operator can answer it and
+  /// the answer survives a reinstall.
+  Future<void> _load() async {
+    try {
+      final messages = await _api.messages();
+      if (!mounted) return;
+      setState(() {
+        _messages
+          ..clear()
+          ..addAll(messages);
+      });
+      await _api.markRead();
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString())),
+      );
+    }
+  }
+
+  Future<void> _sendMessage() async {
+    final message = _messageController.text.trim();
+    if (message.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    _messageController.clear();
+    FocusScope.of(context).unfocus();
+    try {
+      final sent = await _api.send(message);
+      if (!mounted) return;
+      setState(() => _messages.add(sent));
+    } on Exception catch (error) {
+      if (!mounted) return;
+      // The text goes back into the field so nothing is lost.
+      _messageController.text = message;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
 
   @override
   void dispose() {
     _messageController.dispose();
     super.dispose();
-  }
-
-  void _sendMessage() {
-    final message = _messageController.text.trim();
-    if (message.isEmpty) return;
-    setState(() => _messages.add(message));
-    _messageController.clear();
-    FocusScope.of(context).unfocus();
   }
 
   void _openEmojiPicker() {
@@ -115,29 +159,42 @@ class _SupportPageState extends State<SupportPage> {
               child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(24, 80, 24, 16),
                 itemCount: _messages.length,
-                itemBuilder: (context, index) => Align(
-                  alignment: Alignment.centerRight,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 11,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Text(
-                      _messages[index],
-                      textAlign: TextAlign.right,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        color: scheme.onPrimaryContainer,
-                        fontSize: 15,
+                itemBuilder: (context, index) {
+                  final message = _messages[index];
+                  // His bubble for what the user wrote; the operator's reply
+                  // keeps the same shape on the other side so the thread reads
+                  // as a conversation.
+                  final mine = message.mine;
+                  return Align(
+                    alignment: mine
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        color: mine
+                            ? scheme.primaryContainer
+                            : scheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Text(
+                        message.body,
+                        textAlign: TextAlign.right,
+                        textDirection: TextDirection.rtl,
+                        style: TextStyle(
+                          color: mine
+                              ? scheme.onPrimaryContainer
+                              : scheme.onSurface,
+                          fontSize: 15,
+                        ),
                       ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
             Container(
@@ -190,7 +247,7 @@ class _SupportPageState extends State<SupportPage> {
                     radius: 22,
                     backgroundColor: scheme.primary,
                     child: IconButton(
-                      onPressed: _sendMessage,
+                      onPressed: _sending ? null : _sendMessage,
                       tooltip: context.l10n.get('sendMessage'),
                       icon: const Icon(
                         Icons.send_rounded,

@@ -22,6 +22,7 @@ import '../../features/saved_places/domain/usecases/update_saved_place.dart';
 import '../../features/saved_places/presentation/saved_places_controller.dart';
 import '../media/image_picker_service.dart';
 import '../network/api_client.dart';
+import '../../features/support/data/support_api.dart';
 import '../../features/auth/data/auth_api.dart';
 import '../../features/notifications/data/repositories/notifications_api_repository.dart';
 import '../../features/notifications/domain/repositories/notifications_repository.dart';
@@ -48,6 +49,7 @@ class AppDependencies {
   static final NotificationsRepository notificationsRepository = NotificationsApiRepository(apiClient);
   static final RideHistoryRepository rideHistoryRepository = RideHistoryApiRepository(apiClient);
   static final ChatRepository chatRepository = ChatApiRepository(apiClient);
+  static final SupportApi supportApi = SupportApi(apiClient);
 
   static final _busRepository = BusApiRepository(apiClient);
   static const _locationRepository = LocationRepositoryImpl();
