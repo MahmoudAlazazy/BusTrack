@@ -190,6 +190,50 @@ route({
   },
 });
 
+/// The tracking payload the app and the dashboard read: the trip, the bus, the
+/// driver, the distance and ETA to my pickup, the station the bus is at and how
+/// much of the line is left.
+async function trackingPayload(tripId: string, passengerId: string) {
+  const trip = await loadTrip(tripId);
+  if (!trip) throw notFound('الرحلة غير موجودة');
+  const myRequest = (await listRideRequests(
+    `where r.trip_id = $1 and r.passenger_id = $2 and r.status in ('pending','accepted')`,
+    [tripId, passengerId],
+    'r.created_at desc',
+    1,
+  ))[0] ?? null;
+  let pickup: { lat: number; lng: number } | null = null;
+  if (myRequest?.pickup.station_id) {
+    const station = await one<any>(`select lat, lng from wasalni.stations where id = $1`, [myRequest.pickup.station_id]);
+    if (station && station.lat !== null) pickup = { lat: Number(station.lat), lng: Number(station.lng) };
+  }
+  const distance = trip.location && pickup ? haversineKm(trip.location, pickup) : null;
+  const stations = await q<any>(
+    `select id, name, sequence from wasalni.stations where route_id = $1 order by sequence`,
+    [trip.route.id],
+  );
+  const currentIndex = stations.findIndex((s) => s.id === trip.current_station_id);
+  const currentStation = currentIndex >= 0 ? stations[currentIndex] : null;
+  return {
+    trip_id: trip.id,
+    status: trip.status,
+    route: trip.route,
+    bus: trip.vehicle,
+    driver: trip.driver,
+    location: trip.location,
+    pickup,
+    distance_km: distance,
+    eta_minutes: distance === null ? null : estimateEtaMinutes(distance),
+    current_station: currentStation ? { id: currentStation.id, name: currentStation.name } : null,
+    stops_remaining: currentIndex >= 0 ? Math.max(0, stations.length - currentIndex - 1) : null,
+    stations_total: stations.length,
+    fare: myRequest?.fare ?? null,
+    seats_available: trip.seats_available,
+    my_request: myRequest,
+    updated_at: new Date().toISOString(),
+  };
+}
+
 route({
   method: 'get',
   path: '/api/passenger/trips/:id/track',
@@ -197,49 +241,46 @@ route({
   summary: 'Live tracking: bus position, distance and ETA to my pickup',
   auth: 'passenger',
   params: z.object({ id: z.string().uuid() }),
-  handler: async ({ user, params }) => {
-    const trip = await loadTrip(params.id);
-    if (!trip) throw notFound('الرحلة غير موجودة');
-    const myRequest = (await listRideRequests(
-      `where r.trip_id = $1 and r.passenger_id = $2 and r.status in ('pending','accepted')`,
-      [params.id, user!.id],
-      'r.created_at desc',
-      1,
-    ))[0] ?? null;
-    let pickup: { lat: number; lng: number } | null = null;
-    if (myRequest?.pickup.station_id) {
-      const station = await one<any>(`select lat, lng from wasalni.stations where id = $1`, [myRequest.pickup.station_id]);
-      if (station && station.lat !== null) pickup = { lat: Number(station.lat), lng: Number(station.lng) };
-    }
-    const distance = trip.location && pickup ? haversineKm(trip.location, pickup) : null;
-    // Where the bus is on the line, so the app can name the station and count
-    // what is left of the line after it.
-    const stations = await q<any>(
-      `select id, name, sequence from wasalni.stations where route_id = $1 order by sequence`,
-      [trip.route.id],
-    );
-    // The station the bus is at is recorded by the driver's own position pushes
-    // (or by an operator), so the app and the dashboard read the same value.
-    const currentIndex = stations.findIndex((s) => s.id === trip.current_station_id);
-    const currentStation = currentIndex >= 0 ? stations[currentIndex] : null;
-    return {
-      trip_id: trip.id,
-      status: trip.status,
-      route: trip.route,
-      bus: trip.vehicle,
-      driver: trip.driver,
-      location: trip.location,
-      pickup,
-      distance_km: distance,
-      eta_minutes: distance === null ? null : estimateEtaMinutes(distance),
-      current_station: currentStation ? { id: currentStation.id, name: currentStation.name } : null,
-      stops_remaining: currentIndex >= 0 ? Math.max(0, stations.length - currentIndex - 1) : null,
-      stations_total: stations.length,
-      fare: myRequest?.fare ?? null,
-      seats_available: trip.seats_available,
-      my_request: myRequest,
-      updated_at: new Date().toISOString(),
+  handler: async ({ user, params }) => trackingPayload(params.id, user!.id),
+});
+
+route({
+  method: 'get',
+  path: '/api/passenger/trips/:id/live',
+  tag: 'Passenger',
+  summary: 'The same tracking payload as a stream (server-sent events, every 2s)',
+  description:
+    'One connection per open tracker instead of a request every few seconds: the server pushes the tracking payload every two seconds and stops when the app disconnects. Same body as GET /passenger/trips/{id}/track.',
+  auth: 'passenger',
+  params: z.object({ id: z.string().uuid() }),
+  handler: async ({ user, params, res }) => {
+    res.setHeader('content-type', 'text/event-stream; charset=utf-8');
+    res.setHeader('cache-control', 'no-cache, no-transform');
+    res.setHeader('connection', 'keep-alive');
+    res.flushHeaders?.();
+    let closed = false;
+    let sending = false;
+    const push = async () => {
+      if (closed || sending) return;
+      sending = true;
+      try {
+        const payload = await trackingPayload(params.id, user!.id);
+        res.write(`event: track\ndata: ${JSON.stringify(payload)}\n\n`);
+      } catch (error) {
+        res.write(`event: error\ndata: ${JSON.stringify({ message: (error as Error).message })}\n\n`);
+      } finally {
+        sending = false;
+      }
     };
+    await push();
+    const timer = setInterval(push, 2000);
+    const stop = () => {
+      closed = true;
+      clearInterval(timer);
+    };
+    res.on('close', stop);
+    res.on('finish', stop);
+    return undefined;
   },
 });
 
