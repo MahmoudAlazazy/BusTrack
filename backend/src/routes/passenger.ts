@@ -109,6 +109,7 @@ route({
     return {
       trip_id: trip.id,
       status: trip.status,
+      route: trip.route,
       bus: trip.vehicle,
       driver: trip.driver,
       location: trip.location,

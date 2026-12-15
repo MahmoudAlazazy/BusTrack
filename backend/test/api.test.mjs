@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
 import path from 'node:path';
 import net from 'node:net';
+import fs from 'node:fs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DB_PORT = Number(process.env.TEST_DB_PORT || 5434);
@@ -61,6 +62,9 @@ async function login(email, password = 'Wasalni!2026') {
 }
 
 before(async () => {
+  // Every run starts from an empty database, so the tests never depend on what
+  // a previous run left behind.
+  fs.rmSync(`/tmp/pglite-test-${DB_PORT}`, { recursive: true, force: true });
   db = spawn('node', ['scripts/dev-db.mjs'], {
     cwd: ROOT,
     env: { ...process.env, PGLITE_PORT: String(DB_PORT), PGLITE_DIR: `/tmp/pglite-test-${DB_PORT}` },
@@ -275,6 +279,10 @@ test('live position flows from the driver to the passenger tracker and the admin
   assert.equal(trip.location.lat, 26.5563);
   const track = await api('GET', `/passenger/trips/${trip.id}/track`, { token: passenger });
   assert.equal(track.status, 200);
+  assert.equal(typeof track.body.data.route.name, 'string', 'the tracker names the route');
+  assert.equal(track.body.data.route.id, trip.route.id);
+  assert.equal(typeof track.body.data.driver.phone, 'string', 'the tracker carries the driver phone for the call button');
+  assert.ok(track.body.data.eta_minutes === null || typeof track.body.data.eta_minutes === 'number');
   const admin = await login('admin@wasalni.local');
   const live = await api('GET', '/admin/fleet/live', { token: admin });
   assert.ok(live.body.data.items.some((b) => b.driver.full_name === 'أحمد محمد علي' && b.position));
