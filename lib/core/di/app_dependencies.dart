@@ -45,7 +45,7 @@ class AppDependencies {
 
   static final _busRepository = BusApiRepository(apiClient);
   static const _locationRepository = LocationRepositoryImpl();
-  static final _savedPlacesRepository = SavedPlacesRepositoryImpl();
+  static final _savedPlacesRepository = SavedPlacesRepositoryImpl(apiClient);
   static final _tripRepository = TripApiRepository(apiClient);
 
 

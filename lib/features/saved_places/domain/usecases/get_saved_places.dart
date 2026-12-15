@@ -6,6 +6,5 @@ class GetSavedPlaces implements UseCase<List<SavedPlace>, NoParams> {
   final SavedPlacesRepository repository;
   const GetSavedPlaces(this.repository);
   @override
-  Future<List<SavedPlace>> call(NoParams params) async =>
-      repository.getPlaces();
+  Future<List<SavedPlace>> call(NoParams params) => repository.fetchPlaces();
 }

@@ -79,18 +79,28 @@ class _FakeBusRepository implements BusRepository {
 
 class _FakeSavedPlacesRepository implements SavedPlacesRepository {
   final places = <SavedPlace>[];
+  var _seq = 0;
 
   @override
-  List<SavedPlace> getPlaces() => List.unmodifiable(places);
+  Future<List<SavedPlace>> fetchPlaces() async => List.unmodifiable(places);
 
   @override
-  void addPlace(SavedPlace place) => places.add(place);
+  Future<SavedPlace> addPlace(String label, String address) async {
+    final place = SavedPlace(id: 'p${++_seq}', label: label, address: address);
+    places.add(place);
+    return place;
+  }
 
   @override
-  void updatePlace(int index, SavedPlace place) => places[index] = place;
+  Future<SavedPlace> updatePlace(SavedPlace place) async {
+    final index = places.indexWhere((p) => p.id == place.id);
+    places[index] = place;
+    return place;
+  }
 
   @override
-  void deletePlace(int index) => places.removeAt(index);
+  Future<void> deletePlace(String id) async =>
+      places.removeWhere((p) => p.id == id);
 }
 
 void main() {
@@ -145,13 +155,15 @@ void main() {
       deleteSavedPlace: DeleteSavedPlace(repository),
     );
 
-    await controller.add(const SavedPlace(name: 'Home', address: 'A'));
+    await controller.add('Home', 'A');
     await controller.load();
-    expect(controller.places.single.name, 'Home');
+    expect(controller.places.single.label, 'Home');
 
-    await controller.update(0, const SavedPlace(name: 'Work', address: 'B'));
-    expect(repository.places.single.name, 'Work');
-    await controller.delete(0);
+    await controller.update(
+      repository.places.single.copyWith(label: 'Work', address: 'B'),
+    );
+    expect(repository.places.single.label, 'Work');
+    await controller.delete(repository.places.single.id!);
     expect(repository.places, isEmpty);
     controller.dispose();
   });

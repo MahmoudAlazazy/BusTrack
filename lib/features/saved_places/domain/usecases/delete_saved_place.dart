@@ -1,9 +1,9 @@
+import '../../../../core/usecase/usecase.dart';
 import '../repositories/saved_places_repository.dart';
 
-class DeleteSavedPlace {
-  const DeleteSavedPlace(this._repository);
-
-  final SavedPlacesRepository _repository;
-
-  void call(int index) => _repository.deletePlace(index);
+class DeleteSavedPlace implements UseCase<void, String> {
+  final SavedPlacesRepository repository;
+  const DeleteSavedPlace(this.repository);
+  @override
+  Future<void> call(String id) => repository.deletePlace(id);
 }

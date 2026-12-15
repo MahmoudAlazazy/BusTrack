@@ -2,7 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/di/app_dependencies.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/localization/app_localizations.dart';
+import 'reset_password_page.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
@@ -24,16 +27,38 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     super.dispose();
   }
 
-  void _sendResetLink() {
+  bool _sending = false;
+
+  /// Asks the server to send the code. The message shown is the server's own.
+  Future<void> _sendResetLink() async {
     if (!_email.text.contains('@')) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.get('validEmailRequired'))),
       );
       return;
     }
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(context.l10n.get('resetLinkSent'))));
+    if (_sending) return;
+    setState(() => _sending = true);
+    try {
+      await AppDependencies.authApi.forgotPassword(_email.text.trim());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.get('resetLinkSent'))),
+      );
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => ResetPasswordPage(email: _email.text.trim()),
+        ),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
@@ -164,7 +189,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                           color: Colors.transparent,
                           child: InkWell(
                             borderRadius: BorderRadius.circular(28),
-                            onTap: _sendResetLink,
+                            onTap: _sending ? null : _sendResetLink,
                             child: Center(
                               child: Text(
                                 context.l10n.get('sendResetLink'),

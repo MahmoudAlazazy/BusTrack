@@ -19,7 +19,7 @@ class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
   late final List<Widget> _pages = [
     const DestinationPage(),
-    const _SavedPlacesPage(),
+    const SavedPlacesPage(),
     const TripHistoryPage(),
     ProfilePage(imagePicker: AppDependencies.createImagePickerService()),
   ];
@@ -33,55 +33,114 @@ class _HomePageState extends State<HomePage> {
   );
 }
 
-class _SavedPlacesPage extends StatefulWidget {
-  const _SavedPlacesPage();
+class SavedPlacesPage extends StatefulWidget {
+  const SavedPlacesPage();
   @override
-  State<_SavedPlacesPage> createState() => _SavedPlacesPageState();
+  State<SavedPlacesPage> createState() => SavedPlacesPageState();
 }
 
-class _SavedPlacesPageState extends State<_SavedPlacesPage> {
+class SavedPlacesPageState extends State<SavedPlacesPage> {
   late final SavedPlacesController _controller =
       AppDependencies.createSavedPlacesController();
-  final List<_SavedPlace> _places = [
-    const _SavedPlace(
-      Icons.home_rounded,
-      '\u0627\u0644\u0645\u0646\u0632\u0644',
-      '\u0634\u0627\u0631\u0639 \u0627\u0644\u062a\u062d\u0631\u064a\u0631\u060c \u0627\u0644\u0642\u0627\u0647\u0631\u0629',
-    ),
-    const _SavedPlace(
-      Icons.work_rounded,
-      '\u0627\u0644\u0639\u0645\u0644',
-      '\u0627\u0644\u0639\u0628\u0627\u0633\u064a\u0629\u060c \u0627\u0644\u0642\u0627\u0647\u0631\u0629',
-    ),
-  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_refresh);
+    _controller.load();
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
+    _controller.removeListener(_refresh);
     _controller.dispose();
     super.dispose();
   }
 
-  Future<void> _edit([int? index]) async {
-    final result = await showDialog<_SavedPlace>(
+  Future<void> _edit([SavedPlace? place]) async {
+    final result = await showDialog<SavedPlace>(
       context: context,
-      builder: (_) =>
-          _PlaceDialog(place: index == null ? null : _places[index]),
+      builder: (_) => _PlaceDialog(place: place),
     );
     if (!mounted || result == null) return;
-    setState(() {
-      if (index == null) {
-        _places.add(result);
-        _controller.add(
-          SavedPlace(name: result.title, address: result.address),
-        );
-      } else {
-        _places[index] = result;
-        _controller.update(
-          index,
-          SavedPlace(name: result.title, address: result.address),
-        );
-      }
-    });
+    final String? failure = place == null
+        ? await _controller.add(result.label, result.address)
+        : await _controller.update(
+            place.copyWith(label: result.label, address: result.address),
+          );
+    if (!mounted || failure == null) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(failure)));
+  }
+
+  Future<void> _delete(SavedPlace place) async {
+    final id = place.id;
+    if (id == null) return;
+    final failure = await _controller.delete(id);
+    if (!mounted || failure == null) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(failure)));
+  }
+
+  Widget _body(BuildContext context) {
+    if (_controller.loading && _controller.places.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 28),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_controller.error != null && _controller.places.isEmpty) {
+      return Column(
+        children: [
+          Text(
+            _controller.error!,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.error,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton(
+            onPressed: _controller.load,
+            child: Text(context.l10n.get('retry')),
+          ),
+        ],
+      );
+    }
+    if (_controller.places.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 22),
+        child: Text(
+          '\u0644\u0645 \u062a\u0636\u0641 \u0623\u064a \u0623\u0645\u0627\u0643\u0646 \u0628\u0639\u062f',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+    }
+    return Column(
+      children: _controller.places.asMap().entries.expand((entry) {
+        final place = entry.value;
+        return [
+          _PlaceTile(
+            place: place,
+            onEdit: () => _edit(place),
+            onDelete: () => _delete(place),
+          ),
+          if (entry.key != _controller.places.length - 1)
+            const SizedBox(height: 14),
+        ];
+      }).toList(),
+    );
   }
 
   @override
@@ -93,7 +152,7 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
         colors: Theme.of(context).brightness == Brightness.dark
             ? const [Color(0xFF050505), Color(0xFF111111), Color(0xFF242424)]
             : const [Color(0xFFFFF9F5), Color(0xFFFFF1E8), Color(0xFFFFDCC6)],
-        stops: [0.0, 0.45, 1.0],
+        stops: const [0.0, 0.45, 1.0],
       ),
     ),
     child: Scaffold(
@@ -114,7 +173,7 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
                           const Spacer(),
                           Text(
                             context.l10n.get('savedPlacesTitle'),
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
                             ),
@@ -124,23 +183,10 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
                         ],
                       ),
                       const SizedBox(height: 18),
-                      ..._places.asMap().entries.expand(
-                        (entry) => [
-                          _PlaceTile(
-                            place: entry.value,
-                            onEdit: () => _edit(entry.key),
-                            onDelete: () => setState(() {
-                              _places.removeAt(entry.key);
-                              _controller.delete(entry.key);
-                            }),
-                          ),
-                          if (entry.key != _places.length - 1)
-                            const SizedBox(height: 14),
-                        ],
-                      ),
+                      _body(context),
                       const Spacer(),
                       Image.asset(
-                        'assets/خريطة تفاعلية مع دبوس المنزل.png',
+                        'assets/\u062e\u0631\u064a\u0637\u0629 \u062a\u0641\u0627\u0639\u0644\u064a\u0629 \u0645\u0639 \u062f\u0628\u0648\u0633 \u0627\u0644\u0645\u0646\u0632\u0644.png',
                         width: double.infinity,
                         height: 190,
                         fit: BoxFit.contain,
@@ -148,7 +194,7 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
                       const SizedBox(height: 10),
                       Text(
                         context.l10n.get('saveFavoritePlaces'),
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
                         ),
@@ -171,7 +217,7 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
                           icon: const Icon(Icons.add, size: 24),
                           label: Text(
                             context.l10n.get('addNewPlace'),
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
                             ),
@@ -184,24 +230,6 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
                           ),
                         ),
                       ),
-                      /* child: _places.isEmpty
-                    ? Center(
-                        child: Text(
-                          '\u0644\u0645 \u062a\u0636\u0641 \u0623\u064a \u0623\u0645\u0627\u0643\u0646 \u0628\u0639\u062f',
-                            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        ),
-                      )
-                    : ListView.separated(
-                        itemCount: _places.length,
-                        separatorBuilder: (_, index) =>
-                            const SizedBox(height: 14),
-                        itemBuilder: (_, i) => _PlaceTile(
-                          place: _places[i],
-                          onEdit: () => _edit(i),
-                          onDelete: () => setState(() => _places.removeAt(i)),
-                        ),
-                      ),
-              ), */
                     ],
                   ),
                 ),
@@ -214,11 +242,13 @@ class _SavedPlacesPageState extends State<_SavedPlacesPage> {
   );
 }
 
-class _SavedPlace {
-  const _SavedPlace(this.icon, this.title, this.address);
-  final IconData icon;
-  final String title;
-  final String address;
+IconData _iconFor(String label) {
+  if (label.contains('\u0645\u0646\u0632\u0644')) return Icons.home_rounded;
+  if (label.contains('\u0639\u0645\u0644')) return Icons.work_rounded;
+  if (label.contains('\u062c\u0627\u0645\u0639') || label.contains('\u0643\u0644\u064a')) {
+    return Icons.school_rounded;
+  }
+  return Icons.place_rounded;
 }
 
 class _PlaceTile extends StatelessWidget {
@@ -227,7 +257,7 @@ class _PlaceTile extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
   });
-  final _SavedPlace place;
+  final SavedPlace place;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   @override
@@ -263,7 +293,7 @@ class _PlaceTile extends StatelessWidget {
               ),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: Icon(place.icon, color: scheme.primary, size: 27),
+            child: Icon(_iconFor(place.label), color: scheme.primary, size: 27),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -271,7 +301,7 @@ class _PlaceTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  place.title,
+                  place.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -359,13 +389,13 @@ class _PlaceActionButton extends StatelessWidget {
 
 class _PlaceDialog extends StatefulWidget {
   const _PlaceDialog({this.place});
-  final _SavedPlace? place;
+  final SavedPlace? place;
   @override
   State<_PlaceDialog> createState() => _PlaceDialogState();
 }
 
 class _PlaceDialogState extends State<_PlaceDialog> {
-  late final _title = TextEditingController(text: widget.place?.title);
+  late final _title = TextEditingController(text: widget.place?.label);
   late final _address = TextEditingController(text: widget.place?.address);
   final _formKey = GlobalKey<FormState>();
   @override
@@ -488,10 +518,10 @@ class _PlaceDialogState extends State<_PlaceDialog> {
                       if (_formKey.currentState!.validate()) {
                         Navigator.pop(
                           context,
-                          _SavedPlace(
-                            widget.place?.icon ?? Icons.place_rounded,
-                            _title.text.trim(),
-                            _address.text.trim(),
+                          SavedPlace(
+                            id: widget.place?.id,
+                            label: _title.text.trim(),
+                            address: _address.text.trim(),
                           ),
                         );
                       }
@@ -553,10 +583,10 @@ class _PlaceDialogState extends State<_PlaceDialog> {
           if (_formKey.currentState!.validate()) {
             Navigator.pop(
               context,
-              _SavedPlace(
-                widget.place?.icon ?? Icons.place_rounded,
-                _title.text.trim(),
-                _address.text.trim(),
+              SavedPlace(
+                id: widget.place?.id,
+                label: _title.text.trim(),
+                address: _address.text.trim(),
               ),
             );
           }
