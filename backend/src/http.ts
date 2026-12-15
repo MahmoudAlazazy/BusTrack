@@ -25,6 +25,8 @@ export interface RouteSpec {
   summary: string;
   description?: string;
   auth: AuthLevel;
+  /** A public route that still works when the bearer token is expired or stale, such as sign-out. */
+  allowStaleToken?: boolean;
   body?: z.ZodTypeAny;
   query?: z.ZodTypeAny;
   params?: z.ZodTypeAny;
@@ -92,7 +94,18 @@ export function registerRoutes(app: Express): void {
   for (const spec of routes) {
     const handler = async (req: Request, res: Response, next: NextFunction) => {
       try {
-        const user = await userFromRequest(req);
+        let user: AuthUser | null = null;
+        if (spec.allowStaleToken) {
+          // Sign-out has to work with a token that just expired; the handler
+          // reads the session id out of it itself.
+          try {
+            user = await userFromRequest(req);
+          } catch {
+            user = null;
+          }
+        } else {
+          user = await userFromRequest(req);
+        }
         if (spec.auth !== 'public' && !user) {
           throw new ApiError(401, 'unauthorized', 'This endpoint needs a Bearer access token');
         }

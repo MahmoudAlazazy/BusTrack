@@ -608,3 +608,62 @@ test('the ETA reads the route history first, and says where its number came from
     'the learned ratio is the factor the destination ETA is scaled by',
   );
 });
+
+test('signing out ends the access token itself, not only the refresh token', async () => {
+  const signIn = await api('POST', '/auth/login', { body: { email: 'sara@wasalni.local', password: 'Wasalni!2026' } });
+  assert.equal(signIn.status, 200);
+  const access = signIn.body.data.access_token;
+  const refresh = signIn.body.data.refresh_token;
+
+  assert.equal((await api('GET', '/auth/me', { token: access })).status, 200);
+
+  const out = await api('POST', '/auth/logout', { token: access, body: { refresh_token: refresh } });
+  assert.equal(out.status, 200, JSON.stringify(out.body));
+  assert.equal(out.body.data.session_ended, true);
+
+  const after = await api('GET', '/auth/me', { token: access });
+  assert.equal(after.status, 401, 'the access token kept from before sign-out must be refused');
+  assert.equal((await api('POST', '/auth/refresh', { body: { refresh_token: refresh } })).status, 401);
+
+  // A fresh sign-in still works, so signing out did not damage the account.
+  const again = await api('POST', '/auth/login', { body: { email: 'sara@wasalni.local', password: 'Wasalni!2026' } });
+  assert.equal(again.status, 200);
+  assert.equal((await api('GET', '/auth/me', { token: again.body.data.access_token })).status, 200);
+});
+
+test('a bus can be edited and removed, and removal is refused while a trip is on it', async () => {
+  const admin = await login('admin@wasalni.local');
+
+  const created = await api('POST', '/admin/vehicles', {
+    token: admin,
+    body: { plate_number: `ت س ت ${Date.now().toString().slice(-4)}`, model: 'اختبار', capacity: 12 },
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const id = created.body.data.vehicle.id;
+
+  const patched = await api('PATCH', `/admin/vehicles/${id}`, { token: admin, body: { capacity: 20, color: 'أحمر' } });
+  assert.equal(patched.status, 200, JSON.stringify(patched.body));
+  assert.equal(patched.body.data.vehicle.capacity, 20);
+  assert.equal(patched.body.data.vehicle.color, 'أحمر');
+  assert.equal(patched.body.data.vehicle.model, 'اختبار', 'a field that was not sent keeps its value');
+
+  const fleet = await api('GET', '/admin/vehicles', { token: admin });
+  const listed = fleet.body.data.items.find((v) => v.id === id);
+  assert.equal(listed.capacity, 20);
+
+  const taken = await api('PATCH', `/admin/vehicles/${id}`, { token: admin, body: { plate_number: 'أ ب ج 1234' } });
+  assert.equal(taken.status, 409, 'a plate already in the fleet is refused');
+  assert.equal(taken.body.error.code, 'plate_taken');
+
+  const removed = await api('DELETE', `/admin/vehicles/${id}`, { token: admin });
+  assert.equal(removed.status, 200, JSON.stringify(removed.body));
+  assert.equal((await api('DELETE', `/admin/vehicles/${id}`, { token: admin })).status, 404);
+
+  const trips = await api('GET', '/admin/trips', { token: admin });
+  const busy = trips.body.data.items.find((t) => ['scheduled', 'active'].includes(t.status) && t.vehicle);
+  assert.ok(busy, 'a trip with a bus exists to test the guard');
+  const refused = await api('DELETE', `/admin/vehicles/${busy.vehicle.id}`, { token: admin });
+  assert.equal(refused.status, 409);
+  assert.equal(refused.body.error.code, 'vehicle_in_use');
+  assert.equal(refused.body.error.details.trip_id, busy.id);
+});

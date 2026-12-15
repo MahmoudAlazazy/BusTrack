@@ -10,7 +10,9 @@ import {
   publicUser,
   revokeAllForUser,
   revokeRefreshToken,
+  revokeSessionById,
   rotateRefreshToken,
+  sessionIdFromToken,
   verifyPassword,
 } from '../auth';
 import { notify } from '../domain';
@@ -241,12 +243,19 @@ route({
   method: 'post',
   path: '/api/auth/logout',
   tag: 'Auth',
-  summary: 'Revoke a refresh token',
+  summary: 'Sign out: the refresh token and the access token both stop working',
+  description:
+    'Send the access token in the Authorization header and the refresh token in the body. The session behind them is revoked, so the access token is refused on the next request instead of living out its remaining minutes. The call still works when the access token has already expired, as long as the refresh token is sent.',
   auth: 'public',
-  body: z.object({ refresh_token: z.string().min(10) }),
-  handler: async ({ body }) => {
-    await revokeRefreshToken(body.refresh_token);
-    return { logged_out: true };
+  allowStaleToken: true,
+  body: z.object({ refresh_token: z.string().min(10).optional() }),
+  handler: async ({ body, req }) => {
+    const header = String(req.headers['authorization'] || '');
+    const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+    const sessionId = match ? sessionIdFromToken(match[1]) : null;
+    if (sessionId) await revokeSessionById(sessionId);
+    if (body.refresh_token) await revokeRefreshToken(body.refresh_token);
+    return { logged_out: true, session_ended: Boolean(sessionId) };
   },
 });
 

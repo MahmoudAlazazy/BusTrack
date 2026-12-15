@@ -27,12 +27,59 @@ export async function verifyPassword(plain: string, hash: string | null | undefi
   return bcrypt.compare(plain, hash);
 }
 
-export function signAccessToken(user: { id: string; role: Role; email: string; token_version?: number }): string {
+/**
+ * `sid` is the id of the refresh token row this access token was issued with.
+ * It is what makes signing out immediate: the row is revoked, and every access
+ * token carrying that id stops working on its next request instead of living
+ * out its remaining minutes.
+ */
+export function signAccessToken(
+  user: { id: string; role: Role; email: string; token_version?: number },
+  sessionId?: string,
+): string {
   return jwt.sign(
-    { sub: user.id, role: user.role, email: user.email, typ: 'access', tv: user.token_version ?? 0, iss: 'wasalni-api' },
+    {
+      sub: user.id,
+      role: user.role,
+      email: user.email,
+      typ: 'access',
+      tv: user.token_version ?? 0,
+      ...(sessionId ? { sid: sessionId } : {}),
+      iss: 'wasalni-api',
+    },
     env.jwtSecret,
     { expiresIn: env.accessTokenTtl, algorithm: 'HS256' },
   );
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** True when the session behind this access token is still open. */
+export async function sessionIsOpen(sessionId: string, userId: string): Promise<boolean> {
+  if (!UUID_RE.test(sessionId)) return false;
+  const row = await one<{ revoked_at: string | null; expires_at: string }>(
+    `select revoked_at, expires_at from wasalni.refresh_tokens where id = $1 and user_id = $2`,
+    [sessionId, userId],
+  );
+  if (!row) return false;
+  if (row.revoked_at) return false;
+  return new Date(row.expires_at).getTime() > Date.now();
+}
+
+/** End one session: its refresh token and every access token issued with it. */
+export async function revokeSessionById(sessionId: string): Promise<void> {
+  if (!UUID_RE.test(sessionId)) return;
+  await q(`update wasalni.refresh_tokens set revoked_at = now() where id = $1 and revoked_at is null`, [sessionId]);
+}
+
+/** The session id inside a bearer token, when it carries one. */
+export function sessionIdFromToken(rawToken: string): string | null {
+  try {
+    const payload: any = jwt.verify(rawToken, env.jwtSecret);
+    return typeof payload?.sid === 'string' && UUID_RE.test(payload.sid) ? payload.sid : null;
+  } catch {
+    return null;
+  }
 }
 
 export interface TokenPair {
@@ -55,15 +102,13 @@ export async function issueTokens(
     );
     version = Number(row?.token_version ?? 0);
   }
-  const access = signAccessToken({ ...user, token_version: version });
   const refresh = randomToken(32);
   const expires = addDays(env.refreshTokenTtlDays);
-  await q(`insert into wasalni.refresh_tokens (user_id, token_hash, expires_at, user_agent) values ($1,$2,$3,$4)`, [
-    user.id,
-    sha256(refresh),
-    expires.toISOString(),
-    userAgent?.slice(0, 300) ?? null,
-  ]);
+  const inserted = await q<{ id: string }>(
+    `insert into wasalni.refresh_tokens (user_id, token_hash, expires_at, user_agent) values ($1,$2,$3,$4) returning id`,
+    [user.id, sha256(refresh), expires.toISOString(), userAgent?.slice(0, 300) ?? null],
+  );
+  const access = signAccessToken({ ...user, token_version: version }, inserted[0]?.id);
   return {
     access_token: access,
     refresh_token: refresh,
@@ -141,6 +186,11 @@ export async function userFromRequest(req: { headers: Record<string, any> }): Pr
   const user = await getUserById(String(payload.sub));
   if (!user) throw unauthorized('Account no longer exists');
   if (Number(payload.tv ?? 0) !== user.token_version) throw unauthorized('That session was ended. Sign in again.');
+  // Signing out revokes the session row; a token from that session is refused
+  // here even though it has not reached its own expiry yet.
+  if (typeof payload.sid === 'string' && !(await sessionIsOpen(payload.sid, user.id))) {
+    throw unauthorized('That session was ended. Sign in again.');
+  }
   if (user.status === 'suspended') {
     throw new ApiError(403, 'account_suspended', 'This account is suspended. Contact the fleet operator.');
   }

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { route } from '../http';
 import { one, q, tx } from '../db';
-import { badRequest, conflict, notFound } from '../util';
+import { ApiError, badRequest, conflict, notFound } from '../util';
 import { list, pagination } from '../util';
 import { listRideRequests, listTrips, loadRideRequest, loadTrip, notify } from '../domain';
 
@@ -695,6 +695,119 @@ route({
       await q(`update wasalni.driver_profiles set vehicle_id = coalesce(vehicle_id, $2) where user_id = $1`, [body.driver_id, row!.id]);
     }
     return { vehicle: { id: row!.id, plate_number: row!.plate_number, model: row!.model, color: row!.color, capacity: Number(row!.capacity), driver_id: row!.driver_id } };
+  },
+});
+
+route({
+  method: 'patch',
+  path: '/api/admin/vehicles/:id',
+  tag: 'Admin',
+  summary: 'Edit a bus: plate, model, colour, seats, or the driver it belongs to',
+  description:
+    'Every field is optional and only the ones sent change. Changing the seats does not rewrite a trip already running: a trip keeps the seat count it started with.',
+  auth: 'admin',
+  params: z.object({ id: z.string().uuid() }),
+  body: z.object({
+    plate_number: z.string().trim().min(3).max(20).optional(),
+    model: z.string().trim().max(60).nullable().optional(),
+    color: z.string().trim().max(30).nullable().optional(),
+    capacity: z.number().int().min(1).max(80).optional(),
+    driver_id: z.string().uuid().nullable().optional(),
+    is_active: z.boolean().optional(),
+  }),
+  handler: async ({ params, body }) => {
+    const current = await one<any>(`select id from wasalni.vehicles where id = $1`, [params.id]);
+    if (!current) throw notFound('الحافلة غير موجودة');
+    if (body.plate_number) {
+      const taken = await one(`select 1 from wasalni.vehicles where lower(plate_number) = lower($1) and id <> $2`, [
+        body.plate_number,
+        params.id,
+      ]);
+      if (taken) throw conflict('اللوحة مسجلة بالفعل', 'plate_taken');
+    }
+    if (body.driver_id) {
+      const driver = await one(`select 1 from wasalni.users where id = $1 and role = 'driver'`, [body.driver_id]);
+      if (!driver) throw notFound('السائق غير موجود');
+    }
+    const row = await one<any>(
+      `update wasalni.vehicles set
+         plate_number = coalesce($2, plate_number),
+         model = case when $3::boolean then $4 else model end,
+         color = case when $5::boolean then $6 else color end,
+         capacity = coalesce($7, capacity),
+         driver_id = case when $8::boolean then $9::uuid else driver_id end,
+         is_active = coalesce($10, is_active)
+       where id = $1 returning *`,
+      [
+        params.id,
+        body.plate_number ?? null,
+        body.model !== undefined,
+        body.model ?? null,
+        body.color !== undefined,
+        body.color ?? null,
+        body.capacity ?? null,
+        body.driver_id !== undefined,
+        body.driver_id ?? null,
+        body.is_active ?? null,
+      ],
+    );
+    if (!row) throw notFound('الحافلة غير موجودة');
+    if (body.driver_id) {
+      await q(`update wasalni.driver_profiles set vehicle_id = coalesce(vehicle_id, $2), updated_at = now() where user_id = $1`, [
+        body.driver_id,
+        row.id,
+      ]);
+    }
+    const driver = row.driver_id
+      ? await one<any>(`select full_name from wasalni.users where id = $1`, [row.driver_id])
+      : null;
+    return {
+      vehicle: {
+        id: row.id,
+        plate_number: row.plate_number,
+        model: row.model,
+        color: row.color,
+        capacity: Number(row.capacity),
+        is_active: row.is_active,
+        driver: row.driver_id ? { id: row.driver_id, full_name: driver?.full_name ?? null } : null,
+      },
+    };
+  },
+});
+
+route({
+  method: 'delete',
+  path: '/api/admin/vehicles/:id',
+  tag: 'Admin',
+  summary: 'Remove a bus from the fleet',
+  description:
+    'Refused with 409 vehicle_in_use while a trip on that bus is scheduled or running. Finished trips keep their record with the bus link cleared.',
+  auth: 'admin',
+  params: z.object({ id: z.string().uuid() }),
+  handler: async ({ params }) => {
+    const vehicle = await one<any>(`select id, plate_number from wasalni.vehicles where id = $1`, [params.id]);
+    if (!vehicle) throw notFound('الحافلة غير موجودة');
+    const live = await one<any>(
+      `select id, status from wasalni.trips where vehicle_id = $1 and status in ('scheduled','active') order by created_at desc limit 1`,
+      [params.id],
+    );
+    if (live) {
+      throw new ApiError(
+        409,
+        'vehicle_in_use',
+        live.status === 'active'
+          ? 'الحافلة عليها رحلة جارية، اقفل الرحلة الأول'
+          : 'الحافلة عليها رحلة مجدولة، ألغها أو اقفلها الأول',
+        { trip_id: live.id, trip_status: live.status },
+      );
+    }
+    await tx(async (c) => {
+      // The driver's own slot points at the bus; clear it so the profile does not
+      // hold a dangling id, then remove the row.
+      await c.query(`update wasalni.driver_profiles set vehicle_id = null, updated_at = now() where vehicle_id = $1`, [params.id]);
+      await c.query(`delete from wasalni.vehicles where id = $1`, [params.id]);
+    });
+    return { deleted: true, id: params.id, plate_number: vehicle.plate_number };
   },
 });
 
