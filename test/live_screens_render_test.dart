@@ -221,11 +221,13 @@ void main() {
     addTearDown(tester.view.reset);
 
     final api = ApiClient(
-      httpClient: _LivePayloads({'/track': '/tmp/live/tracking.json'}),
+      // A trip this harness completed on a demo vehicle through the API, so the
+      // fare, the duration and the distance are the server's own numbers.
+      httpClient: _LivePayloads({'/track': '/tmp/live/completed_track.json'}),
       baseUrl: 'https://live.test/api/v1',
     );
     final repository = TripApiRepository(api);
-    final ride = await repository.trackRide('e6f4d447-c1b6-4e5d-9f9b-c47d717028bd');
+    final ride = await repository.trackRide('01b130b4-7310-4641-a0ad-6839c24b4517');
     final controller = TripRatingController(
       rateTrip: RateTrip(repository),
       tripId: ride.tripId,

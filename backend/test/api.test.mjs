@@ -667,3 +667,52 @@ test('a bus can be edited and removed, and removal is refused while a trip is on
   assert.equal(refused.body.error.code, 'vehicle_in_use');
   assert.equal(refused.body.error.details.trip_id, busy.id);
 });
+
+test('a station cannot be deleted while a trip is standing at it or a request is waiting there', async () => {
+  const admin = await login('admin@wasalni.local');
+  const routes = await api('GET', '/routes', { token: admin });
+  const route = routes.body.data.items.find((r) => (r.stations ?? []).length >= 2);
+  assert.ok(route, 'a route with stations exists');
+  const stations = route.stations;
+
+  // A running trip on the first station: the server has to refuse.
+  const trips = await api('GET', '/admin/trips', { token: admin });
+  const live = trips.body.data.items.find((t) => ['scheduled', 'active'].includes(t.status) && t.current_station_id);
+  assert.ok(live, 'a live trip with a current station exists');
+  const refused = await api('DELETE', `/admin/stations/${live.current_station_id}`, { token: admin });
+  assert.equal(refused.status, 409);
+  assert.equal(refused.body.error.code, 'station_in_use');
+  const still = await api('GET', '/routes', { token: admin });
+  const stillThere = still.body.data.items.flatMap((r) => r.stations ?? []).find((s) => s.id === live.current_station_id);
+  assert.ok(stillThere, 'the refused station is still there');
+
+  // An unused station still goes.
+  const added = await api('POST', `/admin/routes/${route.id}/stations`, {
+    token: admin,
+    body: { name: 'محطة للحذف', lat: 26.6, lng: 31.7 },
+  });
+  assert.equal(added.status, 200, JSON.stringify(added.body));
+  const removed = await api('DELETE', `/admin/stations/${added.body.data.station.id}`, { token: admin });
+  assert.equal(removed.status, 200);
+});
+
+test('repeated wrong passwords are stopped, and a good one still gets in', async () => {
+  const attempts = [];
+  for (let i = 0; i < 11; i++) {
+    const r = await api('POST', '/auth/login', { body: { email: 'nobody@wasalni.local', password: `wrong-${i}` } });
+    attempts.push(r.status);
+  }
+  assert.ok(attempts.includes(429), `the eleventh attempt is refused: ${attempts.join(',')}`);
+  assert.equal(attempts[0], 401);
+  // A real account is untouched by somebody else's failures.
+  assert.equal((await api('POST', '/auth/login', { body: { email: 'sara@wasalni.local', password: 'Wasalni!2026' } })).status, 200);
+});
+
+test('the API sets the browser headers and refuses an unknown origin', async () => {
+  const res = await fetch(`${base}/api/v1/routes`, { headers: { origin: 'https://evil.example' } });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
+  assert.match(res.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/);
+  assert.equal(res.headers.get('access-control-allow-origin'), null, 'an unlisted origin gets no CORS grant');
+});

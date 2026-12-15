@@ -625,6 +625,36 @@ route({
   auth: 'admin',
   params: z.object({ id: z.string().uuid() }),
   handler: async ({ params }) => {
+    // A station a running trip is standing at, or one a passenger is waiting
+    // at, cannot go: the trip's current_station_id would point at nothing and
+    // an open request would lose its pickup. Refused, not silently cascaded.
+    const running = await one<any>(
+      `select id from wasalni.trips where current_station_id = $1 and status in ('scheduled','active') order by created_at desc limit 1`,
+      [params.id],
+    );
+    if (running) {
+      throw new ApiError(
+        409,
+        'station_in_use',
+        'المحطة عليها رحلة شغالة دلوقتي، اقفل الرحلة أو خلّي الأتوبيس يعديها الأول',
+        { trip_id: running.id, reason: 'active_trip' },
+      );
+    }
+    const waiting = await one<any>(
+      `select id from wasalni.ride_requests
+        where (pickup_station_id = $1 or dropoff_station_id = $1)
+          and status in ('pending','accepted')
+        order by created_at desc limit 1`,
+      [params.id],
+    );
+    if (waiting) {
+      throw new ApiError(
+        409,
+        'station_in_use',
+        'في طلبات رحلات مفتوحة على المحطة دي، اقفلها الأول',
+        { request_id: waiting.id, reason: 'open_requests' },
+      );
+    }
     // Removing a station closes the gap in the order, so the remaining stations
     // read 1..n again instead of keeping a hole where the removed one was.
     const row = await tx(async (client) => {

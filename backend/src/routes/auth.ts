@@ -16,6 +16,7 @@ import {
   verifyPassword,
 } from '../auth';
 import { notify } from '../domain';
+import { CODE_LIMIT, LOGIN_LIMIT, checkLimit, clearLimit, recordFailure } from '../ratelimit';
 
 const emailSchema = z.string().trim().toLowerCase().email();
 const passwordSchema = z.string().min(8, 'كلمة المرور ٨ حروف على الأقل').max(72);
@@ -40,16 +41,24 @@ async function createCode(userId: string, email: string, purpose: 'verify_email'
 }
 
 async function consumeCode(email: string, purpose: 'verify_email' | 'reset_password', code: string): Promise<void> {
+  const limitKey = `${purpose}:${email}`;
+  checkLimit('code', limitKey, CODE_LIMIT);
   const row = await one<any>(
     `select id, expires_at, consumed_at, attempts from wasalni.verification_codes
       where lower(email) = $1 and purpose = $2 and code_hash = $3
       order by created_at desc limit 1`,
     [email, purpose, sha256(code)],
   );
-  if (!row) throw badRequest('رمز التحقق غير صحيح');
+  if (!row) {
+    // A wrong guess counts against the email, so a six-digit code cannot be
+    // walked through by hand.
+    recordFailure('code', limitKey, CODE_LIMIT);
+    throw badRequest('رمز التحقق غير صحيح');
+  }
   if (row.consumed_at) throw badRequest('الرمز مستخدم بالفعل، اطلب رمز جديد');
   if (new Date(row.expires_at).getTime() < Date.now()) throw badRequest('انتهت صلاحية الرمز، اطلب رمز جديد');
   await q(`update wasalni.verification_codes set consumed_at = now() where id = $1`, [row.id]);
+  clearLimit('code', limitKey);
 }
 
 async function tokensFor(user: AuthUser, userAgent?: string) {
@@ -195,10 +204,21 @@ route({
   auth: 'public',
   body: z.object({ email: emailSchema, password: z.string().min(1) }),
   handler: async ({ body, req }) => {
+    const attemptKey = `${body.email}|${req.ip ?? ''}`;
+    // Ten wrong passwords inside fifteen minutes is the brake; a correct one
+    // clears the count so a mistyped password does not haunt the next sign-in.
+    checkLimit('login', attemptKey, LOGIN_LIMIT);
     const user = await findUserByEmail(body.email);
-    if (!user) throw unauthorized('البريد أو كلمة المرور غير صحيحة');
+    if (!user) {
+      recordFailure('login', attemptKey, LOGIN_LIMIT);
+      throw unauthorized('البريد أو كلمة المرور غير صحيحة');
+    }
     const ok = await verifyPassword(body.password, user.password_hash);
-    if (!ok) throw unauthorized('البريد أو كلمة المرور غير صحيحة');
+    if (!ok) {
+      recordFailure('login', attemptKey, LOGIN_LIMIT);
+      throw unauthorized('البريد أو كلمة المرور غير صحيحة');
+    }
+    clearLimit('login', attemptKey);
     if (user.status === 'suspended') {
       throw new ApiError(403, 'account_suspended', 'هذا الحساب موقوف. تواصل مع إدارة الأسطول.');
     }
