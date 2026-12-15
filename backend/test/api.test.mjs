@@ -531,3 +531,80 @@ test('the current station advances by itself from the driver GPS, and never goes
   assert.equal(steady.stops_remaining, 0);
 });
 ;
+
+test('the ETA reads the route history first, and says where its number came from', async () => {
+  const admin = await login('admin@wasalni.local');
+  const sara = await login('sara@wasalni.local');
+  const driver = await login('driver1@wasalni.local');
+  const driverId = (await api('GET', '/auth/me', { token: driver })).body.data.user.id;
+  // An earlier test may have left this driver on a trip.
+  const openHome = await api('GET', '/driver/home', { token: driver });
+  const openTrip = openHome.body.data.current_trip;
+  if (openTrip) await api('POST', `/driver/trips/${openTrip.id}/complete`, { token: driver });
+  const routes = await api('GET', '/routes', { token: sara });
+  const route = routes.body.data.items[0];
+  const stations = (await api('GET', `/routes/${route.id}`, { token: sara })).body.data.stations
+    .filter((station) => station.lat !== null && station.lng !== null);
+  assert.ok(stations.length >= 2, 'this route needs two placed stations');
+  const vehicles = await api('GET', '/admin/vehicles', { token: admin });
+  const vehicle = vehicles.body.data.items[0];
+  const created = await api('POST', '/admin/trips', {
+    token: admin,
+    body: { route_id: route.id, driver_id: driverId, vehicle_id: vehicle.id },
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const tripId = created.body.data.id ?? created.body.data.trip?.id;
+  await api('POST', `/driver/trips/${tripId}/start`, { token: driver });
+  const first = stations[0];
+  await api('POST', '/driver/location', {
+    token: driver,
+    body: { lat: Number(first.lat), lng: Number(first.lng), trip_id: tripId },
+  });
+
+  const track = async () => {
+    const res = await api('GET', `/passenger/trips/${tripId}/track`, { token: sara });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    return res.body.data;
+  };
+
+  // Nothing has been driven on this route yet, so nothing is claimed: the ETA
+  // must not invent a history it does not have. Earlier tests in this file do
+  // drive trips, so the history is cleared first.
+  const { pool } = await import('../dist/db.js');
+  await pool.query('delete from wasalni.segment_observations');
+  const cold = await track();
+  assert.equal(cold.eta_detail.history_samples, 0, 'an empty history stays empty');
+  assert.equal(cold.eta_detail.history_factor, null);
+  assert.equal(cold.eta_detail.history_samples_to_destination, 0);
+  assert.ok(
+    ['none', 'live'].includes(cold.eta_detail.factor_source),
+    `without history the source is this trip or plain routing, got ${cold.eta_detail.factor_source}`,
+  );
+
+  // Three real observations of the stretch ahead at this hour and day type:
+  // the road graph expected 2 minutes and it took 3, 3.6 and 4.2.
+  const hour = new Date().getHours();
+  const dayType = [0, 6].includes(new Date().getDay()) ? 'weekend' : 'weekday';
+  for (const actual of [3, 3.6, 4.2]) {
+    await pool.query(
+      `insert into wasalni.segment_observations
+         (route_id, trip_id, from_station_id, to_station_id, hour_of_day, day_type, expected_minutes, actual_minutes)
+       values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [route.id, tripId, stations[0].id, stations[1].id, hour, dayType, 2, actual],
+    );
+  }
+
+  const learned = await track();
+  assert.equal(learned.eta_detail.factor_source, 'history', 'the learned ratio wins once it exists');
+  // The stretch the bus still has to drive is the one the ratio is read for.
+  assert.equal(learned.eta_detail.history_samples_to_destination, 3);
+  assert.ok(
+    Math.abs(learned.eta_detail.history_factor_to_destination - 1.8) < 0.05,
+    `the ratio is what was driven over what was expected (3+3.6+4.2)/3 / 2 = 1.8, got ${learned.eta_detail.history_factor_to_destination}`,
+  );
+  assert.equal(
+    learned.eta_detail.correction_factor_to_destination,
+    learned.eta_detail.history_factor_to_destination,
+    'the learned ratio is the factor the destination ETA is scaled by',
+  );
+});

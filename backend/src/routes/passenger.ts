@@ -257,7 +257,7 @@ async function trackingPayload(tripId: string, passengerId: string) {
   // road graph's own duration untouched.
   const pickupFactor = learnedToPickup ? clampFactor(learnedToPickup.factor) : liveFactor;
   const destinationFactor = learnedToDestination ? clampFactor(learnedToDestination.factor) : liveFactor;
-  const factorSource = learnedToPickup ? 'history' : liveFactor === 1 ? 'none' : 'live';
+  const factorSource = learnedToPickup || learnedToDestination ? 'history' : liveFactor === 1 ? 'none' : 'live';
   // Speed first (his own GPS), then the road graph corrected by that factor.
   const travelToPickup = !stale && speed && alongToPickup !== null
     ? (alongToPickup / speed.kmh) * 60
@@ -310,6 +310,8 @@ async function trackingPayload(tripId: string, passengerId: string) {
       live_correction_factor: Number(liveFactor.toFixed(2)),
       history_factor: learnedToPickup ? Number(learnedToPickup.factor.toFixed(2)) : null,
       history_samples: learnedToPickup ? learnedToPickup.samples : 0,
+      history_factor_to_destination: learnedToDestination ? Number(learnedToDestination.factor.toFixed(2)) : null,
+      history_samples_to_destination: learnedToDestination ? learnedToDestination.samples : 0,
       factor_source: factorSource,
       location_stale: stale,
       gps_speed_kmh: speed ? Number(speed.kmh.toFixed(1)) : null,
