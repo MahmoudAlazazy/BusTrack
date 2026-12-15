@@ -204,7 +204,10 @@ route({
   auth: 'public',
   body: z.object({ email: emailSchema, password: z.string().min(1) }),
   handler: async ({ body, req }) => {
-    const attemptKey = `${body.email}|${req.ip ?? ''}`;
+    // Keyed by the address being guessed at, not by IP: behind the proxy the
+    // client IP varies between connections, which let a script walk past the
+    // brake. A locked address is the cost, and the window is fifteen minutes.
+    const attemptKey = body.email;
     // Ten wrong passwords inside fifteen minutes is the brake; a correct one
     // clears the count so a mistyped password does not haunt the next sign-in.
     checkLimit('login', attemptKey, LOGIN_LIMIT);
