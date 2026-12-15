@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:bustrcker/core/localization/app_localizations.dart';
+import 'package:bustrcker/features/app/presentation/app.dart';
 import 'package:bustrcker/core/network/api_client.dart';
 import 'package:bustrcker/features/destination/presentation/destination_page.dart';
 import 'package:bustrcker/features/home/presentation/home_page.dart';
@@ -167,7 +168,8 @@ Future<void> _loadFont(String family, List<String> paths) async {
 }
 
 Widget _wrap(Widget child) {
-  final base = ThemeData.light(useMaterial3: true);
+  // The app's own theme, so every render is the screen he actually sees.
+  final base = BusTrackApp.buildTheme(Brightness.light);
   return MaterialApp(
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
