@@ -1,0 +1,152 @@
+// Drives the app's own data layer against the deployed API, with the real
+// response bodies. Not a fixture test: it logs in as a seeded passenger on
+// https://wasalni-api-65v8.onrender.com and asserts that every field the app
+// reads maps without throwing and has the type the UI expects.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:bustrcker/core/network/api_client.dart';
+import 'package:bustrcker/features/auth/data/auth_api.dart';
+import 'package:bustrcker/features/notifications/data/repositories/notifications_api_repository.dart';
+import 'package:bustrcker/features/transport/data/repositories/bus_api_repository.dart';
+import 'package:bustrcker/features/trip/data/repositories/trip_api_repository.dart';
+import 'package:bustrcker/features/trip/domain/entities/bus_request.dart';
+import 'package:bustrcker/features/history/data/repositories/ride_history_api_repository.dart';
+
+const _baseUrl = 'https://wasalni-api-65v8.onrender.com/api/v1';
+
+void main() {
+  late ApiClient api;
+  late AuthApi auth;
+
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    api = ApiClient(baseUrl: _baseUrl);
+    auth = AuthApi(api);
+    await auth.login(email: 'sara@wasalni.local', password: 'Wasalni!2026');
+  });
+
+  test('auth: the seeded passenger signs in and /auth/me matches', () async {
+    final user = await auth.me();
+    expect(user['email'], 'sara@wasalni.local');
+    expect(user['role'], 'passenger');
+    expect(user['full_name'], isA<String>());
+  });
+
+  test('home: raw payload types the app will read', () async {
+    final data = await api.get('/passenger/home');
+    final buses = data['buses'] as List<dynamic>;
+    expect(buses, isA<List<dynamic>>());
+    for (final raw in buses) {
+      final trip = raw as Map<String, dynamic>;
+      // Seats and ids are what the UI binds to; a string here would crash a cast.
+      expect(trip['seats_available'], isA<int>());
+      expect(trip['id'], isA<String>());
+      final route = trip['route'] as Map<String, dynamic>;
+      expect(route['name'], isA<String>());
+      final location = trip['location'];
+      if (location != null) {
+        expect((location as Map<String, dynamic>)['lat'], isA<num>());
+      }
+    }
+    expect(data['unread_notifications'], isA<int>());
+    expect(data['completed_rides'], isA<int>());
+  });
+
+  test('buses: the repository maps live trips into Bus entities', () async {
+    final repository = BusApiRepository(api);
+    final buses = await repository.nearbyBuses();
+    expect(buses, isNotEmpty);
+    for (final bus in buses) {
+      expect(bus.line, isNotEmpty);
+      expect(bus.route, isNotEmpty);
+      expect(bus.eta, isNotEmpty);
+      expect(bus.seats, greaterThanOrEqualTo(0));
+    }
+  });
+
+  test('request: a real ride request is created and priced by the server', () async {
+    final repository = TripApiRepository(api);
+    final created = await repository.requestBus(
+      const BusRequest(line: 'R1', destination: 'كلية الهندسة'),
+    );
+    expect(created, isTrue);
+
+    final mine = await api.get('/passenger/requests', query: {'status': 'pending'});
+    final items = mine['items'] as List<dynamic>;
+    expect(items, isNotEmpty);
+    final request = items.first as Map<String, dynamic>;
+    expect(request['status'], 'pending');
+    expect(request['fare'], isA<num>());
+    expect(request['passengers_count'], isA<int>());
+    expect(request['expires_in_seconds'], isA<int>());
+    expect(request['expires_in_seconds'], greaterThan(0));
+
+    // Clean up so the next pass starts from the same state.
+    await api.post('/passenger/requests/${request['id']}/cancel');
+  });
+
+  test('routes: stations come back with numeric coordinates', () async {
+    final data = await api.get('/routes');
+    final routes = data['items'] as List<dynamic>;
+    expect(routes, isNotEmpty);
+    for (final raw in routes) {
+      final route = raw as Map<String, dynamic>;
+      expect(route['name'], isA<String>());
+      final stations = route['stations'] as List<dynamic>;
+      expect(stations, isNotEmpty);
+      for (final s in stations) {
+        final station = s as Map<String, dynamic>;
+        expect(station['sequence'], isA<int>());
+        expect(station['lat'], isA<num>());
+        expect(station['lng'], isA<num>());
+      }
+    }
+  });
+
+  test('notifications: the feed and the badge count map cleanly', () async {
+    final notifications = NotificationsApiRepository(api);
+    final items = await notifications.feed();
+    expect(items, isA<List<dynamic>>());
+    for (final item in items) {
+      expect(item.title, isA<String>());
+      expect(item.message, isA<String>());
+    }
+    final unread = await notifications.unreadCount();
+    expect(unread, isA<int>());
+  });
+
+  test('history: the repository maps past rides without throwing', () async {
+    final history = RideHistoryApiRepository(api);
+    final items = await history.pastRides();
+    expect(items, isA<List<dynamic>>());
+    for (final item in items) {
+      expect(item.id, isNotEmpty);
+      expect(item.status, isNotEmpty);
+      expect(item.pickupLabel, isA<String>());
+      expect(item.passengers, greaterThanOrEqualTo(1));
+      expect(item.fare, greaterThanOrEqualTo(0));
+      expect(item.createdAt.year, greaterThan(2020));
+      // What the card renders: distance and fare as text must not throw.
+      expect((item.distanceKm ?? 0).toStringAsFixed(1), isA<String>());
+      expect(item.fare.toStringAsFixed(0), isA<String>());
+    }
+  });
+
+  test('trips: one trip detail and the live tracker map cleanly', () async {
+    final data = await api.get('/passenger/trips');
+    final items = data['items'] as List<dynamic>;
+    expect(items, isNotEmpty);
+    final tripId = (items.first as Map<String, dynamic>)['id'] as String;
+
+    final detail = await api.get('/passenger/trips/$tripId');
+    expect(detail['stations'], isA<List<dynamic>>());
+    expect(detail['seats_total'], isA<int>());
+
+    final track = await api.get('/passenger/trips/$tripId/track');
+    expect(track['status'], isA<String>());
+    expect(track['seats_available'], isA<int>());
+    if (track['eta_minutes'] != null) expect(track['eta_minutes'], isA<num>());
+    if (track['distance_km'] != null) expect(track['distance_km'], isA<num>());
+  });
+}

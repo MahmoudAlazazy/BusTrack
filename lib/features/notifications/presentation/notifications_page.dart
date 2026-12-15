@@ -1,16 +1,45 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../home/presentation/home_page.dart';
+import '../domain/entities/app_notification.dart';
+import 'notifications_controller.dart';
 
 const _orange = Color(0xFFFF6500);
 
-class NotificationsPage extends StatelessWidget {
+class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
 
   @override
+  State<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends State<NotificationsPage> {
+  late final NotificationsController _controller =
+      AppDependencies.createNotificationsController();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onControllerChanged);
+    _controller.load();
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onControllerChanged);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final notifications = <Object>[];
+    final List<AppNotification> notifications = _controller.items;
     final hasNotifications = notifications.isNotEmpty;
 
     return Scaffold(
@@ -41,26 +70,19 @@ class NotificationsPage extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 18),
-              if (hasNotifications) ...[
-                const _NotificationCard(
-                  title: 'رحلتك انتهت بنجاح',
-                  subtitle: 'شكرًا لاستخدامك تطبيقنا',
-                  time: 'منذ ساعة',
-                  color: Colors.green,
+              if (_controller.isLoading)
+                const Padding(
+                  padding: EdgeInsets.only(top: 40),
+                  child: Center(child: CircularProgressIndicator()),
                 ),
-                const _NotificationCard(
-                  title: 'تحديث جديد للتطبيق',
-                  subtitle: 'استمتع بمزايا أفضل',
-                  time: 'منذ يوم',
-                  color: _orange,
-                ),
-                const _NotificationCard(
-                  title: 'استرداد قيمة الأجرة',
-                  subtitle: 'تمت إضافة قيمة الأجرة إلى محفظتك',
-                  time: 'منذ يومين',
-                  color: _orange,
-                ),
-              ],
+              if (hasNotifications)
+                for (final notification in notifications)
+                  _NotificationCard(
+                    title: notification.title,
+                    subtitle: notification.message,
+                    time: notification.unread ? 'جديد' : '',
+                    color: notification.unread ? _orange : Colors.green,
+                  ),
               if (!hasNotifications)
                 const Expanded(child: _EmptyNotifications()),
             ],

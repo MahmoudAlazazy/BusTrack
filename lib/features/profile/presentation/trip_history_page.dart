@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../history/domain/entities/ride_history_item.dart';
+import '../../history/presentation/trip_history_controller.dart';
 
 enum TripStatus { completed, ongoing, cancelled }
 
@@ -25,57 +28,47 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
   static const _initialCount = 3;
   static const _orange = Color(0xFFFF6A00);
 
-  static const _trips = [
-    Trip(
-      'السبت، 23 نوفمبر 2024',
-      '05:20 م - 05:45 م',
-      '12.5',
-      '25',
-      TripStatus.completed,
-    ),
-    Trip(
-      'الجمعة، 22 نوفمبر 2024',
-      '04:10 م - 04:35 م',
-      '10.8',
-      '22',
-      TripStatus.completed,
-    ),
-    Trip(
-      'الخميس، 21 نوفمبر 2024',
-      '07:15 م - 07:40 م',
-      '14.2',
-      '28',
-      TripStatus.completed,
-    ),
-    Trip(
-      'الأربعاء، 20 نوفمبر 2024',
-      '08:10 ص - 08:35 ص',
-      '9.6',
-      '20',
-      TripStatus.ongoing,
-    ),
-    Trip(
-      'الثلاثاء، 19 نوفمبر 2024',
-      '03:25 م - 03:50 م',
-      '11.3',
-      '23',
-      TripStatus.cancelled,
-    ),
-    Trip(
-      'الإثنين، 18 نوفمبر 2024',
-      '06:50 ص - 07:15 ص',
-      '13.0',
-      '26',
-      TripStatus.completed,
-    ),
-    Trip(
-      'الأحد، 17 نوفمبر 2024',
-      '09:00 ص - 09:30 ص',
-      '8.4',
-      '18',
-      TripStatus.cancelled,
-    ),
-  ];
+  late final TripHistoryController _controller =
+      AppDependencies.createTripHistoryController();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onControllerChanged);
+    _controller.load();
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onControllerChanged);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// The API's rows, shown with the card the screen already had.
+  List<Trip> get _trips => _controller.trips.map(_toTrip).toList(growable: false);
+
+  Trip _toTrip(RideHistoryItem item) {
+    final local = item.createdAt;
+    final date = '${local.day}/${local.month}/${local.year}';
+    final time = '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    final status = item.isCompleted
+        ? TripStatus.completed
+        : item.status == 'accepted' || item.status == 'pending'
+            ? TripStatus.ongoing
+            : TripStatus.cancelled;
+    return Trip(
+      date,
+      time,
+      (item.distanceKm ?? 0).toStringAsFixed(1),
+      item.fare.toStringAsFixed(0),
+      status,
+    );
+  }
 
   // null = الكل
   static const _filters = <TripStatus?>[
@@ -98,9 +91,10 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final trips = _trips;
     final filtered = _selected == null
-        ? _trips
-        : _trips.where((t) => t.status == _selected).toList();
+        ? trips
+        : trips.where((t) => t.status == _selected).toList();
     final visibleTrips = _expanded ? filtered : filtered.take(_initialCount);
 
     return Scaffold(

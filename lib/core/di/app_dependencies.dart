@@ -21,7 +21,12 @@ import '../../features/saved_places/presentation/saved_places_controller.dart';
 import '../media/image_picker_service.dart';
 import '../network/api_client.dart';
 import '../../features/auth/data/auth_api.dart';
-import '../../features/notifications/data/notifications_api.dart';
+import '../../features/notifications/data/repositories/notifications_api_repository.dart';
+import '../../features/notifications/domain/repositories/notifications_repository.dart';
+import '../../features/notifications/presentation/notifications_controller.dart';
+import '../../features/history/data/repositories/ride_history_api_repository.dart';
+import '../../features/history/domain/repositories/ride_history_repository.dart';
+import '../../features/history/presentation/trip_history_controller.dart';
 
 /// Composition root for application dependencies.
 /// Presentation widgets receive ready-to-use controllers instead of creating
@@ -35,7 +40,8 @@ class AppDependencies {
   /// One HTTP client for the whole app: it owns the token and the session.
   static final ApiClient apiClient = ApiClient();
   static final AuthApi authApi = AuthApi(apiClient);
-  static final NotificationsApi notificationsApi = NotificationsApi(apiClient);
+  static final NotificationsRepository notificationsRepository = NotificationsApiRepository(apiClient);
+  static final RideHistoryRepository rideHistoryRepository = RideHistoryApiRepository(apiClient);
 
   static final _mapRepository = MapRepositoryImpl();
   static final _busRepository = BusApiRepository(apiClient);
@@ -70,6 +76,12 @@ class AppDependencies {
 
   static TripRequestController createTripRequestController() =>
       TripRequestController(trip.RequestBus(_tripRepository));
+
+  static NotificationsController createNotificationsController() =>
+      NotificationsController(notificationsRepository);
+
+  static TripHistoryController createTripHistoryController() =>
+      TripHistoryController(rideHistoryRepository);
 
   static ImagePickerService createImagePickerService() =>
       ImagePickerServiceImpl();
