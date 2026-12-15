@@ -214,6 +214,26 @@ async function trackingPayload(tripId: string, passengerId: string) {
   );
   const currentIndex = stations.findIndex((s) => s.id === trip.current_station_id);
   const routeShape = await shapeForStations(stations);
+
+  // Both ETAs come from the road graph and are corrected by how this trip is
+  // actually running, the way a routing engine plus a traffic model would.
+  const withCoords = stations.filter((s) => s.lat !== null && s.lng !== null);
+  const bus = trip.location ? { lat: Number(trip.location.lat), lng: Number(trip.location.lng) } : null;
+  const pickupIndex = pickup
+    ? withCoords.findIndex((s) => Math.abs(Number(s.lat) - pickup!.lat) < 1e-6 && Math.abs(Number(s.lng) - pickup!.lng) < 1e-6)
+    : -1;
+  const destination = withCoords.length ? withCoords[withCoords.length - 1] : null;
+  const toPickup = bus && pickup ? await roadLeg([bus, pickup]) : null;
+  const toDestination = bus && destination ? await roadLeg([bus, destination]) : null;
+  const drivenExpected = trip.started_at && withCoords.length && bus
+    ? (await roadLeg([withCoords[0], bus]))?.durationMinutes ?? null
+    : null;
+  const drivenActual = trip.started_at ? (Date.now() - new Date(trip.started_at).getTime()) / 60000 : null;
+  const factor = trafficFactor(drivenExpected, drivenActual);
+  const stopsBeforePickup = pickupIndex >= 0 && currentIndex >= 0 ? Math.max(0, pickupIndex - currentIndex) : 0;
+  const stopsToDestination = currentIndex >= 0 ? Math.max(0, withCoords.length - currentIndex - 1) : Math.max(0, withCoords.length - 1);
+  const etaToPickup = etaMinutes(toPickup, stopsBeforePickup, factor);
+  const etaToDestination = etaMinutes(toDestination, stopsToDestination, factor);
   const currentStation = currentIndex >= 0 ? stations[currentIndex] : null;
   return {
     trip_id: trip.id,
@@ -224,7 +244,7 @@ async function trackingPayload(tripId: string, passengerId: string) {
     location: trip.location,
     pickup,
     distance_km: distance,
-    eta_minutes: distance === null ? null : estimateEtaMinutes(distance),
+    eta_minutes: etaToPickup,
     current_station: currentStation ? { id: currentStation.id, name: currentStation.name } : null,
     stops_remaining: currentIndex >= 0 ? Math.max(0, stations.length - currentIndex - 1) : null,
     stations_total: stations.length,
@@ -237,6 +257,21 @@ async function trackingPayload(tripId: string, passengerId: string) {
       sequence: Number(s.sequence),
       passed: currentIndex >= 0 && Number(s.sequence) <= Number(stations[currentIndex]?.sequence ?? 0),
     })),
+    eta_to_pickup_minutes: etaToPickup,
+    eta_to_destination_minutes: etaToDestination,
+    eta_detail: {
+      source: toPickup || toDestination ? 'osrm' : 'unavailable',
+      road_distance_to_pickup_km: toPickup ? Number(toPickup.distanceKm.toFixed(2)) : null,
+      routing_minutes_to_pickup: toPickup ? Number(toPickup.durationMinutes.toFixed(1)) : null,
+      road_distance_to_destination_km: toDestination ? Number(toDestination.distanceKm.toFixed(2)) : null,
+      routing_minutes_to_destination: toDestination ? Number(toDestination.durationMinutes.toFixed(1)) : null,
+      dwell_seconds_per_stop: DWELL_SECONDS,
+      stops_before_pickup: stopsBeforePickup,
+      stops_to_destination: stopsToDestination,
+      correction_factor: Number(factor.toFixed(2)),
+      driven_expected_minutes: drivenExpected === null ? null : Number(drivenExpected.toFixed(1)),
+      driven_actual_minutes: drivenActual === null ? null : Number(drivenActual.toFixed(1)),
+    },
     fare: myRequest?.fare ?? null,
     seats_available: trip.seats_available,
     my_request: myRequest,
@@ -553,4 +588,43 @@ async function shapeForStations(stations: any[]): Promise<number[][] | null> {
   } catch {
     return null;
   }
+}
+
+/* ---------------- ETA ---------------- */
+
+const DWELL_SECONDS = Number(process.env.ETA_DWELL_SECONDS ?? 25);
+const CORRECTION_MIN = 0.6;
+const CORRECTION_MAX = 2.0;
+
+type RoadLeg = { distanceKm: number; durationMinutes: number };
+
+async function roadLeg(points: { lat: number; lng: number }[]): Promise<RoadLeg | null> {
+  if (points.length < 2) return null;
+  const path = points.map((p) => `${p.lng},${p.lat}`).join(';');
+  const url = `https://router.project-osrm.org/route/v1/driving/${path}?overview=false&steps=false`;
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    const body: any = await response.json();
+    if (body?.code !== 'Ok' || !body.routes?.length) return null;
+    return { distanceKm: body.routes[0].distance / 1000, durationMinutes: body.routes[0].duration / 60 };
+  } catch {
+    return null;
+  }
+}
+
+function trafficFactor(expectedMinutes: number | null | undefined, actualMinutes: number | null | undefined): number {
+  if (!expectedMinutes || expectedMinutes < 0.5 || actualMinutes === null || actualMinutes === undefined) return 1;
+  const raw = actualMinutes / expectedMinutes;
+  return Math.min(CORRECTION_MAX, Math.max(CORRECTION_MIN, raw));
+}
+
+function withFloor(minutes: number | null): number | null {
+  if (minutes === null) return null;
+  return Math.max(1, Math.round(minutes));
+}
+
+function etaMinutes(leg: RoadLeg | null, stopsBefore: number, factor: number): number | null {
+  if (!leg) return null;
+  const dwell = (Math.max(0, stopsBefore) * DWELL_SECONDS) / 60;
+  return withFloor(leg.durationMinutes * factor + dwell);
 }
