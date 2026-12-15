@@ -716,3 +716,26 @@ test('the API sets the browser headers and refuses an unknown origin', async () 
   assert.match(res.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/);
   assert.equal(res.headers.get('access-control-allow-origin'), null, 'an unlisted origin gets no CORS grant');
 });
+
+test('an account that never used the service can be removed, and one with history cannot', async () => {
+  const admin = await login('admin@wasalni.local');
+  const email = `cleanup-${Date.now()}@example.com`;
+  const created = await api('POST', '/auth/register', {
+    body: { role: 'passenger', full_name: 'حساب للتنظيف', email, phone: `010${String(Date.now()).slice(-8)}`, password: 'Wasalni!2026' },
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const id = created.body.data.user.id;
+
+  const removed = await api('DELETE', `/admin/users/${id}`, { token: admin });
+  assert.equal(removed.status, 200, JSON.stringify(removed.body));
+  const list = await api('GET', '/admin/passengers?q=cleanup-', { token: admin });
+  const found = (list.body.data.items ?? []).find((u) => u.id === id);
+  assert.equal(found, undefined, 'the account is gone from the passenger list');
+
+  const sara = await api('GET', '/admin/passengers?q=sara@wasalni.local', { token: admin });
+  const saraRow = (sara.body.data.items ?? [])[0];
+  assert.ok(saraRow, 'sara is listed');
+  const refused = await api('DELETE', `/admin/users/${saraRow.id}`, { token: admin });
+  assert.equal(refused.status, 409);
+  assert.equal(refused.body.error.code, 'account_in_use');
+});

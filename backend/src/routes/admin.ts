@@ -842,6 +842,46 @@ route({
 });
 
 route({
+  method: 'delete',
+  path: '/api/admin/users/:id',
+  tag: 'Admin',
+  summary: 'Delete an account that never used the service',
+  description:
+    'Refused for an admin account, for your own account, and for anyone with a trip, a ride request, a vehicle or a support thread: those hold history the fleet may need. Everything that hangs off the account (sessions, notifications, saved places, documents, chat) goes with it.',
+  auth: 'admin',
+  params: z.object({ id: z.string().uuid() }),
+  handler: async ({ params, user }) => {
+    if (params.id === user!.id) throw badRequest('مش هتقدر تحذف حسابك انت');
+    const target = await one<any>(`select id, role, email, full_name from wasalni.users where id = $1`, [params.id]);
+    if (!target) throw notFound('الحساب غير موجود');
+    if (target.role === 'admin') throw conflict('حساب مدير، مش هيتحذف من هنا', 'account_is_admin');
+    const used = await one<any>(
+      `select
+         (select count(*) from wasalni.trips where driver_id = $1)::int as trips,
+         (select count(*) from wasalni.ride_requests where passenger_id = $1 or driver_id = $1)::int as requests,
+         (select count(*) from wasalni.vehicles where driver_id = $1)::int as vehicles,
+         (select count(*) from wasalni.support_threads where user_id = $1)::int as threads`,
+      [params.id],
+    );
+    const total = Number(used?.trips ?? 0) + Number(used?.requests ?? 0) + Number(used?.vehicles ?? 0) + Number(used?.threads ?? 0);
+    if (total > 0) {
+      throw new ApiError(409, 'account_in_use', 'الحساب عليه رحلات أو عربيات أو محادثات، مش هيتحذف', {
+        trips: used?.trips,
+        requests: used?.requests,
+        vehicles: used?.vehicles,
+        threads: used?.threads,
+      });
+    }
+    await tx(async (c) => {
+      await c.query(`delete from wasalni.verification_codes where user_id = $1`, [params.id]);
+      await c.query(`delete from wasalni.refresh_tokens where user_id = $1`, [params.id]);
+      await c.query(`delete from wasalni.users where id = $1`, [params.id]);
+    });
+    return { deleted: true, id: params.id, email: target.email };
+  },
+});
+
+route({
   method: 'get',
   path: '/api/admin/reports/daily',
   tag: 'Admin',
