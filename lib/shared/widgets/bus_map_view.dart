@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -16,6 +18,9 @@ class BusMapView extends StatefulWidget {
 
   /// The bus of the ride being watched, in real coordinates.
   final LatLng? busPosition;
+
+  /// Which way the bus points, in degrees clockwise from north.
+  final double? busHeading;
   final List<LatLng> routePoints;
   final VoidCallback? onRecenter;
   final String? destination;
@@ -28,6 +33,7 @@ class BusMapView extends StatefulWidget {
     this.busPositions = const [],
     this.routeLine,
     this.busPosition,
+    this.busHeading,
     this.routePoints = const [],
     this.onRecenter,
     this.destination,
@@ -64,6 +70,34 @@ class _BusMapViewState extends State<BusMapView> {
     }
   }
 
+  /// The zoom that makes the whole route fill the frame, worked out from the
+  /// bounds and the space the map actually has, so it never lands half-framed.
+  double _fitZoom(List<LatLng> points, Size size) {
+    if (points.length < 2 || size.width <= 0 || size.height <= 0) return 13.5;
+    var minLat = points.first.latitude, maxLat = points.first.latitude;
+    var minLng = points.first.longitude, maxLng = points.first.longitude;
+    for (final point in points) {
+      if (point.latitude < minLat) minLat = point.latitude;
+      if (point.latitude > maxLat) maxLat = point.latitude;
+      if (point.longitude < minLng) minLng = point.longitude;
+      if (point.longitude > maxLng) maxLng = point.longitude;
+    }
+    const metersPerDegreeLat = 111320.0;
+    final latRadians = (minLat + maxLat) / 2 * math.pi / 180;
+    final heightMeters = (maxLat - minLat) * metersPerDegreeLat;
+    final widthMeters = (maxLng - minLng) * metersPerDegreeLat * math.cos(latRadians);
+    final usableWidth = (size.width - 48).clamp(1.0, double.infinity);
+    final usableHeight = (size.height - 128).clamp(1.0, double.infinity);
+    final zoomX = _zoomFor(widthMeters, usableWidth);
+    final zoomY = _zoomFor(heightMeters, usableHeight);
+    return math.min(zoomX, zoomY).clamp(3.0, 17.5);
+  }
+
+  double _zoomFor(double meters, double pixels) {
+    if (meters <= 1) return 17.5;
+    return math.log(156543.03 * math.cos(26.56 * math.pi / 180) * pixels / meters) / math.ln2;
+  }
+
   @override
   Widget build(BuildContext context) {
     final points = _routePoints;
@@ -71,22 +105,24 @@ class _BusMapViewState extends State<BusMapView> {
       borderRadius: BorderRadius.circular(22),
       child: Stack(
         children: [
-          FlutterMap(
+          LayoutBuilder(
+            builder: (context, constraints) => FlutterMap(
             mapController: _map,
             options: MapOptions(
-              initialCenter: widget.userLocation ??
+              initialCenter: points.length > 1
+                  ? LatLng(
+                      (points.first.latitude + points.last.latitude) / 2,
+                      (points.first.longitude + points.last.longitude) / 2,
+                    )
+                  : widget.userLocation ??
                   (_bus ??
                       (widget.busPositions.isNotEmpty
                           ? widget.busPositions.first
                           : null)) ??
                   (points.isNotEmpty ? points.first : BusMapView._fallbackCenter),
-              initialZoom: 13.5,
+              initialZoom: _fitZoom(points, Size(constraints.maxWidth, constraints.maxHeight)),
               onMapReady: () {
-                if (points.length > 1) {
-                  _frameRoute(points);
-                } else {
-                  _framed = true;
-                }
+                _framed = true;
               },
               interactionOptions:
                   const InteractionOptions(flags: InteractiveFlag.all),
@@ -99,6 +135,7 @@ class _BusMapViewState extends State<BusMapView> {
               if (points.length > 1) ..._progressLayers(points),
               MarkerLayer(markers: _markers()),
             ],
+            ),
           ),
           if (widget.destination != null)
             Positioned(
@@ -145,49 +182,45 @@ class _BusMapViewState extends State<BusMapView> {
     );
   }
 
-  /// The line as two polylines: what the bus has driven, and what is left.
+  /// The line, drawn as a road: a soft casing under a wide core, the travelled
+  /// part in the full colour and the part ahead in a light tint of it.
   List<Widget> _progressLayers(List<LatLng> points) {
+    const travelled = Color(0xFFFF6500);
+    const aheadColor = Color(0xFFFFC79B);
     final bus = _bus;
     final route = widget.routeLine;
+    final behind = <LatLng>[];
+    final ahead = <LatLng>[];
     if (route == null || bus == null) {
-      return [
-        PolylineLayer(
-          polylines: [
-            Polyline(
-                points: points,
-                color: const Color(0xFFFF6500),
-                strokeWidth: 5),
-          ],
-        ),
-      ];
+      ahead.addAll(points);
+    } else {
+      final (rawBehind, rawAhead) =
+          route.splitAt(RoutePoint(bus.latitude, bus.longitude));
+      behind.addAll([for (final p in rawBehind) LatLng(p.lat, p.lng)]);
+      ahead.addAll([for (final p in rawAhead) LatLng(p.lat, p.lng)]);
     }
-    final (behind, ahead) =
-        route.splitAt(RoutePoint(bus.latitude, bus.longitude));
     return [
       PolylineLayer(
         polylines: [
           Polyline(
-              points: points, color: const Color(0xFFB9C0CC), strokeWidth: 6),
+            points: points,
+            color: Colors.white.withValues(alpha: .92),
+            strokeWidth: 11,
+            borderStrokeWidth: 1,
+            borderColor: const Color(0x1A000000),
+          ),
         ],
       ),
-      if (behind.length > 1)
-        PolylineLayer(
-          polylines: [
-            Polyline(
-              points: [for (final p in behind) LatLng(p.lat, p.lng)],
-              color: const Color(0xFFFF6500),
-              strokeWidth: 6,
-            ),
-          ],
-        ),
       if (ahead.length > 1)
         PolylineLayer(
           polylines: [
-            Polyline(
-              points: [for (final p in ahead) LatLng(p.lat, p.lng)],
-              color: const Color(0xFFFFB27A),
-              strokeWidth: 5,
-            ),
+            Polyline(points: ahead, color: aheadColor, strokeWidth: 7),
+          ],
+        ),
+      if (behind.length > 1)
+        PolylineLayer(
+          polylines: [
+            Polyline(points: behind, color: travelled, strokeWidth: 7),
           ],
         ),
     ];
@@ -200,27 +233,25 @@ class _BusMapViewState extends State<BusMapView> {
 
     if (stops.isEmpty && points.length > 1) {
       markers
-        ..add(_endpointMarker(
-            points.first, const Color(0xFF16A34A), Icons.play_arrow_rounded))
-        ..add(_endpointMarker(
-            points.last, const Color(0xFF111827), Icons.flag_rounded));
+        ..add(_startMarker(points.first))
+        ..add(_endMarker(points.last));
     }
 
     for (final stop in stops) {
       markers.add(
         Marker(
           point: LatLng(stop.lat, stop.lng),
-          width: 18,
-          height: 18,
+          width: 14,
+          height: 14,
           child: Container(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: stop.passed ? const Color(0xFFB9C0CC) : Colors.white,
+              color: stop.passed ? const Color(0xFF98A2B3) : Colors.white,
               border: Border.all(
                 color: stop.passed
-                    ? const Color(0xFFB9C0CC)
+                    ? const Color(0xFF98A2B3)
                     : const Color(0xFFFF6500),
-                width: 3,
+                width: 2.5,
               ),
             ),
           ),
@@ -229,10 +260,8 @@ class _BusMapViewState extends State<BusMapView> {
     }
     if (stops.isNotEmpty) {
       markers
-        ..add(_endpointMarker(LatLng(stops.first.lat, stops.first.lng),
-            const Color(0xFF16A34A), Icons.play_arrow_rounded))
-        ..add(_endpointMarker(LatLng(stops.last.lat, stops.last.lng),
-            const Color(0xFF111827), Icons.flag_rounded));
+        ..add(_startMarker(LatLng(stops.first.lat, stops.first.lng)))
+        ..add(_endMarker(LatLng(stops.last.lat, stops.last.lng)));
     }
 
     for (final position in widget.busPositions) {
@@ -246,47 +275,75 @@ class _BusMapViewState extends State<BusMapView> {
       markers.add(
         Marker(
           point: widget.userLocation!,
-          width: 48,
-          height: 48,
-          child: const Icon(Icons.my_location,
-              color: Color(0xFFFF6500), size: 38),
+          width: 26,
+          height: 26,
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xFF2E90FA),
+              border: Border.all(color: Colors.white, width: 2.5),
+            ),
+          ),
         ),
       );
     }
     return markers;
   }
 
+  /// The bus: small, on the line, pointing the way it drives.
   Marker _busMarker(LatLng position) => Marker(
-        point: position,
-        width: 44,
-        height: 44,
-        child: const Icon(Icons.directions_bus,
-            color: Color(0xFFFF6500), size: 38),
-      );
-
-  Marker _endpointMarker(LatLng point, Color color, IconData icon) => Marker(
-        point: point,
-        width: 30,
-        height: 30,
-        child: Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color,
-            boxShadow: [
-              BoxShadow(
-                  color: Colors.black.withValues(alpha: .22), blurRadius: 5),
-            ],
-          ),
-          child: Icon(icon, color: Colors.white, size: 18),
+    point: position,
+    width: 34,
+    height: 34,
+    child: Transform.rotate(
+      angle: (widget.busHeading ?? 0) * math.pi / 180,
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: .22), blurRadius: 4),
+          ],
         ),
-      );
+        padding: const EdgeInsets.all(3),
+        child: const Icon(Icons.navigation_rounded, color: Color(0xFFFF6500), size: 20),
+      ),
+    ),
+  );
+
+  /// Where the line starts: a small quiet dot.
+  Marker _startMarker(LatLng point) => Marker(
+    point: point,
+    width: 18,
+    height: 18,
+    child: Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFF12B76A),
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 3),
+        ],
+      ),
+    ),
+  );
+
+  /// Where it ends: a small pin.
+  Marker _endMarker(LatLng point) => Marker(
+    point: point,
+    width: 22,
+    height: 30,
+    child: const Icon(Icons.place_rounded, color: Color(0xFF101828), size: 26),
+  );
 
   void _frameRoute(List<LatLng> points) {
+    if (points.length < 2) return;
     _framed = true;
     _map.fitCamera(
       CameraFit.bounds(
         bounds: LatLngBounds.fromPoints(points),
-        padding: const EdgeInsets.all(40),
+        padding: const EdgeInsets.fromLTRB(24, 84, 24, 44),
+        maxZoom: 17,
       ),
     );
   }

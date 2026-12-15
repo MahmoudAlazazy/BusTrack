@@ -18,6 +18,7 @@ class RideTracking {
     required this.locationStale,
     this.lat,
     this.lng,
+    this.heading,
     this.etaMinutes,
     this.distanceKm,
     this.currentStationName,
@@ -45,6 +46,9 @@ class RideTracking {
   final String model;
   final double? lat;
   final double? lng;
+
+  /// Which way the bus is pointing, in degrees clockwise from north.
+  final double? heading;
 
   /// The last position the driver sent is old enough that the bus may have moved.
   final bool locationStale;

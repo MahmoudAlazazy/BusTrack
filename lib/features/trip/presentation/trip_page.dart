@@ -107,6 +107,7 @@ class _TripPageState extends State<TripPage> {
                       busPosition: ride?.lat != null && ride?.lng != null
                           ? LatLng(ride!.lat!, ride.lng!)
                           : null,
+                      busHeading: ride?.heading,
                     ),
                   ),
                   Positioned(
@@ -124,8 +125,8 @@ class _TripPageState extends State<TripPage> {
                     child: Center(child: _StationBanner(stationName: ride?.currentStationName)),
                   ),
                   Positioned(
-                    left: constraints.maxWidth * .59,
-                    top: mapHeight * .49,
+                    right: 14,
+                    bottom: 12,
                     child: _DistanceBadge(km: ride?.distanceKm),
                   ),
                 ],

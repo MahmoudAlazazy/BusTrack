@@ -74,6 +74,7 @@ class TripApiRepository implements TripRepository {
       model: _text(bus['model']),
       lat: _number(location['lat']),
       lng: _number(location['lng']),
+      heading: _number(location['heading']),
       locationStale: location['stale'] == true,
       etaMinutes: _whole(data['eta_minutes']),
       distanceKm: _number(data['distance_km']),
