@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../history/domain/entities/ride_history_item.dart';
+import '../../history/presentation/trip_date_format.dart';
 import '../../history/presentation/trip_history_controller.dart';
 
 enum TripStatus { completed, ongoing, cancelled }
@@ -18,7 +19,10 @@ class Trip {
 }
 
 class TripHistoryPage extends StatefulWidget {
-  const TripHistoryPage({super.key});
+  const TripHistoryPage({super.key, this.controller});
+
+  /// Lets a test hand in its own controller; the app always builds the real one.
+  final TripHistoryController? controller;
 
   @override
   State<TripHistoryPage> createState() => _TripHistoryPageState();
@@ -29,7 +33,7 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
   static const _orange = Color(0xFFFF6A00);
 
   late final TripHistoryController _controller =
-      AppDependencies.createTripHistoryController();
+      widget.controller ?? AppDependencies.createTripHistoryController();
 
   @override
   void initState() {
@@ -54,8 +58,8 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
 
   Trip _toTrip(RideHistoryItem item) {
     final local = item.createdAt;
-    final date = '${local.day}/${local.month}/${local.year}';
-    final time = '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    final date = TripDateFormat.day(local);
+    final time = TripDateFormat.clock(local);
     final status = item.isCompleted
         ? TripStatus.completed
         : item.status == 'accepted' || item.status == 'pending'
@@ -64,7 +68,7 @@ class _TripHistoryPageState extends State<TripHistoryPage> {
     return Trip(
       date,
       time,
-      (item.distanceKm ?? 0).toStringAsFixed(1),
+      item.distanceKm == null ? '—' : item.distanceKm!.toStringAsFixed(1),
       item.fare.toStringAsFixed(0),
       status,
     );
