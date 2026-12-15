@@ -21,6 +21,9 @@ import 'package:bustrcker/features/trip/domain/usecases/watch_ride.dart';
 import 'package:bustrcker/features/trip/presentation/ride_controller.dart';
 import 'package:bustrcker/features/trip/presentation/trip_page.dart';
 import 'package:bustrcker/features/history/data/repositories/ride_history_api_repository.dart';
+import 'package:bustrcker/features/notifications/data/repositories/notifications_api_repository.dart';
+import 'package:bustrcker/features/notifications/presentation/notifications_controller.dart';
+import 'package:bustrcker/features/notifications/presentation/notifications_page.dart';
 
 const _shotKey = Key('shot');
 
@@ -91,6 +94,7 @@ void main() {
     final client = _LivePayloads({
       '/track': '/tmp/live/tracking.json',
       '/passenger/history': '/tmp/live/history.json',
+      '/notifications': '/tmp/live/notifications.json',
     });
     final api = ApiClient(httpClient: client, baseUrl: 'https://live.test/api/v1');
     final repository = TripApiRepository(api);
@@ -139,6 +143,52 @@ void main() {
       final image = await boundary.toImage(pixelRatio: 2);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       File('/tmp/live_tracking.png').writeAsBytesSync(data!.buffer.asUint8List());
+      image.dispose();
+    });
+
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    // The notifications screen, from the same captured payload.
+    final notifications = NotificationsController(
+      NotificationsApiRepository(api),
+    );
+    addTearDown(notifications.dispose);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _shotKey,
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          theme: base.copyWith(
+            textTheme: base.textTheme.apply(
+              fontFamily: 'Roboto',
+              fontFamilyFallback: const ['NotoSansArabic'],
+            ),
+          ),
+          home: NotificationsPage(controller: notifications),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(notifications.items, isNotEmpty);
+    expect(tester.takeException(), isNull);
+
+    final notificationsBoundary =
+        tester.renderObject<RenderRepaintBoundary>(find.byKey(_shotKey));
+    await tester.runAsync(() async {
+      final image = await notificationsBoundary.toImage(pixelRatio: 2);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('/tmp/live_notifications.png')
+          .writeAsBytesSync(data!.buffer.asUint8List());
       image.dispose();
     });
 

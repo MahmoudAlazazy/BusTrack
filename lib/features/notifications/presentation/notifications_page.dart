@@ -9,7 +9,10 @@ import 'notifications_controller.dart';
 const _orange = Color(0xFFFF6500);
 
 class NotificationsPage extends StatefulWidget {
-  const NotificationsPage({super.key});
+  const NotificationsPage({super.key, this.controller});
+
+  /// Injected by the render harness; the app builds its own.
+  final NotificationsController? controller;
 
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
@@ -17,7 +20,7 @@ class NotificationsPage extends StatefulWidget {
 
 class _NotificationsPageState extends State<NotificationsPage> {
   late final NotificationsController _controller =
-      AppDependencies.createNotificationsController();
+      widget.controller ?? AppDependencies.createNotificationsController();
 
   @override
   void initState() {
@@ -29,7 +32,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   void dispose() {
     _controller.removeListener(_onControllerChanged);
-    _controller.dispose();
+    // A controller handed in by a harness is the harness's to dispose.
+    if (widget.controller == null) _controller.dispose();
     super.dispose();
   }
 
@@ -75,18 +79,27 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   padding: EdgeInsets.only(top: 40),
                   child: Center(child: CircularProgressIndicator()),
                 ),
+              // The cards are the same cards; the list scrolls, so an account
+              // with twenty notifications can still reach the last one.
               if (hasNotifications)
-                for (final notification in notifications)
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _controller.markRead(notification),
-                    child: _NotificationCard(
-                      title: notification.title,
-                      subtitle: notification.message,
-                      time: notification.unread ? 'جديد' : '',
-                      color: notification.unread ? _orange : Colors.green,
-                    ),
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      for (final notification in notifications)
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _controller.markRead(notification),
+                          child: _NotificationCard(
+                            title: notification.title,
+                            subtitle: notification.message,
+                            time: notification.unread ? 'جديد' : '',
+                            color: notification.unread ? _orange : Colors.green,
+                          ),
+                        ),
+                    ],
                   ),
+                ),
               if (!hasNotifications)
                 const Expanded(child: _EmptyNotifications()),
             ],
