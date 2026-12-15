@@ -28,12 +28,33 @@ import 'package:bustrcker/features/trip/presentation/trip_completed_page.dart';
 import 'package:bustrcker/features/trip/presentation/trip_flow_pages.dart';
 import 'package:bustrcker/features/trip/presentation/trip_page.dart';
 import 'package:bustrcker/features/trip/presentation/trip_rating_controller.dart';
+import 'package:bustrcker/features/trip/domain/entities/route_line.dart';
+
+import 'fixtures/route_r1.dart';
 import 'package:bustrcker/features/trip/presentation/trip_request_controller.dart';
 import 'package:bustrcker/features/trip/domain/usecases/load_completed_ride.dart';
 import 'package:bustrcker/features/history/domain/entities/ride_history_item.dart';
 import 'package:bustrcker/features/history/domain/repositories/ride_history_repository.dart';
 
 class _FakeTrips implements TripRepository {
+  /// Where the bus sits on the line, 0 at the first point and 1 at the last.
+  double busFraction = 0.15;
+
+  List<double> get _busPoint => r1Shape[(busFraction * (r1Shape.length - 1)).round()];
+
+  RouteLine get _line => RouteLine(
+    shape: [for (final p in r1Shape) RoutePoint(p[0], p[1])],
+    stops: [
+      for (var i = 0; i < r1Stops.length; i++)
+        RouteStop(
+          name: r1Stops[i][0] as String,
+          lat: r1Stops[i][1] as double,
+          lng: r1Stops[i][2] as double,
+          passed: i <= (busFraction * (r1Stops.length - 1)).floor(),
+        ),
+    ],
+  );
+
   _FakeTrips({this.accepted = false, this.status = 'scheduled'});
 
   final bool accepted;
@@ -65,8 +86,9 @@ class _FakeTrips implements TripRepository {
         plate: 'أ ب ج 1234',
         model: 'تويوتا كوستر',
         locationStale: false,
-        lat: 26.5591,
-        lng: 31.6948,
+        lat: _busPoint[0],
+        lng: _busPoint[1],
+        routeLine: _line,
         etaMinutes: 5,
         distanceKm: 1.5,
         currentStationName: 'جامعة القاهرة',
@@ -229,5 +251,31 @@ void main() {
       TripCompletedPage(controller: rating, ride: ride),
       '/tmp/flow_6_completed.png',
     );
+  });
+
+  testWidgets('7 the route line with the bus early on', (tester) async {
+    final repository = _FakeTrips(accepted: true, status: 'active')..busFraction = 0.15;
+    final controller = RideController(
+      WatchRide(repository),
+      CancelRequest(repository),
+      LoadCompletedRide(_FakeHistory()),
+      tripId: 'trip-1',
+      requestId: 'request-1',
+    );
+    addTearDown(controller.dispose);
+    await render(tester, TripPage(controller: controller), '/tmp/route_a.png');
+  });
+
+  testWidgets('8 the same trip, bus further along', (tester) async {
+    final repository = _FakeTrips(accepted: true, status: 'active')..busFraction = 0.78;
+    final controller = RideController(
+      WatchRide(repository),
+      CancelRequest(repository),
+      LoadCompletedRide(_FakeHistory()),
+      tripId: 'trip-1',
+      requestId: 'request-1',
+    );
+    addTearDown(controller.dispose);
+    await render(tester, TripPage(controller: controller), '/tmp/route_b.png');
   });
 }

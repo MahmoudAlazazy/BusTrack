@@ -1,4 +1,5 @@
 import 'bus_request.dart';
+import 'route_line.dart';
 
 /// What the passenger tracker shows for a ride a driver accepted: the route,
 /// the bus, the driver, where the bus is now and how far it is from the pickup.
@@ -24,9 +25,13 @@ class RideTracking {
     this.fare,
     this.driverRating,
     this.requestStatus = RideRequestStatus.unknown,
+    this.routeLine,
   });
 
   final String tripId;
+
+  /// The road line the bus drives, with its stops and which ones are behind it.
+  final RouteLine? routeLine;
 
   /// The trip state on the server: scheduled, active or completed.
   final String status;

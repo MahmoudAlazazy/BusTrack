@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 
 import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -100,7 +101,14 @@ class _TripPageState extends State<TripPage> {
               height: mapHeight,
               child: Stack(
                 children: [
-                  const Positioned.fill(child: BusMapView()),
+                  Positioned.fill(
+                    child: BusMapView(
+                      routeLine: ride?.routeLine,
+                      busPosition: ride?.lat != null && ride?.lng != null
+                          ? LatLng(ride!.lat!, ride.lng!)
+                          : null,
+                    ),
+                  ),
                   Positioned(
                     top: 54,
                     left: 14,
@@ -114,16 +122,6 @@ class _TripPageState extends State<TripPage> {
                     left: 0,
                     right: 0,
                     child: Center(child: _StationBanner(stationName: ride?.currentStationName)),
-                  ),
-                  Positioned(
-                    left: constraints.maxWidth * .50,
-                    top: mapHeight * .58,
-                    child: _BusMarker(),
-                  ),
-                  Positioned(
-                    left: constraints.maxWidth * .13,
-                    top: mapHeight * .60,
-                    child: _UserMarker(),
                   ),
                   Positioned(
                     left: constraints.maxWidth * .59,

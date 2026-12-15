@@ -1,5 +1,6 @@
 import '../../domain/entities/bus_request.dart';
 import '../../domain/entities/ride_tracking.dart';
+import '../../domain/entities/route_line.dart';
 import '../../domain/repositories/trip_repository.dart';
 import '../../../../core/network/api_client.dart';
 
@@ -81,6 +82,7 @@ class TripApiRepository implements TripRepository {
       fare: _number(data['fare']),
       driverRating: _number(driver['rating']),
       requestStatus: _status(myRequest['status'] as String?),
+      routeLine: _routeLine(data),
     );
   }
 
@@ -124,5 +126,31 @@ class TripApiRepository implements TripRepository {
     }
     // No matching route: the server still accepts a request without a station.
     return null;
+  }
+
+  /// The route's road line and stops. Null when the server has no geometry yet,
+  /// so the map can fall back instead of drawing something invented.
+  RouteLine? _routeLine(Map<String, dynamic> data) {
+    final shapeRaw = data['route_shape'];
+    final stopsRaw = data['stations'];
+    final shape = <RoutePoint>[
+      if (shapeRaw is List)
+        for (final point in shapeRaw)
+          if (point is List && point.length >= 2 && _number(point[0]) != null && _number(point[1]) != null)
+            RoutePoint(_number(point[0])!, _number(point[1])!),
+    ];
+    final stops = <RouteStop>[
+      if (stopsRaw is List)
+        for (final raw in stopsRaw)
+          if (raw is Map && _number(raw['lat']) != null && _number(raw['lng']) != null)
+            RouteStop(
+              name: _text(raw['name']),
+              lat: _number(raw['lat'])!,
+              lng: _number(raw['lng'])!,
+              passed: raw['passed'] == true,
+            ),
+    ];
+    if (shape.isEmpty && stops.isEmpty) return null;
+    return RouteLine(shape: shape, stops: stops);
   }
 }
