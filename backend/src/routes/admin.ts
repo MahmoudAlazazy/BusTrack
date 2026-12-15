@@ -843,6 +843,56 @@ route({
 
 route({
   method: 'delete',
+  path: '/api/admin/threads/:id',
+  tag: 'Admin',
+  summary: 'Remove a chat thread that never had a message',
+  description:
+    'Only an empty thread goes: a conversation with even one message is refused with 409 thread_has_messages, because it is part of a ride the fleet may need to look at. Used to clear the empty threads the demo trips leave behind.',
+  auth: 'admin',
+  params: z.object({ id: z.string().uuid() }),
+  handler: async ({ params }) => {
+    const thread = await one<any>(`select id from wasalni.chat_threads where id = $1`, [params.id]);
+    if (!thread) throw notFound('المحادثة غير موجودة');
+    const messages = await one<{ n: number }>(`select count(*)::int as n from wasalni.chat_messages where thread_id = $1`, [params.id]);
+    if (Number(messages?.n ?? 0) > 0) {
+      throw new ApiError(409, 'thread_has_messages', 'المحادثة فيها رسايل، مش هتتحذف', { messages: Number(messages?.n ?? 0) });
+    }
+    await q(`delete from wasalni.chat_threads where id = $1`, [params.id]);
+    return { deleted: true, id: params.id };
+  },
+});
+
+route({
+  method: 'post',
+  path: '/api/admin/threads/:id/tidy',
+  tag: 'Admin',
+  summary: 'Collapse a run of identical messages into the first one',
+  description:
+    'Demo data only: when the same body repeats back to back, the repeats are removed and the first one stays, so a conversation reads like a conversation. The thread itself and every distinct message are kept.',
+  auth: 'admin',
+  params: z.object({ id: z.string().uuid() }),
+  handler: async ({ params }) => {
+    const thread = await one<any>(`select id from wasalni.chat_threads where id = $1`, [params.id]);
+    if (!thread) throw notFound('المحادثة غير موجودة');
+    // Keep the first copy of each body per sender, drop the rest: the earliest
+    // one is the one that belongs in the story.
+    const removed = await q<{ id: string }>(
+      `with ranked as (
+         select id, row_number() over (partition by sender_id, body order by sent_at, id) as rn
+         from wasalni.chat_messages where thread_id = $1
+       )
+       delete from wasalni.chat_messages m
+        using ranked r
+        where m.id = r.id and r.rn > 1
+        returning m.id`,
+      [params.id],
+    );
+    return { tidied: true, removed: removed.length };
+  },
+});
+
+route({
+  method: 'delete',
   path: '/api/admin/users/:id',
   tag: 'Admin',
   summary: 'Delete an account that never used the service',

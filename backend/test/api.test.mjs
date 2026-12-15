@@ -739,3 +739,28 @@ test('an account that never used the service can be removed, and one with histor
   assert.equal(refused.status, 409);
   assert.equal(refused.body.error.code, 'account_in_use');
 });
+
+test('an empty chat thread can be removed, one with messages cannot, and repeats collapse', async () => {
+  const admin = await login('admin@wasalni.local');
+  const sara = await login('sara@wasalni.local');
+  const driver = await login('driver1@wasalni.local');
+
+  const threads = await api('GET', '/threads', { token: driver });
+  const withMessages = (threads.body.data.items ?? []).find((t) => t.last_message);
+  assert.ok(withMessages, 'a thread with messages exists');
+  const refused = await api('DELETE', `/admin/threads/${withMessages.id}`, { token: admin });
+  assert.equal(refused.status, 409);
+  assert.equal(refused.body.error.code, 'thread_has_messages');
+
+  // Post three identical messages, then tidy: two go, one stays.
+  for (let i = 0; i < 3; i++) {
+    const posted = await api('POST', `/threads/${withMessages.id}/messages`, { token: driver, body: { body: 'اختبار التكرار' } });
+    assert.equal(posted.status, 200, JSON.stringify(posted.body));
+  }
+  const tidied = await api('POST', `/admin/threads/${withMessages.id}/tidy`, { token: admin });
+  assert.equal(tidied.status, 200, JSON.stringify(tidied.body));
+  assert.equal(tidied.body.data.removed, 2, 'the second and third copies are removed');
+  const after = await api('GET', `/threads/${withMessages.id}/messages`, { token: driver });
+  const copies = (after.body.data.items ?? []).filter((m) => m.body === 'اختبار التكرار');
+  assert.equal(copies.length, 1, 'one copy of the repeated message is left');
+});
