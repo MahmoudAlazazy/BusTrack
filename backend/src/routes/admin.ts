@@ -593,6 +593,7 @@ route({
       [params.id, body.name ?? null, body.lat !== undefined, body.lat ?? null, body.lng ?? null, body.sequence ?? null],
     );
     if (!row) throw notFound('المحطة غير موجودة');
+    await q(`delete from wasalni.route_shapes where station_ids like '%' || $1 || '%'`, [row.id]);
     return { station: { id: row.id, route_id: row.route_id, name: row.name, lat: row.lat === null ? null : Number(row.lat), lng: row.lng === null ? null : Number(row.lng), sequence: Number(row.sequence) } };
   },
 });
@@ -605,8 +606,9 @@ route({
   auth: 'admin',
   params: z.object({ id: z.string().uuid() }),
   handler: async ({ params }) => {
-    const row = await one(`delete from wasalni.stations where id = $1 returning id`, [params.id]);
+    const row = await one<any>(`delete from wasalni.stations where id = $1 returning id`, [params.id]);
     if (!row) throw notFound('المحطة غير موجودة');
+    await q(`delete from wasalni.route_shapes where station_ids like '%' || $1 || '%'`, [params.id]);
     return { deleted: true };
   },
 });
