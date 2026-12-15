@@ -7,6 +7,11 @@ import '../../features/transport/domain/entities/bus.dart';
 
 class BusMapView extends StatelessWidget {
   final List<Bus> buses;
+
+  /// Where the buses actually are, from the API. Empty means nothing to draw:
+  /// the map never invents a position.
+  final List<LatLng> busPositions;
+  final List<LatLng> routePoints;
   final VoidCallback? onRecenter;
   final String? destination;
   final LatLng? userLocation;
@@ -15,13 +20,16 @@ class BusMapView extends StatelessWidget {
   const BusMapView({
     super.key,
     this.buses = const [],
+    this.busPositions = const [],
+    this.routePoints = const [],
     this.onRecenter,
     this.destination,
     this.userLocation,
     this.showRecenter = true,
   });
 
-  static const _cairo = LatLng(30.0444, 31.2357);
+  /// Only used when there is nothing to show yet, so the map has a centre.
+  static const _fallbackCenter = LatLng(26.5591, 31.6948);
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +39,9 @@ class BusMapView extends StatelessWidget {
         children: [
           FlutterMap(
             options: MapOptions(
-              initialCenter: userLocation ?? _cairo,
+              initialCenter: userLocation ??
+                  (busPositions.isNotEmpty ? busPositions.first : null) ??
+                  (routePoints.isNotEmpty ? routePoints.first : _fallbackCenter),
               initialZoom: 13.5,
               interactionOptions: InteractionOptions(
                 flags: InteractiveFlag.all,
@@ -42,19 +52,16 @@ class BusMapView extends StatelessWidget {
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.bus.tracker',
               ),
-              PolylineLayer(
-                polylines: [
-                  Polyline(
-                    points: const [
-                      LatLng(30.035, 31.220),
-                      LatLng(30.047, 31.238),
-                      LatLng(30.060, 31.250),
-                    ],
-                    color: const Color(0xFFFF6500),
-                    strokeWidth: 5,
-                  ),
-                ],
-              ),
+              if (routePoints.length > 1)
+                PolylineLayer(
+                  polylines: [
+                    Polyline(
+                      points: routePoints,
+                      color: const Color(0xFFFF6500),
+                      strokeWidth: 5,
+                    ),
+                  ],
+                ),
               MarkerLayer(markers: _markers()),
             ],
           ),
@@ -105,38 +112,34 @@ class BusMapView extends StatelessWidget {
   }
 
   List<Marker> _markers() {
-    const positions = [
-      LatLng(30.050, 31.218),
-      LatLng(30.061, 31.244),
-      LatLng(30.032, 31.252),
-      LatLng(30.071, 31.229),
+    final markers = <Marker>[
+      for (final position in busPositions)
+        Marker(
+          point: position,
+          width: 44,
+          height: 44,
+          child: const Icon(
+            Icons.directions_bus,
+            color: Color(0xFFFF6500),
+            size: 38,
+          ),
+        ),
     ];
-    final busMarkers = List.generate(buses.isEmpty ? 3 : buses.length, (i) {
-      return Marker(
-        point: positions[i % positions.length],
-        width: 44,
-        height: 44,
-        child: const Icon(
-          Icons.directions_bus,
-          color: Color(0xFFFF6500),
-          size: 38,
+    if (userLocation != null) {
+      markers.add(
+        Marker(
+          point: userLocation!,
+          width: 48,
+          height: 48,
+          child: const Icon(
+            Icons.my_location,
+            color: Color(0xFFFF6500),
+            size: 38,
+          ),
         ),
       );
-    });
-    if (userLocation == null) return busMarkers;
-    return [
-      ...busMarkers,
-      Marker(
-        point: userLocation!,
-        width: 48,
-        height: 48,
-        child: const Icon(
-          Icons.my_location,
-          color: Color(0xFFFF6500),
-          size: 38,
-        ),
-      ),
-    ];
+    }
+    return markers;
   }
 }
 

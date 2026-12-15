@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../transport/presentation/live_bus_map.dart';
 
 import 'trip_completed_page.dart';
-import '../../../shared/widgets/bus_map_view.dart';
 
 class TripPage extends StatefulWidget {
   const TripPage({super.key});
@@ -54,7 +54,7 @@ class _TripPageState extends State<TripPage> {
               height: mapHeight,
               child: Stack(
                 children: [
-                  const Positioned.fill(child: BusMapView()),
+                  const Positioned.fill(child: LiveBusMap()),
                   Positioned(
                     top: 54,
                     left: 14,

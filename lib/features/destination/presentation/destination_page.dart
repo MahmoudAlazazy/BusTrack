@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../transport/presentation/live_bus_map.dart';
 import '../../../core/di/app_dependencies.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../shared/widgets/bus_map_view.dart';
 import '../../transport/domain/entities/bus.dart';
 import '../../transport/presentation/bus_details_page.dart';
 import '../../notifications/presentation/notifications_page.dart';
@@ -262,7 +262,7 @@ class _DestinationState extends State<DestinationPage>
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: BusMapView(
+                    child: LiveBusMap(
                       key: ValueKey(_currentLocation),
                       userLocation: _currentLocation,
                       onRecenter: () =>

@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../transport/presentation/live_bus_map.dart';
 import '../domain/entities/bus_request.dart';
 import '../domain/repositories/trip_repository.dart';
 import 'trip_page.dart';
 import 'trip_request_controller.dart';
-import '../../../shared/widgets/bus_map_view.dart';
 
 const _orange = Color(0xFFFF6500);
 
@@ -100,7 +100,7 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                 child: Stack(
                   children: [
                     const Positioned.fill(
-                      child: BusMapView(showRecenter: false),
+                      child: LiveBusMap(showRecenter: false),
                     ),
                     Positioned(
                       top: 30,
@@ -368,7 +368,7 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
                 child: Stack(
                   children: [
                     const Positioned.fill(
-                      child: BusMapView(showRecenter: false),
+                      child: LiveBusMap(showRecenter: false),
                     ),
                     Positioned(
                       top: 32,

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../transport/presentation/live_bus_map.dart';
 
 import '../../trip/presentation/trip_flow_pages.dart';
 import '../domain/entities/bus.dart';
-import '../../../shared/widgets/bus_map_view.dart';
 import '../../home/presentation/home_page.dart';
 
 class BusDetailsPage extends StatelessWidget {
@@ -228,7 +228,7 @@ class _RouteMap extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      const BusMapView(),
+      const LiveBusMap(),
       Positioned(
         top: 78,
         right: 70,
