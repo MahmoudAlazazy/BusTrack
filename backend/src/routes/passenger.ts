@@ -8,6 +8,7 @@ import {
   expireStaleRequests,
   fareFor,
   haversineKm,
+  historyFactor,
   listRideRequests,
   listTrips,
   loadRideRequest,
@@ -234,19 +235,39 @@ async function trackingPayload(tripId: string, passengerId: string) {
     ? (await roadLeg([withCoords[0], bus]))?.durationMinutes ?? null
     : null;
   const drivenActual = trip.started_at ? (Date.now() - new Date(trip.started_at).getTime()) / 60000 : null;
-  const factor = trafficFactor(drivenExpected, drivenActual);
+  const liveFactor = trafficFactor(drivenExpected, drivenActual);
   const stopsBeforePickup = pickupIndex >= 0 && currentIndex >= 0 ? Math.max(0, pickupIndex - currentIndex) : 0;
   const stopsToDestination = currentIndex >= 0 ? Math.max(0, withCoords.length - currentIndex - 1) : Math.max(0, withCoords.length - 1);
-  // Speed first (his own GPS), then the road graph, then the learned factor.
+  // The stretches still ahead, so the ratio learned on this route at this hour
+  // and day type can be read for exactly those stretches.
+  const legsBetween = (from: number, to: number) => {
+    const legs: { fromStationId: string; toStationId: string }[] = [];
+    for (let i = Math.max(0, from); i < to; i++) {
+      const a = withCoords[i];
+      const b = withCoords[i + 1];
+      if (a && b) legs.push({ fromStationId: a.id, toStationId: b.id });
+    }
+    return legs;
+  };
+  const learnedToPickup = pickupIndex > currentIndex ? await historyFactor(legsBetween(currentIndex, pickupIndex)) : null;
+  const learnedToDestination = withCoords.length > 1
+    ? await historyFactor(legsBetween(currentIndex, withCoords.length - 1))
+    : null;
+  // Learned history first, then how this trip is running right now, then the
+  // road graph's own duration untouched.
+  const pickupFactor = learnedToPickup ? clampFactor(learnedToPickup.factor) : liveFactor;
+  const destinationFactor = learnedToDestination ? clampFactor(learnedToDestination.factor) : liveFactor;
+  const factorSource = learnedToPickup ? 'history' : liveFactor === 1 ? 'none' : 'live';
+  // Speed first (his own GPS), then the road graph corrected by that factor.
   const travelToPickup = !stale && speed && alongToPickup !== null
     ? (alongToPickup / speed.kmh) * 60
     : toPickup
-      ? toPickup.durationMinutes * factor
+      ? toPickup.durationMinutes * pickupFactor
       : null;
   const travelToDestination = !stale && speed && alongToDestination !== null
     ? (alongToDestination / speed.kmh) * 60
     : toDestination
-      ? toDestination.durationMinutes * factor
+      ? toDestination.durationMinutes * destinationFactor
       : null;
   const etaToPickup = stale || travelToPickup === null ? null : withFloor(travelToPickup + (Math.max(0, stopsBeforePickup) * DWELL_SECONDS) / 60);
   const etaToDestination = stale || travelToDestination === null ? null : withFloor(travelToDestination + (Math.max(0, stopsToDestination) * DWELL_SECONDS) / 60);
@@ -284,7 +305,12 @@ async function trackingPayload(tripId: string, passengerId: string) {
       dwell_seconds_per_stop: DWELL_SECONDS,
       stops_before_pickup: stopsBeforePickup,
       stops_to_destination: stopsToDestination,
-      correction_factor: Number(factor.toFixed(2)),
+      correction_factor: Number(pickupFactor.toFixed(2)),
+      correction_factor_to_destination: Number(destinationFactor.toFixed(2)),
+      live_correction_factor: Number(liveFactor.toFixed(2)),
+      history_factor: learnedToPickup ? Number(learnedToPickup.factor.toFixed(2)) : null,
+      history_samples: learnedToPickup ? learnedToPickup.samples : 0,
+      factor_source: factorSource,
       location_stale: stale,
       gps_speed_kmh: speed ? Number(speed.kmh.toFixed(1)) : null,
       gps_speed_samples: speed ? speed.samples : 0,
@@ -632,6 +658,13 @@ async function roadLeg(points: { lat: number; lng: number }[]): Promise<RoadLeg 
   } catch {
     return null;
   }
+}
+
+/// A learned ratio is held inside the same band as the live one, so a single
+/// strange observation cannot throw the ETA off the road.
+function clampFactor(raw: number): number {
+  if (!Number.isFinite(raw) || raw <= 0) return 1;
+  return Math.min(CORRECTION_MAX, Math.max(CORRECTION_MIN, raw));
 }
 
 function trafficFactor(expectedMinutes: number | null | undefined, actualMinutes: number | null | undefined): number {
