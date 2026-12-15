@@ -1,0 +1,47 @@
+import 'bus_request.dart';
+
+/// What the passenger tracker shows for a ride a driver accepted: the route,
+/// the bus, the driver, where the bus is now and how far it is from the pickup.
+class RideTracking {
+  const RideTracking({
+    required this.tripId,
+    required this.status,
+    required this.routeId,
+    required this.routeName,
+    required this.routeCode,
+    required this.driverName,
+    required this.driverPhone,
+    required this.plate,
+    required this.model,
+    required this.locationStale,
+    this.lat,
+    this.lng,
+    this.etaMinutes,
+    this.distanceKm,
+    this.requestStatus = RideRequestStatus.unknown,
+  });
+
+  final String tripId;
+
+  /// The trip state on the server: scheduled, active or completed.
+  final String status;
+  final String routeId;
+  final String routeName;
+  final String routeCode;
+  final String driverName;
+  final String driverPhone;
+  final String plate;
+  final String model;
+  final double? lat;
+  final double? lng;
+
+  /// The last position the driver sent is old enough that the bus may have moved.
+  final bool locationStale;
+  final int? etaMinutes;
+  final double? distanceKm;
+  final RideRequestStatus requestStatus;
+
+  bool get hasPosition => lat != null && lng != null;
+  bool get canCallDriver => driverPhone.trim().isNotEmpty;
+  bool get tripFinished => status == 'completed';
+}

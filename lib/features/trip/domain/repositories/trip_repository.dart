@@ -1,7 +1,5 @@
 import '../entities/bus_request.dart';
-
-/// What the server says about a request the app just created.
-enum RideRequestStatus { pending, accepted, declined, expired, cancelled, completed, unknown }
+import '../entities/ride_tracking.dart';
 
 abstract interface class TripRepository {
   /// Creates the ride request and returns its id, or null when the server
@@ -9,5 +7,11 @@ abstract interface class TripRepository {
   Future<String?> requestBus(BusRequest request);
 
   /// The current state of one of my requests.
-  Future<RideRequestStatus> requestStatus(String requestId);
+  Future<RideRequestSnapshot> requestStatus(String requestId);
+
+  /// Drops a request that is still waiting for a driver.
+  Future<void> cancelRequest(String requestId);
+
+  /// The live state of the trip a driver accepted me onto.
+  Future<RideTracking> trackRide(String tripId);
 }

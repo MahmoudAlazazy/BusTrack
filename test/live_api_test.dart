@@ -11,7 +11,6 @@ import 'package:bustrcker/features/notifications/data/repositories/notifications
 import 'package:bustrcker/features/transport/data/repositories/bus_api_repository.dart';
 import 'package:bustrcker/features/trip/data/repositories/trip_api_repository.dart';
 import 'package:bustrcker/features/trip/domain/entities/bus_request.dart';
-import 'package:bustrcker/features/trip/domain/repositories/trip_repository.dart';
 import 'package:bustrcker/features/history/data/repositories/ride_history_api_repository.dart';
 
 const _baseUrl = 'https://wasalni-api-65v8.onrender.com/api/v1';
@@ -72,7 +71,7 @@ void main() {
       const BusRequest(line: 'R1', destination: 'كلية الهندسة'),
     );
     expect(requestId, isNotNull);
-    expect(await repository.requestStatus(requestId!), RideRequestStatus.pending);
+    expect((await repository.requestStatus(requestId!)).status, RideRequestStatus.pending);
 
     final mine = await api.get('/passenger/requests', query: {'status': 'pending'});
     final items = mine['items'] as List<dynamic>;
@@ -83,7 +82,7 @@ void main() {
     expect(request['expires_in_seconds'], greaterThan(0));
 
     await api.post('/passenger/requests/$requestId/cancel');
-    expect(await repository.requestStatus(requestId), RideRequestStatus.cancelled);
+    expect((await repository.requestStatus(requestId)).status, RideRequestStatus.cancelled);
   });
 
   test('routes: stations come back with numeric coordinates', () async {
@@ -154,9 +153,48 @@ void main() {
     final trips = TripApiRepository(fresh);
     final requestId = await trips.requestBus(const BusRequest(line: 'R2', destination: 'المستشفى الجامعي'));
     expect(requestId, isNotNull);
-    expect(await trips.requestStatus(requestId!), RideRequestStatus.pending);
+    expect((await trips.requestStatus(requestId!)).status, RideRequestStatus.pending);
     await fresh.post('/passenger/requests/$requestId/cancel');
-    expect(await trips.requestStatus(requestId), RideRequestStatus.cancelled);
+    expect((await trips.requestStatus(requestId)).status, RideRequestStatus.cancelled);
+  });
+
+  test('ride: a driver accepts, the tracker maps the real bus, then the ride is dropped', () async {
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final passenger = ApiClient(baseUrl: _baseUrl);
+    final passengerAuth = AuthApi(passenger);
+    await passengerAuth.register(
+      name: 'راكب رحلة',
+      email: 'ride$stamp@example.com',
+      password: 'Passenger!2026',
+      phone: '0110${stamp.toString().substring(stamp.toString().length - 7)}',
+    );
+
+    final trips = TripApiRepository(passenger);
+    final requestId = await trips.requestBus(
+      const BusRequest(line: 'R1', destination: 'خط الجامعة'),
+    );
+    expect(requestId, isNotNull);
+
+    final driver = ApiClient(baseUrl: _baseUrl);
+    await AuthApi(driver).login(email: 'driver1@wasalni.local', password: 'Wasalni!2026');
+    await driver.post('/driver/requests/$requestId/accept');
+
+    final snapshot = await trips.requestStatus(requestId!);
+    expect(snapshot.status, RideRequestStatus.accepted);
+    expect(snapshot.tripId, isNotNull, reason: 'the accept response names the trip');
+
+    final ride = await trips.trackRide(snapshot.tripId!);
+    expect(ride.driverName, isNotEmpty);
+    expect(ride.driverPhone, isNotEmpty, reason: 'the call button needs a number');
+    expect(ride.plate, isNotEmpty);
+    expect(ride.routeCode, 'R1');
+    expect(ride.routeId, isNotEmpty);
+    expect(ride.requestStatus, RideRequestStatus.accepted);
+    expect(ride.hasPosition, isTrue);
+    if (ride.etaMinutes != null) expect(ride.etaMinutes, isA<int>());
+
+    await trips.cancelRequest(requestId);
+    expect((await trips.requestStatus(requestId)).status, RideRequestStatus.cancelled);
   });
 
   test('trips: one trip detail and the live tracker map cleanly', () async {

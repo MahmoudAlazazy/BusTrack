@@ -1,10 +1,11 @@
 import '../../domain/entities/bus_request.dart';
+import '../../domain/entities/ride_tracking.dart';
 import '../../domain/repositories/trip_repository.dart';
 import '../../../../core/network/api_client.dart';
 
-/// Requesting a bus is a real ride request on the API: it picks the route the
-/// passenger chose, takes the first station on it as the pickup, and leaves the
-/// 45-second accept window to the server.
+/// Ride requests and live tracking are real calls on the API: the request is
+/// created for the route the passenger tapped, and the tracker reads the trip
+/// the driver accepted it onto.
 class TripApiRepository implements TripRepository {
   TripApiRepository(this._api);
 
@@ -24,10 +25,46 @@ class TripApiRepository implements TripRepository {
   }
 
   @override
-  Future<RideRequestStatus> requestStatus(String requestId) async {
+  Future<RideRequestSnapshot> requestStatus(String requestId) async {
     final data = await _api.get('/passenger/requests/$requestId');
     final request = data['request'] as Map<String, dynamic>?;
-    return _status(request?['status'] as String?);
+    return RideRequestSnapshot(
+      id: (request?['id'] as String?) ?? requestId,
+      status: _status(request?['status'] as String?),
+      tripId: request?['trip_id'] as String?,
+    );
+  }
+
+  @override
+  Future<void> cancelRequest(String requestId) async {
+    await _api.post('/passenger/requests/$requestId/cancel');
+  }
+
+  @override
+  Future<RideTracking> trackRide(String tripId) async {
+    final data = await _api.get('/passenger/trips/$tripId/track');
+    final driver = (data['driver'] as Map<String, dynamic>?) ?? const {};
+    final bus = (data['bus'] as Map<String, dynamic>?) ?? const {};
+    final route = (data['route'] as Map<String, dynamic>?) ?? const {};
+    final location = (data['location'] as Map<String, dynamic>?) ?? const {};
+    final myRequest = (data['my_request'] as Map<String, dynamic>?) ?? const {};
+    return RideTracking(
+      tripId: (data['trip_id'] as String?) ?? tripId,
+      status: (data['status'] as String?) ?? 'unknown',
+      routeId: _text(route['id']),
+      routeName: _text(route['name']),
+      routeCode: _text(route['code']),
+      driverName: _text(driver['full_name']),
+      driverPhone: _text(driver['phone']),
+      plate: _text(bus['plate_number']),
+      model: _text(bus['model']),
+      lat: _number(location['lat']),
+      lng: _number(location['lng']),
+      locationStale: location['stale'] == true,
+      etaMinutes: _whole(data['eta_minutes']),
+      distanceKm: _number(data['distance_km']),
+      requestStatus: _status(myRequest['status'] as String?),
+    );
   }
 
   RideRequestStatus _status(String? raw) => switch (raw) {
@@ -39,6 +76,21 @@ class TripApiRepository implements TripRepository {
         'completed' => RideRequestStatus.completed,
         _ => RideRequestStatus.unknown,
       };
+
+  /// Numbers are read as number-or-string: a numeric column that arrives as
+  /// text must not crash a cast.
+  static double? _number(Object? raw) {
+    if (raw is num) return raw.toDouble();
+    if (raw is String) return double.tryParse(raw.trim());
+    return null;
+  }
+
+  static int? _whole(Object? raw) {
+    final value = _number(raw);
+    return value?.round();
+  }
+
+  static String _text(Object? raw) => raw is String ? raw : '';
 
   Future<Map<String, dynamic>?> _routeFor(String line) async {
     final data = await _api.get('/routes');

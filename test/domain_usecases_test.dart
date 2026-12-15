@@ -2,8 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:bustrcker/core/usecase/usecase.dart';
 import 'package:bustrcker/features/trip/domain/entities/bus_request.dart';
+import 'package:bustrcker/features/trip/domain/entities/ride_tracking.dart';
 import 'package:bustrcker/features/trip/domain/repositories/trip_repository.dart';
+import 'package:bustrcker/features/trip/domain/usecases/cancel_request.dart';
 import 'package:bustrcker/features/trip/domain/usecases/request_bus.dart';
+import 'package:bustrcker/features/trip/domain/usecases/watch_request_status.dart';
+import 'package:bustrcker/features/trip/domain/usecases/watch_ride.dart';
 import 'package:bustrcker/features/transport/domain/entities/bus.dart';
 import 'package:bustrcker/features/transport/domain/repositories/bus_repository.dart';
 import 'package:bustrcker/features/transport/domain/usecases/get_nearby_buses.dart';
@@ -29,7 +33,9 @@ class _FakeSettingsStorage implements SettingsStorage {
 
 class _FakeTripRepository implements TripRepository {
   String? requestedLine;
+  String? cancelledId;
   RideRequestStatus status = RideRequestStatus.pending;
+  String? tripId;
 
   @override
   Future<String?> requestBus(BusRequest request) async {
@@ -38,7 +44,30 @@ class _FakeTripRepository implements TripRepository {
   }
 
   @override
-  Future<RideRequestStatus> requestStatus(String requestId) async => status;
+  Future<RideRequestSnapshot> requestStatus(String requestId) async =>
+      RideRequestSnapshot(id: requestId, status: status, tripId: tripId);
+
+  @override
+  Future<void> cancelRequest(String requestId) async => cancelledId = requestId;
+
+  @override
+  Future<RideTracking> trackRide(String tripId) async => RideTracking(
+        tripId: tripId,
+        status: 'active',
+        routeId: 'route-1',
+        routeName: 'خط الجامعة',
+        routeCode: 'R1',
+        driverName: 'أحمد محمد علي',
+        driverPhone: '01000000001',
+        plate: 'أ ب ج 1234',
+        model: 'تويوتا كوستر',
+        locationStale: false,
+        lat: 26.5,
+        lng: 31.7,
+        etaMinutes: 5,
+        distanceKm: 1.5,
+        requestStatus: RideRequestStatus.accepted,
+      );
 }
 
 class _FakeBusRepository implements BusRepository {
@@ -70,6 +99,31 @@ void main() {
 
     expect(await RequestBus(repository)(const BusRequest(line: 'R1', destination: 'x')), 'request-1');
     expect(repository.requestedLine, 'R1');
+  });
+
+  test('WatchRequestStatus carries the trip a driver accepted onto', () async {
+    final repository = _FakeTripRepository()..tripId = 'trip-9';
+    final snapshot = await WatchRequestStatus(repository)('request-1');
+    expect(snapshot.id, 'request-1');
+    expect(snapshot.tripId, 'trip-9');
+    expect(snapshot.status, RideRequestStatus.pending);
+    expect(snapshot.isOpen, isTrue);
+  });
+
+  test('CancelRequest reaches the repository with the request id', () async {
+    final repository = _FakeTripRepository();
+    await CancelRequest(repository)('request-1');
+    expect(repository.cancelledId, 'request-1');
+  });
+
+  test('WatchRide maps the live trip the passenger is on', () async {
+    final ride = await WatchRide(_FakeTripRepository())('trip-9');
+    expect(ride.driverName, 'أحمد محمد علي');
+    expect(ride.plate, 'أ ب ج 1234');
+    expect(ride.routeCode, 'R1');
+    expect(ride.hasPosition, isTrue);
+    expect(ride.etaMinutes, 5);
+    expect(ride.requestStatus, RideRequestStatus.accepted);
   });
 
   test('RequestBus rejects a blank line before reaching the data layer', () async {

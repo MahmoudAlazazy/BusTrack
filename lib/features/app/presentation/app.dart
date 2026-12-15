@@ -1,11 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../home/presentation/home_page.dart';
 import '../../onboarding/presentation/onboarding_page.dart';
 
 class BusTrackApp extends StatelessWidget {
@@ -186,39 +186,25 @@ class SplashPage extends StatefulWidget {
   State<SplashPage> createState() => _SplashState();
 }
 
-class _SplashState extends State<SplashPage>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
+class _SplashState extends State<SplashPage> {
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2200),
-    )..forward();
     Future.delayed(const Duration(seconds: 5), () {
-      if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const OnboardingPage()),
-        );
-      }
+      if (!mounted) return;
+      // A stored session goes straight to the app; a new visitor sees onboarding.
+      final next = AppDependencies.authApi.isSignedIn
+          ? const HomePage()
+          : const OnboardingPage();
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => next),
+      );
     });
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final reducedMotion = MediaQuery.of(context).disableAnimations;
-    final progress = reducedMotion
-        ? const AlwaysStoppedAnimation(1.0)
-        : _controller;
     return Scaffold(
       body: SizedBox.expand(
         child: Image.asset(
@@ -227,122 +213,5 @@ class _SplashState extends State<SplashPage>
         ),
       ),
     );
-    // ignore: dead_code
-    return Scaffold(
-      backgroundColor: const Color(0xFF090D18),
-      body: AnimatedBuilder(
-        animation: progress,
-        builder: (_, value) => CustomPaint(
-          painter: _LuxuryBackdropPainter(progress.value),
-          child: SafeArea(
-            child: Center(
-              child: FadeTransition(
-                opacity: CurvedAnimation(
-                  parent: progress,
-                  curve: Curves.easeOut,
-                ),
-                child: ScaleTransition(
-                  scale: Tween(begin: .82, end: 1.0).animate(
-                    CurvedAnimation(
-                      parent: progress,
-                      curve: Curves.easeOutBack,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: 210,
-                        height: 150,
-                        child: Image.asset(
-                          'assets/bus.png',
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                      const SizedBox(height: 28),
-                      const Text(
-                        'تـوصيلة',
-                        style: TextStyle(
-                          color: Color(0xFFF4D08A),
-                          fontSize: 34,
-                          letterSpacing: 2.2,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        context.l10n.get('tagline'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Color(0xFFD7DCE8),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 58),
-                      const SizedBox(
-                        width: 34,
-                        height: 34,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Color(0xFFD9A441),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
-}
-
-class _LuxuryBackdropPainter extends CustomPainter {
-  const _LuxuryBackdropPainter(this.progress);
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * .43);
-    final glow = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0xFFD9A441).withValues(alpha: .20),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromCircle(center: center, radius: size.width * .62));
-    canvas.drawCircle(center, size.width * .62, glow);
-
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = const Color(0xFFD9A441).withValues(alpha: .24);
-    for (var i = 0; i < 3; i++) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: center,
-          width: size.width * (.72 + i * .18),
-          height: size.width * (.22 + i * .07),
-        ),
-        ring,
-      );
-    }
-    final dot = Paint()..color = const Color(0xFFF4D08A);
-    final angle = progress * 6.283;
-    canvas.drawCircle(
-      Offset(
-        center.dx + size.width * .40 * math.cos(angle),
-        center.dy + size.width * .12 * math.sin(angle),
-      ),
-      3,
-      dot,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _LuxuryBackdropPainter oldDelegate) =>
-      oldDelegate.progress != progress;
 }
