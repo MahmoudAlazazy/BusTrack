@@ -40,10 +40,10 @@ class SavedPlacesPage extends StatefulWidget {
   final SavedPlacesController? controller;
 
   @override
-  State<SavedPlacesPage> createState() => SavedPlacesPageState();
+  State<SavedPlacesPage> createState() => _SavedPlacesPageState();
 }
 
-class SavedPlacesPageState extends State<SavedPlacesPage> {
+class _SavedPlacesPageState extends State<SavedPlacesPage> {
   late final SavedPlacesController _controller =
       widget.controller ?? AppDependencies.createSavedPlacesController();
 
@@ -65,21 +65,25 @@ class SavedPlacesPageState extends State<SavedPlacesPage> {
     super.dispose();
   }
 
+  /// His dialog stays as it is; the save goes to the server.
   Future<void> _edit([SavedPlace? place]) async {
-    final result = await showDialog<SavedPlace>(
+    final result = await showDialog<_SavedPlace>(
       context: context,
-      builder: (_) => _PlaceDialog(place: place),
+      builder: (_) => _PlaceDialog(
+        place: place == null
+            ? null
+            : _SavedPlace(_iconFor(place.label), place.label, place.address),
+      ),
     );
     if (!mounted || result == null) return;
-    final String? failure = place == null
-        ? await _controller.add(result.label, result.address)
+    final failure = place == null
+        ? await _controller.add(result.title, result.address)
         : await _controller.update(
-            place.copyWith(label: result.label, address: result.address),
+            place.copyWith(label: result.title, address: result.address),
           );
     if (!mounted || failure == null) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(failure)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(failure)));
   }
 
   Future<void> _delete(SavedPlace place) async {
@@ -87,64 +91,8 @@ class SavedPlacesPageState extends State<SavedPlacesPage> {
     if (id == null) return;
     final failure = await _controller.delete(id);
     if (!mounted || failure == null) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(failure)));
-  }
-
-  Widget _body(BuildContext context) {
-    if (_controller.loading && _controller.places.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 28),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    if (_controller.error != null && _controller.places.isEmpty) {
-      return Column(
-        children: [
-          Text(
-            _controller.error!,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.error,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton(
-            onPressed: _controller.load,
-            child: Text(context.l10n.get('retry')),
-          ),
-        ],
-      );
-    }
-    if (_controller.places.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 22),
-        child: Text(
-          '\u0644\u0645 \u062a\u0636\u0641 \u0623\u064a \u0623\u0645\u0627\u0643\u0646 \u0628\u0639\u062f',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      );
-    }
-    return Column(
-      children: _controller.places.asMap().entries.expand((entry) {
-        final place = entry.value;
-        return [
-          _PlaceTile(
-            place: place,
-            onEdit: () => _edit(place),
-            onDelete: () => _delete(place),
-          ),
-          if (entry.key != _controller.places.length - 1)
-            const SizedBox(height: 14),
-        ];
-      }).toList(),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(failure)));
   }
 
   @override
@@ -156,7 +104,7 @@ class SavedPlacesPageState extends State<SavedPlacesPage> {
         colors: Theme.of(context).brightness == Brightness.dark
             ? const [Color(0xFF050505), Color(0xFF111111), Color(0xFF242424)]
             : const [Color(0xFFFFF9F5), Color(0xFFFFF1E8), Color(0xFFFFDCC6)],
-        stops: const [0.0, 0.45, 1.0],
+        stops: [0.0, 0.45, 1.0],
       ),
     ),
     child: Scaffold(
@@ -177,7 +125,7 @@ class SavedPlacesPageState extends State<SavedPlacesPage> {
                           const Spacer(),
                           Text(
                             context.l10n.get('savedPlacesTitle'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
                             ),
@@ -187,10 +135,24 @@ class SavedPlacesPageState extends State<SavedPlacesPage> {
                         ],
                       ),
                       const SizedBox(height: 18),
-                      _body(context),
+                      ..._controller.places.asMap().entries.expand(
+                        (entry) => [
+                          _PlaceTile(
+                            place: _SavedPlace(
+                              _iconFor(entry.value.label),
+                              entry.value.label,
+                              entry.value.address,
+                            ),
+                            onEdit: () => _edit(entry.value),
+                            onDelete: () => _delete(entry.value),
+                          ),
+                          if (entry.key != _controller.places.length - 1)
+                            const SizedBox(height: 14),
+                        ],
+                      ),
                       const Spacer(),
                       Image.asset(
-                        'assets/\u062e\u0631\u064a\u0637\u0629 \u062a\u0641\u0627\u0639\u0644\u064a\u0629 \u0645\u0639 \u062f\u0628\u0648\u0633 \u0627\u0644\u0645\u0646\u0632\u0644.png',
+                        'assets/خريطة تفاعلية مع دبوس المنزل.png',
                         width: double.infinity,
                         height: 190,
                         fit: BoxFit.contain,
@@ -198,7 +160,7 @@ class SavedPlacesPageState extends State<SavedPlacesPage> {
                       const SizedBox(height: 10),
                       Text(
                         context.l10n.get('saveFavoritePlaces'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
                         ),
@@ -221,7 +183,7 @@ class SavedPlacesPageState extends State<SavedPlacesPage> {
                           icon: const Icon(Icons.add, size: 24),
                           label: Text(
                             context.l10n.get('addNewPlace'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
                             ),
@@ -234,6 +196,24 @@ class SavedPlacesPageState extends State<SavedPlacesPage> {
                           ),
                         ),
                       ),
+                      /* child: _places.isEmpty
+                    ? Center(
+                        child: Text(
+                          '\u0644\u0645 \u062a\u0636\u0641 \u0623\u064a \u0623\u0645\u0627\u0643\u0646 \u0628\u0639\u062f',
+                            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        ),
+                      )
+                    : ListView.separated(
+                        itemCount: _places.length,
+                        separatorBuilder: (_, index) =>
+                            const SizedBox(height: 14),
+                        itemBuilder: (_, i) => _PlaceTile(
+                          place: _places[i],
+                          onEdit: () => _edit(i),
+                          onDelete: () => setState(() => _places.removeAt(i)),
+                        ),
+                      ),
+              ), */
                     ],
                   ),
                 ),
@@ -249,10 +229,18 @@ class SavedPlacesPageState extends State<SavedPlacesPage> {
 IconData _iconFor(String label) {
   if (label.contains('\u0645\u0646\u0632\u0644')) return Icons.home_rounded;
   if (label.contains('\u0639\u0645\u0644')) return Icons.work_rounded;
-  if (label.contains('\u062c\u0627\u0645\u0639') || label.contains('\u0643\u0644\u064a')) {
+  if (label.contains('\u062c\u0627\u0645\u0639') ||
+      label.contains('\u0643\u0644\u064a')) {
     return Icons.school_rounded;
   }
   return Icons.place_rounded;
+}
+
+class _SavedPlace {
+  const _SavedPlace(this.icon, this.title, this.address);
+  final IconData icon;
+  final String title;
+  final String address;
 }
 
 class _PlaceTile extends StatelessWidget {
@@ -261,7 +249,7 @@ class _PlaceTile extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
   });
-  final SavedPlace place;
+  final _SavedPlace place;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   @override
@@ -297,7 +285,7 @@ class _PlaceTile extends StatelessWidget {
               ),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: Icon(_iconFor(place.label), color: scheme.primary, size: 27),
+            child: Icon(place.icon, color: scheme.primary, size: 27),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -305,7 +293,7 @@ class _PlaceTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  place.label,
+                  place.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -393,13 +381,13 @@ class _PlaceActionButton extends StatelessWidget {
 
 class _PlaceDialog extends StatefulWidget {
   const _PlaceDialog({this.place});
-  final SavedPlace? place;
+  final _SavedPlace? place;
   @override
   State<_PlaceDialog> createState() => _PlaceDialogState();
 }
 
 class _PlaceDialogState extends State<_PlaceDialog> {
-  late final _title = TextEditingController(text: widget.place?.label);
+  late final _title = TextEditingController(text: widget.place?.title);
   late final _address = TextEditingController(text: widget.place?.address);
   final _formKey = GlobalKey<FormState>();
   @override
@@ -522,10 +510,10 @@ class _PlaceDialogState extends State<_PlaceDialog> {
                       if (_formKey.currentState!.validate()) {
                         Navigator.pop(
                           context,
-                          SavedPlace(
-                            id: widget.place?.id,
-                            label: _title.text.trim(),
-                            address: _address.text.trim(),
+                          _SavedPlace(
+                            widget.place?.icon ?? Icons.place_rounded,
+                            _title.text.trim(),
+                            _address.text.trim(),
                           ),
                         );
                       }
@@ -587,10 +575,10 @@ class _PlaceDialogState extends State<_PlaceDialog> {
           if (_formKey.currentState!.validate()) {
             Navigator.pop(
               context,
-              SavedPlace(
-                id: widget.place?.id,
-                label: _title.text.trim(),
-                address: _address.text.trim(),
+              _SavedPlace(
+                widget.place?.icon ?? Icons.place_rounded,
+                _title.text.trim(),
+                _address.text.trim(),
               ),
             );
           }
