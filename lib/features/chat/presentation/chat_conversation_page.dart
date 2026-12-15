@@ -130,7 +130,11 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                     itemBuilder: (context, index) {
                       final message = _messages[index];
                       return Align(
-                        alignment: message.mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                        // In this app's right-to-left layout the passenger's own messages sit
+                    // on the right, the same side his support screen puts them.
+                    alignment: message.mine
+                        ? AlignmentDirectional.centerStart
+                        : AlignmentDirectional.centerEnd,
                         child: Container(
                           margin: const EdgeInsets.symmetric(vertical: 4),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

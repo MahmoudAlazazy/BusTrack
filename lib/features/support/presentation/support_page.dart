@@ -6,7 +6,10 @@ import '../../../core/localization/app_localizations.dart';
 import '../data/support_api.dart';
 
 class SupportPage extends StatefulWidget {
-  const SupportPage({super.key});
+  const SupportPage({super.key, this.api});
+
+  /// Injected by the render harness; the app leaves it null.
+  final SupportApi? api;
 
   @override
   State<SupportPage> createState() => _SupportPageState();
@@ -15,7 +18,7 @@ class SupportPage extends StatefulWidget {
 class _SupportPageState extends State<SupportPage> {
   final _messageController = TextEditingController();
   final List<SupportMessage> _messages = [];
-  final SupportApi _api = AppDependencies.supportApi;
+  late final SupportApi _api = widget.api ?? AppDependencies.supportApi;
   bool _sending = false;
 
   @override
@@ -176,10 +179,14 @@ class _SupportPageState extends State<SupportPage> {
                         vertical: 11,
                       ),
                       decoration: BoxDecoration(
-                        color: mine
-                            ? scheme.primaryContainer
-                            : scheme.surfaceContainerHighest,
+                        color: mine ? scheme.primaryContainer : scheme.surface,
                         borderRadius: BorderRadius.circular(18),
+                        // The operator's reply keeps the same shape on the
+                        // other side, with a hairline so it reads as an answer
+                        // rather than as one of his own messages.
+                        border: mine
+                            ? null
+                            : Border.all(color: scheme.outlineVariant),
                       ),
                       child: Text(
                         message.body,
