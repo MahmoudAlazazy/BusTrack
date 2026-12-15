@@ -313,7 +313,7 @@ class _Details extends StatelessWidget {
                       if (current.plate.isNotEmpty)
                         Text(
                           '${l10n.get('plateNumber')}: ${current.plate}'
-                          '${current.model.isEmpty ? '' : ' • ${current.model}'}',
+                          '${current.model.isEmpty ? '' : ' - ${current.model}'}',
                           style: TextStyle(
                             fontSize: 13,
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
