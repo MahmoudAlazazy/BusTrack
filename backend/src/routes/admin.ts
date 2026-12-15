@@ -716,3 +716,57 @@ route({
     return { items: rows };
   },
 });
+
+route({
+  method: 'get',
+  path: '/api/admin/eta/observations',
+  tag: 'Admin',
+  summary: 'What the ETA has learned: expected vs actual per stretch, by hour and day type',
+  description: 'The rows the learned correction is built from, for auditing an ETA and for clearing demo data before real trips fill it.',
+  auth: 'admin',
+  query: z.object({ route_id: z.string().uuid().optional(), limit: z.string().optional() }),
+  handler: async ({ query }) => {
+    const limit = Math.min(Number(query.limit ?? 100), 500);
+    const rows = await q<any>(
+      `select s.id, s.route_id, s.trip_id, s.hour_of_day, s.day_type,
+              f.name as from_name, t.name as to_name,
+              s.expected_minutes, s.actual_minutes, s.created_at
+         from wasalni.segment_observations s
+         join wasalni.stations f on f.id = s.from_station_id
+         join wasalni.stations t on t.id = s.to_station_id
+        ${query.route_id ? 'where s.route_id = $1' : ''}
+        order by s.created_at desc limit ${limit}`,
+      query.route_id ? [query.route_id] : [],
+    );
+    return {
+      items: rows.map((r) => ({
+        id: Number(r.id),
+        route_id: r.route_id,
+        trip_id: r.trip_id,
+        hour_of_day: Number(r.hour_of_day),
+        day_type: r.day_type,
+        from: r.from_name,
+        to: r.to_name,
+        expected_minutes: Number(r.expected_minutes),
+        actual_minutes: Number(r.actual_minutes),
+        ratio: Number(r.expected_minutes) > 0 ? Number((Number(r.actual_minutes) / Number(r.expected_minutes)).toFixed(2)) : null,
+        created_at: new Date(r.created_at).toISOString(),
+      })),
+      count: rows.length,
+    };
+  },
+});
+
+route({
+  method: 'delete',
+  path: '/api/admin/eta/observations/:id',
+  tag: 'Admin',
+  summary: 'Drop one learned observation',
+  auth: 'admin',
+  params: z.object({ id: z.string() }),
+  handler: async ({ params }) => {
+    const row = await one<any>(`delete from wasalni.segment_observations where id = $1 returning id`, [params.id]);
+    if (!row) throw notFound('المشاهدة غير موجودة');
+    return { deleted: true, id: Number(row.id) };
+  },
+});

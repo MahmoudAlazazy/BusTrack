@@ -221,6 +221,11 @@ export async function recordSegment(input: {
   actualMinutes: number;
   at?: Date;
 }): Promise<void> {
+  // A stretch that took a tenth of the expected time, or ten times it, is a
+  // GPS artifact rather than traffic: it would poison the learned ratio, so it
+  // is not recorded at all.
+  const ratio = input.expectedMinutes > 0 ? input.actualMinutes / input.expectedMinutes : 0;
+  if (!(ratio >= 0.3 && ratio <= 4)) return;
   const at = input.at ?? new Date();
   const hour = at.getHours();
   const dayType = [0, 6].includes(at.getDay()) ? 'weekend' : 'weekday';

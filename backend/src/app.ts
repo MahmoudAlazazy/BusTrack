@@ -11,6 +11,7 @@ import './routes/reference';
 import './routes/uploads';
 import './routes/notifications';
 import './routes/chat';
+import './routes/support';
 import './routes/passenger';
 import './routes/driver';
 import './routes/admin';
