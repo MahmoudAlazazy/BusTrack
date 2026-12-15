@@ -625,7 +625,26 @@ route({
   auth: 'admin',
   params: z.object({ id: z.string().uuid() }),
   handler: async ({ params }) => {
-    const row = await one<any>(`delete from wasalni.stations where id = $1 returning id`, [params.id]);
+    // Removing a station closes the gap in the order, so the remaining stations
+    // read 1..n again instead of keeping a hole where the removed one was.
+    const row = await tx(async (client) => {
+      const deleted = await client.query<{ id: string; route_id: string }>(
+        `delete from wasalni.stations where id = $1 returning id, route_id`,
+        [params.id],
+      );
+      const removed = deleted.rows[0];
+      if (!removed) return null;
+      await client.query(
+        `with ordered as (
+           select id, row_number() over (order by sequence) as rn
+           from wasalni.stations where route_id = $1
+         )
+         update wasalni.stations s set sequence = ordered.rn
+         from ordered where s.id = ordered.id`,
+        [removed.route_id],
+      );
+      return removed;
+    });
     if (!row) throw notFound('المحطة غير موجودة');
     await q(`delete from wasalni.route_shapes where station_ids like '%' || $1 || '%'`, [params.id]);
     return { deleted: true };
