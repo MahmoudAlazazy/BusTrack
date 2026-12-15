@@ -79,7 +79,8 @@ Widget _wrap(Widget child, {Brightness brightness = Brightness.light}) =>
       home: RepaintBoundary(key: _shotKey, child: child),
     );
 
-const _arabicFamily = 'NotoKufi';
+const _latinFamily = 'Roboto';
+const _arabicFamily = 'NotoSansArabic';
 
 Future<void> _loadFont(String family, List<String> paths) async {
   final loader = FontLoader(family);
@@ -95,9 +96,16 @@ Future<void> _loadFont(String family, List<String> paths) async {
 }
 
 Future<void> _loadFonts() async {
+  // A phone draws Latin with Roboto and Arabic with the system Arabic font;
+  // the harness loads both so the render matches what a device shows.
+  await _loadFont(_latinFamily, const [
+    '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
+    '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/Roboto-Bold.ttf',
+    '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/Roboto-Medium.ttf',
+  ]);
   await _loadFont(_arabicFamily, const [
-    '/usr/share/fonts/truetype/noto/NotoKufiArabic-Regular.ttf',
-    '/usr/share/fonts/truetype/noto/NotoKufiArabic-Bold.ttf',
+    '/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf',
+    '/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf',
   ]);
   await _loadFont('MaterialIcons', const [
     '/home/sandbox/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
@@ -107,8 +115,14 @@ Future<void> _loadFonts() async {
 ThemeData _theme(Brightness brightness) {
   final base = BusTrackApp.buildTheme(brightness);
   return base.copyWith(
-    textTheme: base.textTheme.apply(fontFamily: _arabicFamily),
-    primaryTextTheme: base.primaryTextTheme.apply(fontFamily: _arabicFamily),
+    textTheme: base.textTheme.apply(
+      fontFamily: _latinFamily,
+      fontFamilyFallback: const [_arabicFamily],
+    ),
+    primaryTextTheme: base.primaryTextTheme.apply(
+      fontFamily: _latinFamily,
+      fontFamilyFallback: const [_arabicFamily],
+    ),
   );
 }
 
