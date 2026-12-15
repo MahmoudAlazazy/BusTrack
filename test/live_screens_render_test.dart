@@ -27,6 +27,9 @@ import 'package:bustrcker/features/transport/domain/usecases/get_nearby_buses.da
 import 'package:bustrcker/features/transport/presentation/bus_controller.dart';
 import 'package:bustrcker/features/transport/presentation/bus_details_page.dart';
 import 'package:bustrcker/features/auth/presentation/login_page.dart';
+import 'package:bustrcker/features/trip/domain/usecases/rate_trip.dart';
+import 'package:bustrcker/features/trip/presentation/trip_completed_page.dart';
+import 'package:bustrcker/features/trip/presentation/trip_rating_controller.dart';
 import 'package:bustrcker/features/trip/data/repositories/trip_api_repository.dart';
 import 'package:bustrcker/features/trip/presentation/trip_flow_pages.dart';
 import 'package:bustrcker/features/trip/domain/usecases/cancel_request.dart';
@@ -210,6 +213,30 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(seconds: 1));
     await _shoot(tester, '/tmp/screen_bus_details.png');
+  });
+
+  testWidgets('the end-of-ride screen and its rating stars render', (tester) async {
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    final api = ApiClient(
+      httpClient: _LivePayloads({'/track': '/tmp/live/tracking.json'}),
+      baseUrl: 'https://live.test/api/v1',
+    );
+    final repository = TripApiRepository(api);
+    final ride = await repository.trackRide('e6f4d447-c1b6-4e5d-9f9b-c47d717028bd');
+    final controller = TripRatingController(
+      rateTrip: RateTrip(repository),
+      tripId: ride.tripId,
+    );
+
+    await tester.pumpWidget(
+      _wrap(TripCompletedPage(controller: controller, ride: ride)),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 1));
+    await _shoot(tester, '/tmp/screen_trip_completed.png');
   });
 
   testWidgets('the sign-in screen paints', (tester) async {
