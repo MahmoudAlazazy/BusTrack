@@ -77,11 +77,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 ),
               if (hasNotifications)
                 for (final notification in notifications)
-                  _NotificationCard(
-                    title: notification.title,
-                    subtitle: notification.message,
-                    time: notification.unread ? 'جديد' : '',
-                    color: notification.unread ? _orange : Colors.green,
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _controller.markRead(notification),
+                    child: _NotificationCard(
+                      title: notification.title,
+                      subtitle: notification.message,
+                      time: notification.unread ? 'جديد' : '',
+                      color: notification.unread ? _orange : Colors.green,
+                    ),
                   ),
               if (!hasNotifications)
                 const Expanded(child: _EmptyNotifications()),

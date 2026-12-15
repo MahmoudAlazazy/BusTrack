@@ -17,6 +17,7 @@ class NotificationsApiRepository implements NotificationsRepository {
     return items.map((raw) {
       final row = raw as Map<String, dynamic>;
       return AppNotification(
+        id: (row['id'] as String?) ?? '',
         title: (row['title'] as String?) ?? '',
         message: (row['body'] as String?) ?? '',
         unread: row['unread'] == true,
@@ -29,5 +30,16 @@ class NotificationsApiRepository implements NotificationsRepository {
     final data = await _api.get('/notifications/unread-count');
     final value = data['unread_count'];
     return value is num ? value.toInt() : int.tryParse('$value') ?? 0;
+  }
+
+  @override
+  Future<void> markRead(String id) async {
+    if (id.isEmpty) return;
+    await _api.post('/notifications/$id/read');
+  }
+
+  @override
+  Future<void> markAllRead() async {
+    await _api.post('/notifications/read-all');
   }
 }

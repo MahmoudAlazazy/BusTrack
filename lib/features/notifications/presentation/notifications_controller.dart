@@ -30,4 +30,34 @@ class NotificationsController extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// Tapping a row marks it read on the server, then shows what the server now
+  /// reports rather than guessing the count.
+  Future<void> markRead(AppNotification notification) async {
+    if (!notification.unread) return;
+    try {
+      await _repository.markRead(notification.id);
+      items = [
+        for (final item in items)
+          if (item.id == notification.id) item.copyWith(unread: false) else item,
+      ];
+      unreadCount = await _repository.unreadCount();
+      notifyListeners();
+    } catch (exception) {
+      error = Failure.fromObject(exception);
+      notifyListeners();
+    }
+  }
+
+  Future<void> markAllRead() async {
+    try {
+      await _repository.markAllRead();
+      items = [for (final item in items) item.copyWith(unread: false)];
+      unreadCount = 0;
+      notifyListeners();
+    } catch (exception) {
+      error = Failure.fromObject(exception);
+      notifyListeners();
+    }
+  }
 }

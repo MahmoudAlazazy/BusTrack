@@ -209,10 +209,12 @@ async function trackingPayload(tripId: string, passengerId: string) {
   }
   const distance = trip.location && pickup ? haversineKm(trip.location, pickup) : null;
   const stations = await q<any>(
-    `select id, name, sequence from wasalni.stations where route_id = $1 order by sequence`,
+    `select id, name, lat, lng, sequence from wasalni.stations where route_id = $1 order by sequence`,
     [trip.route.id],
   );
   const currentIndex = stations.findIndex((s) => s.id === trip.current_station_id);
+  const routeRow = await one<any>(`select shape from wasalni.bus_routes where id = $1`, [trip.route.id]);
+  const routeShape = Array.isArray(routeRow?.shape) ? routeRow!.shape : null;
   const currentStation = currentIndex >= 0 ? stations[currentIndex] : null;
   return {
     trip_id: trip.id,
@@ -227,6 +229,15 @@ async function trackingPayload(tripId: string, passengerId: string) {
     current_station: currentStation ? { id: currentStation.id, name: currentStation.name } : null,
     stops_remaining: currentIndex >= 0 ? Math.max(0, stations.length - currentIndex - 1) : null,
     stations_total: stations.length,
+    route_shape: routeShape,
+    stations: stations.map((s) => ({
+      id: s.id,
+      name: s.name,
+      lat: s.lat === null ? null : Number(s.lat),
+      lng: s.lng === null ? null : Number(s.lng),
+      sequence: Number(s.sequence),
+      passed: currentIndex >= 0 && Number(s.sequence) <= Number(stations[currentIndex]?.sequence ?? 0),
+    })),
     fare: myRequest?.fare ?? null,
     seats_available: trip.seats_available,
     my_request: myRequest,
