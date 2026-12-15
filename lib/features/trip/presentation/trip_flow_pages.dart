@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:url_launcher/url_launcher.dart';
-
 import '../../../core/di/app_dependencies.dart';
+import '../../../core/utils/phone_call.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../shared/widgets/bus_map_view.dart';
 import '../domain/entities/bus_request.dart';
@@ -227,14 +226,24 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: FilledButton.icon(
-                            onPressed: () => ScaffoldMessenger.of(context)
-                                .showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      context.l10n.get('callingDriver'),
-                                    ),
-                                  ),
-                                ),
+                            // No driver is assigned while the request is still
+                            // waiting, so there is no number yet: the button
+                            // says so instead of pretending to dial.
+                            onPressed: () => PhoneCall.open(null).then((result) {
+                              if (!context.mounted) return;
+                              final message = switch (result) {
+                                PhoneCallResult.opened => null,
+                                PhoneCallResult.noNumber =>
+                                  context.l10n.get('noDriverNumber'),
+                                PhoneCallResult.cannotCall =>
+                                  context.l10n.get('cannotCall'),
+                              };
+                              if (message != null) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(message)),
+                                );
+                              }
+                            }),
                             icon: const Icon(Icons.phone),
                             label: Text(
                               context.l10n.get('callDriver'),
@@ -375,20 +384,18 @@ class _BusOnRouteState extends State<BusOnRoutePage> {
     }
   }
 
+  /// Leaves the app for the phone's dialer with the driver's number, which
+  /// comes from the tracking payload, already filled in.
   Future<void> _callDriver() async {
-    final phone = widget.controller.tracking?.driverPhone ?? '';
-    final digits = phone.replaceAll(RegExp(r'[^0-9+]'), '');
-    if (digits.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.get('callingDriver'))),
-      );
-      return;
-    }
-    final launched = await launchUrl(Uri(scheme: 'tel', path: digits));
-    if (!launched && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.get('callingDriver'))),
-      );
+    final result = await PhoneCall.open(widget.controller.tracking?.driverPhone);
+    if (!mounted) return;
+    final message = switch (result) {
+      PhoneCallResult.opened => null,
+      PhoneCallResult.noNumber => context.l10n.get('noDriverNumber'),
+      PhoneCallResult.cannotCall => context.l10n.get('cannotCall'),
+    };
+    if (message != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
