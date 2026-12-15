@@ -66,6 +66,7 @@ flutter:
 
   assets:
     - assets/رسم الأتوبيس والمدينة.png
+    - assets/bus_marker.png
     - assets/location_permission.png
     - assets/support_agent2_transparent.png
     - assets/شعار جوجل الملون الشفاف.png

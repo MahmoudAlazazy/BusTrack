@@ -250,7 +250,7 @@ class _BusMapViewState extends State<BusMapView> {
     }
     final bus = _bus;
     if (bus != null && !widget.busPositions.contains(bus)) {
-      markers.add(_busMarker(bus));
+      markers.add(_busMarker(bus, heading: widget.busHeading));
     }
     if (widget.userLocation != null) {
       markers.add(
@@ -313,38 +313,36 @@ class _BusMapViewState extends State<BusMapView> {
     );
   }
 
-  /// The bus: a small orange glyph with a soft glow, turned to its heading.
-  Marker _busMarker(LatLng position) => Marker(
+  /// The bus: his own photograph of the bus, turned to its heading, with a soft
+  /// glow behind it so it stays visible on a light basemap.
+  Marker _busMarker(LatLng position, {double? heading}) => Marker(
     point: position,
-    width: 46,
-    height: 46,
+    width: 68,
+    height: 68,
     child: Stack(
       alignment: Alignment.center,
       children: [
         Container(
+          width: 60,
+          height: 60,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: RadialGradient(
               colors: [
-                const Color(0xFFFF6500).withValues(alpha: .38),
+                const Color(0xFFFF6500).withValues(alpha: .34),
                 const Color(0xFFFF6500).withValues(alpha: 0),
               ],
             ),
           ),
         ),
+        // The image points up, which is 0 degrees, the same as a heading of 0.
         Transform.rotate(
-          angle: (widget.busHeading ?? 0) * math.pi / 180,
-          child: Container(
-            padding: const EdgeInsets.all(3),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.directions_bus_rounded,
-              color: Color(0xFFFF6500),
-              size: 18,
-            ),
+          angle: (heading ?? 0) * math.pi / 180,
+          child: Image.asset(
+            'assets/bus_marker.png',
+            width: 56,
+            height: 56,
+            filterQuality: FilterQuality.medium,
           ),
         ),
       ],

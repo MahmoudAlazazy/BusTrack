@@ -88,6 +88,7 @@ class _FakeTrips implements TripRepository {
         locationStale: false,
         lat: _busPoint[0],
         lng: _busPoint[1],
+        heading: busFraction < 0.5 ? 135 : 20,
         routeLine: _line,
         etaMinutes: 5,
         distanceKm: 1.5,
