@@ -22,7 +22,8 @@ class TripPage extends StatefulWidget {
 
 class _TripPageState extends State<TripPage> {
   Timer? _timer;
-  int _remainingSeconds = 0;
+  /// The time left, in seconds, from the server's ETA; null until it has one.
+  int? _remainingSeconds;
   bool _movedToCompleted = false;
 
   @override
@@ -31,11 +32,12 @@ class _TripPageState extends State<TripPage> {
     widget.controller.addListener(_onChanged);
     widget.controller.start();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_remainingSeconds <= 1) {
+      final left = _remainingSeconds;
+      if (left == null || left <= 1) {
         _timer?.cancel();
         return;
       }
-      setState(() => _remainingSeconds--);
+      setState(() => _remainingSeconds = left - 1);
     });
   }
 
@@ -43,7 +45,9 @@ class _TripPageState extends State<TripPage> {
     if (!mounted) return;
     final ride = widget.controller.tracking;
     final eta = ride?.etaMinutes;
-    if (eta != null && (eta * 60) > _remainingSeconds) _remainingSeconds = eta * 60;
+    if (eta != null && (eta * 60) > (_remainingSeconds ?? 0)) {
+      _remainingSeconds = eta * 60;
+    }
     if (ride != null && ride.tripFinished && !_movedToCompleted) {
       _movedToCompleted = true;
       _openCompleted(ride);
@@ -261,7 +265,9 @@ class _DistanceBadge extends StatelessWidget {
 
 class _ProgressSummary extends StatelessWidget {
   const _ProgressSummary({required this.remainingSeconds, this.stopsRemaining});
-  final int remainingSeconds;
+  /// Null when the server has no ETA for this trip, so the screen shows a dash
+  /// rather than a zero that would read as "arriving now".
+  final int? remainingSeconds;
   final int? stopsRemaining;
 
   @override
@@ -305,8 +311,11 @@ class _ProgressSummary extends StatelessWidget {
             Expanded(
               child: _Stat(
                 icon: Icons.access_time_rounded,
-                value:
-                    '${remainingSeconds ~/ 60}:${(remainingSeconds % 60).toString().padLeft(2, '0')}',
+                value: switch (remainingSeconds) {
+                  null => '--',
+                  final seconds =>
+                    '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+                },
                 label: context.l10n.get('remainingTime'),
               ),
             ),
