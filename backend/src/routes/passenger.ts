@@ -18,6 +18,112 @@ import {
 
 route({
   method: 'get',
+  path: '/api/passenger/places',
+  tag: 'Passenger',
+  summary: 'My saved places',
+  auth: 'passenger',
+  handler: async ({ user }) => {
+    const rows = await q<any>(
+      `select id, label, address, lat, lng, created_at from wasalni.saved_places where user_id = $1 order by created_at`,
+      [user!.id],
+    );
+    return {
+      items: rows.map((r) => ({
+        id: r.id,
+        label: r.label,
+        address: r.address,
+        lat: r.lat === null ? null : Number(r.lat),
+        lng: r.lng === null ? null : Number(r.lng),
+        created_at: r.created_at,
+      })),
+    };
+  },
+});
+
+route({
+  method: 'post',
+  path: '/api/passenger/places',
+  tag: 'Passenger',
+  summary: 'Save a place',
+  auth: 'passenger',
+  body: z.object({
+    label: z.string().trim().min(1).max(60),
+    address: z.string().trim().min(3).max(300),
+    lat: z.number().min(-90).max(90).optional(),
+    lng: z.number().min(-180).max(180).optional(),
+  }),
+  handler: async ({ user, body }) => {
+    const count = await one<{ count: string }>(`select count(*)::text as count from wasalni.saved_places where user_id = $1`, [user!.id]);
+    if (Number(count?.count ?? 0) >= 20) throw badRequest('الحد ٢٠ مكان محفوظ', 'too_many_places');
+    const row = await one<any>(
+      `insert into wasalni.saved_places (user_id, label, address, lat, lng) values ($1,$2,$3,$4,$5)
+       returning id, label, address, lat, lng, created_at`,
+      [user!.id, body.label, body.address, body.lat ?? null, body.lng ?? null],
+    );
+    return {
+      id: row!.id,
+      label: row!.label,
+      address: row!.address,
+      lat: row!.lat === null ? null : Number(row!.lat),
+      lng: row!.lng === null ? null : Number(row!.lng),
+      created_at: row!.created_at,
+    };
+  },
+});
+
+route({
+  method: 'patch',
+  path: '/api/passenger/places/:id',
+  tag: 'Passenger',
+  summary: 'Rename or move a saved place',
+  auth: 'passenger',
+  params: z.object({ id: z.string().uuid() }),
+  body: z.object({
+    label: z.string().trim().min(1).max(60).optional(),
+    address: z.string().trim().min(3).max(300).optional(),
+    lat: z.number().min(-90).max(90).nullable().optional(),
+    lng: z.number().min(-180).max(180).nullable().optional(),
+  }),
+  handler: async ({ user, params, body }) => {
+    const row = await one<any>(
+      `update wasalni.saved_places set
+         label = coalesce($3, label),
+         address = coalesce($4, address),
+         lat = coalesce($5, lat),
+         lng = coalesce($6, lng),
+         updated_at = now()
+       where id = $1 and user_id = $2
+       returning id, label, address, lat, lng, created_at`,
+      [params.id, user!.id, body.label ?? null, body.address ?? null, body.lat ?? null, body.lng ?? null],
+    );
+    if (!row) throw notFound('المكان غير موجود');
+    return {
+      id: row.id,
+      label: row.label,
+      address: row.address,
+      lat: row.lat === null ? null : Number(row.lat),
+      lng: row.lng === null ? null : Number(row.lng),
+      created_at: row.created_at,
+    };
+  },
+});
+
+route({
+  method: 'delete',
+  path: '/api/passenger/places/:id',
+  tag: 'Passenger',
+  summary: 'Delete a saved place',
+  auth: 'passenger',
+  params: z.object({ id: z.string().uuid() }),
+  handler: async ({ user, params }) => {
+    const row = await one(`delete from wasalni.saved_places where id = $1 and user_id = $2 returning id`, [params.id, user!.id]);
+    if (!row) throw notFound('المكان غير موجود');
+    return { deleted: true, id: params.id };
+  },
+});
+
+route({
+  method: 'get',
   path: '/api/passenger/home',
   tag: 'Passenger',
   summary: 'Home screen: my live request, buses on the road, unread count',

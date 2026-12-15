@@ -375,3 +375,45 @@ test('admin puts a driver on a route with a vehicle, then boards and alights a p
   });
   assert.equal(notApproved.status, 404);
 });
+
+test('saved places: add, list, rename, delete, and they stay mine', async () => {
+  const sara = await login('sara@wasalni.local');
+  const other = await login('driver1@wasalni.local');
+  const created = await api('POST', '/passenger/places', {
+    token: sara,
+    body: { label: 'الجامعة', address: 'جامعة سوهاج، المدينة الجامعية', lat: 26.5591, lng: 31.6948 },
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const placeId = created.body.data.id;
+  assert.equal(created.body.data.label, 'الجامعة');
+
+  const mine = await api('GET', '/passenger/places', { token: sara });
+  assert.ok(mine.body.data.items.some((p) => p.id === placeId));
+
+  const renamed = await api('PATCH', `/passenger/places/${placeId}`, { token: sara, body: { label: 'الكلية' } });
+  assert.equal(renamed.body.data.label, 'الكلية');
+  assert.equal(renamed.body.data.address, 'جامعة سوهاج، المدينة الجامعية');
+
+  const notMine = await api('DELETE', `/passenger/places/${placeId}`, { token: other });
+  assert.equal(notMine.status, 403, JSON.stringify(notMine.body));
+
+  const gone = await api('DELETE', `/passenger/places/${placeId}`, { token: sara });
+  assert.equal(gone.status, 200, JSON.stringify(gone.body));
+  const after = await api('GET', '/passenger/places', { token: sara });
+  assert.ok(!after.body.data.items.some((p) => p.id === placeId));
+});
+
+test('registration keeps the ID photo and the profile photo', async () => {
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c6300010000050001', 'hex').toString('base64');
+  const anon = await api('POST', '/auth/register', {
+    body: { role: 'passenger', full_name: 'مستخدم صورة', email: `photo${Date.now()}@example.com`, phone: `0110${Date.now().toString().slice(-7)}`, password: 'Passenger!2026' },
+  });
+  assert.equal(anon.status, 200, JSON.stringify(anon.body));
+  const token = anon.body.data.access_token;
+  const up = await api('POST', '/uploads/base64', { token, body: { filename: 'id.png', mime_type: 'image/png', data_base64: png } });
+  assert.equal(up.status, 200, JSON.stringify(up.body));
+  const saved = await api('PATCH', '/auth/me', { token, body: { avatar_url: up.body.data.url, id_image_url: up.body.data.url } });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal(saved.body.data.user.avatar_url, up.body.data.url);
+  assert.equal(saved.body.data.user.id_image_url, up.body.data.url);
+});

@@ -69,6 +69,8 @@ route({
     email: emailSchema,
     phone: phoneSchema,
     password: passwordSchema,
+    avatar_url: z.string().trim().url().max(500).optional(),
+    id_image_url: z.string().trim().url().max(500).optional(),
   }),
   handler: async ({ body, req }) => {
     const existing = await findUserByEmail(body.email);
@@ -79,9 +81,18 @@ route({
     const hash = await hashPassword(body.password);
     const user = await tx(async (c) => {
       const inserted = await c.query(
-        `insert into wasalni.users (role, full_name, email, phone, password_hash, email_verified_at)
-         values ($1,$2,$3,$4,$5,$6) returning *`,
-        [body.role, body.full_name, body.email, body.phone, hash, env.requireEmailVerification ? null : new Date().toISOString()],
+        `insert into wasalni.users (role, full_name, email, phone, password_hash, email_verified_at, avatar_url, id_image_url)
+         values ($1,$2,$3,$4,$5,$6,$7,$8) returning *`,
+        [
+          body.role,
+          body.full_name,
+          body.email,
+          body.phone,
+          hash,
+          env.requireEmailVerification ? null : new Date().toISOString(),
+          body.avatar_url ?? null,
+          body.id_image_url ?? null,
+        ],
       );
       const row = inserted.rows[0];
       if (body.role === 'driver') {
@@ -293,6 +304,7 @@ route({
     full_name: z.string().trim().min(3).max(120).optional(),
     phone: phoneSchema.optional(),
     avatar_url: z.string().trim().url().max(500).optional(),
+    id_image_url: z.string().trim().url().max(500).optional(),
     locale: z.enum(['ar', 'en']).optional(),
     dark_mode: z.boolean().optional(),
   }),
@@ -308,9 +320,18 @@ route({
          avatar_url = coalesce($4, avatar_url),
          locale = coalesce($5, locale),
          dark_mode = coalesce($6, dark_mode),
+         id_image_url = coalesce($7, id_image_url),
          updated_at = now()
        where id = $1 returning *`,
-      [user!.id, body.full_name ?? null, body.phone ?? null, body.avatar_url ?? null, body.locale ?? null, body.dark_mode ?? null],
+      [
+        user!.id,
+        body.full_name ?? null,
+        body.phone ?? null,
+        body.avatar_url ?? null,
+        body.locale ?? null,
+        body.dark_mode ?? null,
+        body.id_image_url ?? null,
+      ],
     );
     return {
       user: {
@@ -318,6 +339,7 @@ route({
         full_name: row.full_name,
         phone: row.phone,
         avatar_url: row.avatar_url,
+        id_image_url: row.id_image_url ?? null,
         locale: row.locale,
         dark_mode: row.dark_mode,
       },
