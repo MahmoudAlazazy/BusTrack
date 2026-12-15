@@ -24,6 +24,8 @@ import 'package:bustrcker/features/history/data/repositories/ride_history_api_re
 import 'package:bustrcker/features/notifications/data/repositories/notifications_api_repository.dart';
 import 'package:bustrcker/features/notifications/presentation/notifications_controller.dart';
 import 'package:bustrcker/features/notifications/presentation/notifications_page.dart';
+import 'package:bustrcker/features/history/presentation/trip_history_controller.dart';
+import 'package:bustrcker/features/profile/presentation/trip_history_page.dart';
 
 const _shotKey = Key('shot');
 
@@ -189,6 +191,48 @@ void main() {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       File('/tmp/live_notifications.png')
           .writeAsBytesSync(data!.buffer.asUint8List());
+      image.dispose();
+    });
+
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    // The trip history, from the same captured payload.
+    // The page disposes the controller it is given, so the test does not.
+    final history = TripHistoryController(RideHistoryApiRepository(api));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _shotKey,
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          theme: base.copyWith(
+            textTheme: base.textTheme.apply(
+              fontFamily: 'Roboto',
+              fontFamilyFallback: const ['NotoSansArabic'],
+            ),
+          ),
+          home: TripHistoryPage(controller: history),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(tester.takeException(), isNull);
+
+    final historyBoundary =
+        tester.renderObject<RenderRepaintBoundary>(find.byKey(_shotKey));
+    await tester.runAsync(() async {
+      final image = await historyBoundary.toImage(pixelRatio: 2);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('/tmp/live_history.png').writeAsBytesSync(data!.buffer.asUint8List());
       image.dispose();
     });
 
