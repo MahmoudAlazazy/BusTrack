@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/media/image_picker_service.dart';
 import '../../../core/settings/app_settings_controller.dart';
 import '../../auth/presentation/login_page.dart';
@@ -284,15 +285,84 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
   late final TextEditingController _nameController = TextEditingController(
     text: '',
   );
-  late final TextEditingController _phoneController = TextEditingController(
-    text: '01XXXXXXXXX',
-  );
+  late final TextEditingController _phoneController = TextEditingController();
   bool _editingName = false;
   bool _editingPhone = false;
+  bool _saving = false;
   String _nameValue = '';
-  String _phoneValue = '01XXXXXXXXX';
+  String _phoneValue = '';
+  String _emailValue = '';
   late final ImagePickerService _imagePicker =
       widget.imagePicker ?? AppDependencies.createImagePickerService();
+
+  @override
+  void initState() {
+    super.initState();
+    // The name, phone and email are the account's own, read from the API, so
+    // the screen never shows a made-up number.
+    _loadAccount();
+  }
+
+  Future<void> _loadAccount() async {
+    try {
+      final user = await AppDependencies.authApi.me();
+      if (!mounted) return;
+      final name = (user['full_name'] as String?)?.trim() ?? '';
+      final phone = (user['phone'] as String?)?.trim() ?? '';
+      final email = (user['email'] as String?)?.trim() ?? '';
+      setState(() {
+        _nameValue = name;
+        _phoneValue = phone;
+        _emailValue = email;
+        _nameController.text = name;
+        _phoneController.text = phone;
+      });
+    } on Exception {
+      // An unreachable API leaves the fields empty rather than wrong.
+    }
+  }
+
+  /// Saves the name and the phone on the server and shows what it answered.
+  Future<void> _save() async {
+    if (_saving) return;
+    final name = _nameController.text.trim();
+    final phone = _phoneController.text.trim();
+    setState(() {
+      _saving = true;
+      _editingName = false;
+      _editingPhone = false;
+    });
+    try {
+      final user = await AppDependencies.authApi.updateProfile(
+        fullName: name.isEmpty ? null : name,
+        phone: phone.isEmpty ? null : phone,
+      );
+      if (!mounted) return;
+      setState(() {
+        _nameValue = (user['full_name'] as String?)?.trim() ?? _nameValue;
+        _phoneValue = (user['phone'] as String?)?.trim() ?? _phoneValue;
+        _emailValue = (user['email'] as String?)?.trim() ?? _emailValue;
+        _nameController.text = _nameValue;
+        _phoneController.text = _phoneValue;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.get('profileSaved'))),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is ApiException
+                ? error.message
+                : context.l10n.get('profileSaveFailed'),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -430,7 +500,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                   ProfileInfoRow(
                     icon: Icons.email_outlined,
                     label: context.l10n.get('emailLabel'),
-                    value: 'example@email.com',
+                    value: _emailValue,
                   ),
                   const SizedBox(height: 26),
                   Text(
@@ -452,21 +522,7 @@ class _ProfileInfoPageState extends State<ProfileInfoPage> {
                     height: 52,
                     width: double.infinity,
                     child: FilledButton(
-                      onPressed: () {
-                        setState(() {
-                          _nameValue = _nameController.text.trim().isEmpty
-                              ? context.l10n.get('userName')
-                              : _nameController.text.trim();
-                          _phoneValue = _phoneController.text.trim().isEmpty
-                              ? _phoneValue
-                              : _phoneController.text.trim();
-                          _editingName = false;
-                          _editingPhone = false;
-                        });
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(context.l10n.get('save'))),
-                        );
-                      },
+                      onPressed: _saving ? null : _save,
                       style: FilledButton.styleFrom(
                         backgroundColor: _orange,
                         shape: const StadiumBorder(),
