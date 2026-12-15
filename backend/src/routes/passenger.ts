@@ -254,10 +254,13 @@ async function trackingPayload(tripId: string, passengerId: string) {
     ? await historyFactor(legsBetween(currentIndex, withCoords.length - 1))
     : null;
   // Learned history first, then how this trip is running right now, then the
-  // road graph's own duration untouched.
-  const pickupFactor = learnedToPickup ? clampFactor(learnedToPickup.factor) : liveFactor;
-  const destinationFactor = learnedToDestination ? clampFactor(learnedToDestination.factor) : liveFactor;
-  const factorSource = learnedToPickup || learnedToDestination ? 'history' : liveFactor === 1 ? 'none' : 'live';
+  // road graph's own duration untouched. A thin history is reported but not
+  // trusted: it takes HISTORY_MIN_SAMPLES observations to move the number.
+  const trustedPickup = learnedToPickup && learnedToPickup.samples >= HISTORY_MIN_SAMPLES ? learnedToPickup : null;
+  const trustedDestination = learnedToDestination && learnedToDestination.samples >= HISTORY_MIN_SAMPLES ? learnedToDestination : null;
+  const pickupFactor = trustedPickup ? clampFactor(trustedPickup.factor) : liveFactor;
+  const destinationFactor = trustedDestination ? clampFactor(trustedDestination.factor) : liveFactor;
+  const factorSource = trustedPickup || trustedDestination ? 'history' : liveFactor === 1 ? 'none' : 'live';
   // Speed first (his own GPS), then the road graph corrected by that factor.
   const travelToPickup = !stale && speed && alongToPickup !== null
     ? (alongToPickup / speed.kmh) * 60
@@ -312,6 +315,7 @@ async function trackingPayload(tripId: string, passengerId: string) {
       history_samples: learnedToPickup ? learnedToPickup.samples : 0,
       history_factor_to_destination: learnedToDestination ? Number(learnedToDestination.factor.toFixed(2)) : null,
       history_samples_to_destination: learnedToDestination ? learnedToDestination.samples : 0,
+      history_min_samples: HISTORY_MIN_SAMPLES,
       factor_source: factorSource,
       location_stale: stale,
       gps_speed_kmh: speed ? Number(speed.kmh.toFixed(1)) : null,
@@ -693,6 +697,9 @@ const SPEED_MIN_SAMPLES = 2;
 const SPEED_MIN_KMH = 3;
 const SPEED_MAX_KMH = 90;
 const STALE_LOCATION_SECONDS = 90;
+/// How many observations of a stretch it takes before the learned ratio is
+/// trusted over this trip's own correction.
+const HISTORY_MIN_SAMPLES = 3;
 
 async function gpsSpeedKmh(driverId: string): Promise<{ kmh: number; samples: number } | null> {
   const fixes = await q<any>(

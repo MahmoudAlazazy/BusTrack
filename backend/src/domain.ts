@@ -233,7 +233,9 @@ export async function recordSegment(input: {
 }
 
 /// The learned ratio for a set of stretches at this hour and day type, or null
-/// when there is not enough history to trust yet.
+/// when nothing has been recorded for them yet. The caller decides how many
+/// observations it takes to trust the number, and the count comes back with it
+/// so the payload can say how thin the evidence is.
 export async function historyFactor(
   pairs: { fromStationId: string; toStationId: string }[],
   at: Date = new Date(),
@@ -251,6 +253,6 @@ export async function historyFactor(
     [hour, dayType, fromIds, toIds],
   );
   const samples = Number(row?.samples ?? 0);
-  if (samples < 3 || row?.ratio === null || row?.ratio === undefined) return null;
+  if (samples < 1 || row?.ratio === null || row?.ratio === undefined) return null;
   return { factor: Number(row.ratio), samples };
 }
