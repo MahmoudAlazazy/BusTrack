@@ -1,4 +1,5 @@
-// R1 real road geometry, from OSRM through the route's stations.
+// The line and stops exactly as the live API returns them for the demo trip.
+// Regenerate with the tracking payload, not the route default.
 const r1Shape = <List<double>>[
   [26.559153, 31.694834],
   [26.559146, 31.694848],
@@ -312,9 +313,9 @@ const r1Shape = <List<double>>[
 ];
 
 const r1Stops = <List<Object>>[
-  ['البوابة الرئيسية', 26.5591, 31.6948],
-  ['كلية الهندسة', 26.5563, 31.6912],
-  ['ميدان الجزيرة', 26.5518, 31.7002],
-  ['محطة الدقي', 26.5471, 31.7051],
-  ['مدينة نصر', 26.5428, 31.7104],
+  ['البوابة الرئيسية', 26.559153, 31.694834],
+  ['كلية الهندسة', 26.556309, 31.691193],
+  ['ميدان الجزيرة', 26.551829, 31.700251],
+  ['محطة الدقي', 26.546405, 31.703724],
+  ['مدينة نصر', 26.543399, 31.710562],
 ];

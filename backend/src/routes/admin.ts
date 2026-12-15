@@ -560,12 +560,31 @@ route({
   handler: async ({ params, body }) => {
     const route = await one(`select id from wasalni.bus_routes where id = $1`, [params.id]);
     if (!route) throw notFound('الخط غير موجود');
-    const next = await one<{ next: number }>(`select coalesce(max(sequence),0)::int + 1 as next from wasalni.stations where route_id = $1`, [params.id]);
-    const row = await one<any>(
-      `insert into wasalni.stations (route_id, name, lat, lng, sequence) values ($1,$2,$3,$4,$5) returning *`,
-      [params.id, body.name, body.lat ?? null, body.lng ?? null, body.sequence ?? next?.next ?? 1],
-    );
-    return { station: { id: row!.id, route_id: row!.route_id, name: row!.name, lat: row!.lat === null ? null : Number(row!.lat), lng: row!.lng === null ? null : Number(row!.lng), sequence: Number(row!.sequence) } };
+    // Inserting in the middle has to move the stations after it out of the way,
+    // in one transaction: a sequence is unique per route, so a plain insert at a
+    // taken position used to fail with a 500.
+    const row = await tx(async (client) => {
+      const nextRow = await client.query<{ next: number }>(
+        `select coalesce(max(sequence),0)::int + 1 as next from wasalni.stations where route_id = $1`,
+        [params.id],
+      );
+      const sequence = body.sequence ?? nextRow.rows[0]?.next ?? 1;
+      await client.query(
+        `update wasalni.stations set sequence = -sequence where route_id = $1 and sequence >= $2`,
+        [params.id, sequence],
+      );
+      await client.query(
+        `update wasalni.stations set sequence = -sequence + 1 where route_id = $1 and sequence <= $2`,
+        [params.id, -sequence],
+      );
+      const inserted = await client.query(
+        `insert into wasalni.stations (route_id, name, lat, lng, sequence) values ($1,$2,$3,$4,$5) returning *`,
+        [params.id, body.name, body.lat ?? null, body.lng ?? null, sequence],
+      );
+      return inserted.rows[0];
+    });
+    await q(`delete from wasalni.route_shapes where station_ids like '%' || $1 || '%'`, [route.id]);
+    return { station: { id: row.id, route_id: row.route_id, name: row.name, lat: row.lat === null ? null : Number(row.lat), lng: row.lng === null ? null : Number(row.lng), sequence: Number(row.sequence) } };
   },
 });
 
