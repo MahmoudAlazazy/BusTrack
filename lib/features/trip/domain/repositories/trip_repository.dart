@@ -14,4 +14,7 @@ abstract interface class TripRepository {
 
   /// The live state of the trip a driver accepted me onto.
   Future<RideTracking> trackRide(String tripId);
+
+  /// Sends the stars and the note the passenger left for the driver.
+  Future<void> rateTrip(String tripId, int stars, {String? comment});
 }

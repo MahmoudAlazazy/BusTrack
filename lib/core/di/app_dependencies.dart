@@ -29,6 +29,8 @@ import '../../features/notifications/presentation/notifications_controller.dart'
 import '../../features/history/data/repositories/ride_history_api_repository.dart';
 import '../../features/history/domain/repositories/ride_history_repository.dart';
 import '../../features/history/presentation/trip_history_controller.dart';
+import '../../features/trip/domain/usecases/rate_trip.dart';
+import '../../features/trip/presentation/trip_rating_controller.dart';
 
 /// Composition root for application dependencies.
 /// Presentation widgets receive ready-to-use controllers instead of creating
@@ -76,6 +78,9 @@ class AppDependencies {
         WatchRequestStatus(_tripRepository),
         trip_cancel.CancelRequest(_tripRepository),
       );
+
+  static TripRatingController createTripRatingController(String tripId) =>
+      TripRatingController(rateTrip: RateTrip(_tripRepository), tripId: tripId);
 
   static RideController createRideController({
     required String tripId,

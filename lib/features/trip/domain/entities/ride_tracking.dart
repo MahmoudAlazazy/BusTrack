@@ -19,6 +19,10 @@ class RideTracking {
     this.lng,
     this.etaMinutes,
     this.distanceKm,
+    this.currentStationName,
+    this.stopsRemaining,
+    this.fare,
+    this.driverRating,
     this.requestStatus = RideRequestStatus.unknown,
   });
 
@@ -41,6 +45,15 @@ class RideTracking {
   final bool locationStale;
   final int? etaMinutes;
   final double? distanceKm;
+
+  /// The station the bus is at now, and how many stops of the line are left
+  /// after it: the banner and the counter on the ride screen.
+  final String? currentStationName;
+  final int? stopsRemaining;
+
+  /// What this ride costs, and the driver's average from earlier rides.
+  final double? fare;
+  final double? driverRating;
   final RideRequestStatus requestStatus;
 
   bool get hasPosition => lat != null && lng != null;

@@ -41,6 +41,17 @@ class TripApiRepository implements TripRepository {
   }
 
   @override
+  Future<void> rateTrip(String tripId, int stars, {String? comment}) async {
+    await _api.post(
+      '/passenger/trips/$tripId/rating',
+      body: {
+        'stars': stars,
+        if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim(),
+      },
+    );
+  }
+
+  @override
   Future<RideTracking> trackRide(String tripId) async {
     final data = await _api.get('/passenger/trips/$tripId/track');
     final driver = (data['driver'] as Map<String, dynamic>?) ?? const {};
@@ -48,6 +59,7 @@ class TripApiRepository implements TripRepository {
     final route = (data['route'] as Map<String, dynamic>?) ?? const {};
     final location = (data['location'] as Map<String, dynamic>?) ?? const {};
     final myRequest = (data['my_request'] as Map<String, dynamic>?) ?? const {};
+    final currentStation = (data['current_station'] as Map<String, dynamic>?) ?? const {};
     return RideTracking(
       tripId: (data['trip_id'] as String?) ?? tripId,
       status: (data['status'] as String?) ?? 'unknown',
@@ -64,6 +76,10 @@ class TripApiRepository implements TripRepository {
       locationStale: location['stale'] == true,
       etaMinutes: _whole(data['eta_minutes']),
       distanceKm: _number(data['distance_km']),
+      currentStationName: currentStation['name'] as String?,
+      stopsRemaining: _whole(data['stops_remaining']),
+      fare: _number(data['fare']),
+      driverRating: _number(driver['rating']),
       requestStatus: _status(myRequest['status'] as String?),
     );
   }

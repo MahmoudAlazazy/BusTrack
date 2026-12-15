@@ -51,6 +51,9 @@ class _FakeTripRepository implements TripRepository {
   Future<void> cancelRequest(String requestId) async => cancelledId = requestId;
 
   @override
+  Future<void> rateTrip(String tripId, int stars, {String? comment}) async {}
+
+  @override
   Future<RideTracking> trackRide(String tripId) async => RideTracking(
         tripId: tripId,
         status: 'active',

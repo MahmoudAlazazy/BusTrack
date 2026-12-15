@@ -21,7 +21,7 @@ import 'package:bustrcker/features/trip/domain/usecases/request_bus.dart';
 import 'package:bustrcker/features/trip/domain/usecases/watch_request_status.dart';
 import 'package:bustrcker/features/trip/domain/usecases/watch_ride.dart';
 import 'package:bustrcker/features/trip/presentation/ride_controller.dart';
-import 'package:bustrcker/features/trip/presentation/ride_page.dart';
+import 'package:bustrcker/features/trip/presentation/trip_page.dart';
 import 'package:bustrcker/features/trip/presentation/trip_flow_pages.dart';
 import 'package:bustrcker/features/trip/presentation/trip_request_controller.dart';
 
@@ -41,6 +41,9 @@ class _FakeTripRepository implements TripRepository {
   Future<void> cancelRequest(String requestId) async {}
 
   @override
+  Future<void> rateTrip(String tripId, int stars, {String? comment}) async {}
+
+  @override
   Future<RideTracking> trackRide(String tripId) async => RideTracking(
         tripId: tripId,
         status: 'active',
@@ -56,6 +59,10 @@ class _FakeTripRepository implements TripRepository {
         lng: 31.6948,
         etaMinutes: 5,
         distanceKm: 1.5,
+        currentStationName: 'جامعة القاهرة',
+        stopsRemaining: 2,
+        fare: 25,
+        driverRating: 4.8,
         requestStatus:
             accepted ? RideRequestStatus.accepted : RideRequestStatus.pending,
       );
@@ -160,14 +167,16 @@ void main() {
       tripId: 'trip-1',
       requestId: 'request-1',
     );
+    addTearDown(controller.dispose);
 
     await tester.pumpWidget(
-      _wrap(RidePage(tripId: 'trip-1', requestId: 'request-1', controller: controller)),
+      _wrap(TripPage(controller: controller)),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('أحمد محمد علي'), findsOneWidget);
-    expect(find.textContaining('أ ب ج 1234'), findsOneWidget);
+    // His screen names the station the bus is at and counts what is left.
+    expect(find.text('جامعة القاهرة'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await _capture(tester, '/tmp/ride_light.png');
     await tester.pumpWidget(const SizedBox.shrink());
@@ -185,16 +194,17 @@ void main() {
       tripId: 'trip-1',
       requestId: 'request-1',
     );
+    addTearDown(controller.dispose);
 
     await tester.pumpWidget(
       _wrap(
-        RidePage(tripId: 'trip-1', requestId: 'request-1', controller: controller),
+        TripPage(controller: controller),
         brightness: Brightness.dark,
       ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('أحمد محمد علي'), findsOneWidget);
+    expect(find.text('جامعة القاهرة'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await _capture(tester, '/tmp/ride_dark.png');
     await tester.pumpWidget(const SizedBox.shrink());

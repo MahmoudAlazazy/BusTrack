@@ -4,7 +4,7 @@ import '../../../core/di/app_dependencies.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../transport/presentation/live_bus_map.dart';
 import '../domain/entities/bus_request.dart';
-import 'ride_page.dart';
+import 'trip_page.dart';
 import 'trip_request_controller.dart';
 
 const _orange = Color(0xFFFF6500);
@@ -70,9 +70,11 @@ class _RequestConfirmationState extends State<RequestConfirmationPage> {
       Navigator.pushReplacement(
         context,
         PageRouteBuilder(
-          pageBuilder: (_, _, _) => RidePage(
-            tripId: tripId,
-            requestId: _controller.requestId,
+          pageBuilder: (_, _, _) => TripPage(
+            controller: AppDependencies.createRideController(
+              tripId: tripId,
+              requestId: _controller.requestId,
+            ),
           ),
           transitionDuration: const Duration(milliseconds: 500),
           reverseTransitionDuration: const Duration(milliseconds: 350),
