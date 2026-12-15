@@ -223,8 +223,13 @@ async function trackingPayload(tripId: string, passengerId: string) {
     ? withCoords.findIndex((s) => Math.abs(Number(s.lat) - pickup!.lat) < 1e-6 && Math.abs(Number(s.lng) - pickup!.lng) < 1e-6)
     : -1;
   const destination = withCoords.length ? withCoords[withCoords.length - 1] : null;
+  const updatedAt = (trip.location as any)?.updated_at ?? null;
+  const stale = !updatedAt || (Date.now() - new Date(updatedAt).getTime()) / 1000 > STALE_LOCATION_SECONDS;
   const toPickup = bus && pickup ? await roadLeg([bus, pickup]) : null;
   const toDestination = bus && destination ? await roadLeg([bus, destination]) : null;
+  const speed = bus && !stale ? await gpsSpeedKmh(trip.driver.id) : null;
+  const alongToPickup = bus && pickup && routeShape ? distanceAlongShape(routeShape, bus, pickup) : null;
+  const alongToDestination = bus && destination && routeShape ? distanceAlongShape(routeShape, bus, destination) : null;
   const drivenExpected = trip.started_at && withCoords.length && bus
     ? (await roadLeg([withCoords[0], bus]))?.durationMinutes ?? null
     : null;
@@ -232,8 +237,19 @@ async function trackingPayload(tripId: string, passengerId: string) {
   const factor = trafficFactor(drivenExpected, drivenActual);
   const stopsBeforePickup = pickupIndex >= 0 && currentIndex >= 0 ? Math.max(0, pickupIndex - currentIndex) : 0;
   const stopsToDestination = currentIndex >= 0 ? Math.max(0, withCoords.length - currentIndex - 1) : Math.max(0, withCoords.length - 1);
-  const etaToPickup = etaMinutes(toPickup, stopsBeforePickup, factor);
-  const etaToDestination = etaMinutes(toDestination, stopsToDestination, factor);
+  // Speed first (his own GPS), then the road graph, then the learned factor.
+  const travelToPickup = !stale && speed && alongToPickup !== null
+    ? (alongToPickup / speed.kmh) * 60
+    : toPickup
+      ? toPickup.durationMinutes * factor
+      : null;
+  const travelToDestination = !stale && speed && alongToDestination !== null
+    ? (alongToDestination / speed.kmh) * 60
+    : toDestination
+      ? toDestination.durationMinutes * factor
+      : null;
+  const etaToPickup = stale || travelToPickup === null ? null : withFloor(travelToPickup + (Math.max(0, stopsBeforePickup) * DWELL_SECONDS) / 60);
+  const etaToDestination = stale || travelToDestination === null ? null : withFloor(travelToDestination + (Math.max(0, stopsToDestination) * DWELL_SECONDS) / 60);
   const currentStation = currentIndex >= 0 ? stations[currentIndex] : null;
   return {
     trip_id: trip.id,
@@ -269,6 +285,12 @@ async function trackingPayload(tripId: string, passengerId: string) {
       stops_before_pickup: stopsBeforePickup,
       stops_to_destination: stopsToDestination,
       correction_factor: Number(factor.toFixed(2)),
+      location_stale: stale,
+      gps_speed_kmh: speed ? Number(speed.kmh.toFixed(1)) : null,
+      gps_speed_samples: speed ? speed.samples : 0,
+      distance_along_route_to_pickup_km: alongToPickup === null ? null : Number(alongToPickup.toFixed(2)),
+      distance_along_route_to_destination_km: alongToDestination === null ? null : Number(alongToDestination.toFixed(2)),
+      method: stale ? 'unknown_stale_location' : speed && alongToPickup !== null ? 'gps_speed' : toPickup ? 'routing' : 'unavailable',
       driven_expected_minutes: drivenExpected === null ? null : Number(drivenExpected.toFixed(1)),
       driven_actual_minutes: drivenActual === null ? null : Number(drivenActual.toFixed(1)),
     },
@@ -627,4 +649,61 @@ function etaMinutes(leg: RoadLeg | null, stopsBefore: number, factor: number): n
   if (!leg) return null;
   const dwell = (Math.max(0, stopsBefore) * DWELL_SECONDS) / 60;
   return withFloor(leg.durationMinutes * factor + dwell);
+}
+
+/* ---------------- speed from the driver's own fixes ---------------- */
+
+const SPEED_WINDOW_SECONDS = 120;
+const SPEED_MIN_SAMPLES = 2;
+const SPEED_MIN_KMH = 3;
+const SPEED_MAX_KMH = 90;
+const STALE_LOCATION_SECONDS = 90;
+
+async function gpsSpeedKmh(driverId: string): Promise<{ kmh: number; samples: number } | null> {
+  const fixes = await q<any>(
+    `select lat, lng, recorded_at from wasalni.driver_locations
+      where driver_id = $1 and recorded_at > now() - interval '${SPEED_WINDOW_SECONDS} seconds'
+      order by recorded_at desc limit 8`,
+    [driverId],
+  );
+  if (fixes.length < SPEED_MIN_SAMPLES) return null;
+  const newest = fixes[0];
+  const oldest = fixes[fixes.length - 1];
+  const seconds = (new Date(newest.recorded_at).getTime() - new Date(oldest.recorded_at).getTime()) / 1000;
+  if (seconds < 5) return null;
+  let meters = 0;
+  for (let i = 1; i < fixes.length; i++) {
+    meters += haversineKm(
+      { lat: Number(fixes[i].lat), lng: Number(fixes[i].lng) },
+      { lat: Number(fixes[i - 1].lat), lng: Number(fixes[i - 1].lng) },
+    ) * 1000;
+  }
+  const kmh = (meters / seconds) * 3.6;
+  if (kmh < SPEED_MIN_KMH || kmh > SPEED_MAX_KMH) return null;
+  return { kmh, samples: fixes.length };
+}
+
+function distanceAlongShape(
+  shape: number[][],
+  bus: { lat: number; lng: number },
+  target: { lat: number; lng: number },
+): number | null {
+  if (shape.length < 2) return null;
+  const nearest = (point: { lat: number; lng: number }) => {
+    let best = 0;
+    let bestKm = Infinity;
+    shape.forEach(([lat, lng], index) => {
+      const km = haversineKm(point, { lat, lng });
+      if (km < bestKm) { bestKm = km; best = index; }
+    });
+    return best;
+  };
+  const from = nearest(bus);
+  const to = nearest(target);
+  if (to <= from) return null;
+  let km = 0;
+  for (let i = from + 1; i <= to; i++) {
+    km += haversineKm({ lat: shape[i - 1][0], lng: shape[i - 1][1] }, { lat: shape[i][0], lng: shape[i][1] });
+  }
+  return km;
 }

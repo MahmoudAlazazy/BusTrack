@@ -192,3 +192,65 @@ export function fareFor(distanceKm: number, passengers = 1): number {
 }
 
 export const rideRequestTtl = () => env.rideRequestTtlSeconds;
+
+/// The routing engine's own travel time between two points, in minutes, or null
+/// when it cannot answer. Used for ETA and for what a stretch "should" have taken.
+export async function roadMinutes(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+): Promise<number | null> {
+  const url = `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=false&steps=false`;
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    const body: any = await response.json();
+    if (body?.code !== 'Ok' || !body.routes?.length) return null;
+    return body.routes[0].duration / 60;
+  } catch {
+    return null;
+  }
+}
+
+/// Stores what the road graph expected for one stretch and what it actually took,
+/// bucketed by hour and day type: the table the ETA learns from.
+export async function recordSegment(input: {
+  routeId: string;
+  tripId: string;
+  fromStationId: string;
+  toStationId: string;
+  expectedMinutes: number;
+  actualMinutes: number;
+  at?: Date;
+}): Promise<void> {
+  const at = input.at ?? new Date();
+  const hour = at.getHours();
+  const dayType = [0, 6].includes(at.getDay()) ? 'weekend' : 'weekday';
+  await q(
+    `insert into wasalni.segment_observations
+       (route_id, trip_id, from_station_id, to_station_id, hour_of_day, day_type, expected_minutes, actual_minutes)
+     values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+    [input.routeId, input.tripId, input.fromStationId, input.toStationId, hour, dayType, input.expectedMinutes, input.actualMinutes],
+  );
+}
+
+/// The learned ratio for a set of stretches at this hour and day type, or null
+/// when there is not enough history to trust yet.
+export async function historyFactor(
+  pairs: { fromStationId: string; toStationId: string }[],
+  at: Date = new Date(),
+): Promise<{ factor: number; samples: number } | null> {
+  if (!pairs.length) return null;
+  const hour = at.getHours();
+  const dayType = [0, 6].includes(at.getDay()) ? 'weekend' : 'weekday';
+  const fromIds = pairs.map((p) => p.fromStationId);
+  const toIds = pairs.map((p) => p.toStationId);
+  const row = await one<any>(
+    `select avg(actual_minutes / nullif(expected_minutes, 0)) as ratio, count(*)::int as samples
+       from wasalni.segment_observations
+      where hour_of_day = $1 and day_type = $2
+        and from_station_id = any($3::uuid[]) and to_station_id = any($4::uuid[])`,
+    [hour, dayType, fromIds, toIds],
+  );
+  const samples = Number(row?.samples ?? 0);
+  if (samples < 3 || row?.ratio === null || row?.ratio === undefined) return null;
+  return { factor: Number(row.ratio), samples };
+}

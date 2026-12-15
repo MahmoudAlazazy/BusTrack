@@ -6,6 +6,8 @@ import { list, pagination } from '../util';
 import {
   expireStaleRequests,
   haversineKm,
+  recordSegment,
+  roadMinutes,
   listRideRequests,
   listTrips,
   loadRideRequest,
@@ -51,7 +53,7 @@ async function advanceStation(
   lat: number,
   lng: number,
 ): Promise<{ id: string; name: string; stops_remaining: number } | null> {
-  const trip = await one<any>(`select id, route_id, current_station_id from wasalni.trips where id = $1`, [tripId]);
+  const trip = await one<any>(`select id, route_id, current_station_id, started_at from wasalni.trips where id = $1`, [tripId]);
   if (!trip) return null;
   const stations = await q<any>(
     `select id, name, sequence, lat, lng from wasalni.stations
@@ -70,6 +72,32 @@ async function advanceStation(
   if (reachedIndex === currentIndex) return null;
   const reached = stations[reachedIndex];
   await q(`update wasalni.trips set current_station_id = $2 where id = $1`, [tripId, reached.id]);
+
+  // What the road graph expected for the stretch just driven, against what it
+  // actually took: the observation the ETA learns from.
+  const previous = currentIndex >= 0 ? stations[currentIndex] : null;
+  const lastSeen = await one<any>(
+    `select created_at from wasalni.segment_observations where trip_id = $1 order by created_at desc limit 1`,
+    [tripId],
+  );
+  const since = lastSeen?.created_at ? new Date(lastSeen.created_at) : trip.started_at ? new Date(trip.started_at) : null;
+  if (previous && since) {
+    const expected = await roadMinutes(
+      { lat: Number(previous.lat), lng: Number(previous.lng) },
+      { lat: Number(reached.lat), lng: Number(reached.lng) },
+    );
+    const actual = (Date.now() - since.getTime()) / 60000;
+    if (expected && actual > 0) {
+      await recordSegment({
+        routeId: trip.route_id,
+        tripId,
+        fromStationId: previous.id,
+        toStationId: reached.id,
+        expectedMinutes: expected,
+        actualMinutes: actual,
+      });
+    }
+  }
   return {
     id: reached.id,
     name: reached.name,
