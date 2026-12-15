@@ -1,7 +1,3 @@
-import '../../features/home/data/repositories/map_repository_impl.dart';
-import '../../features/home/domain/usecases/get_current_location.dart';
-import '../../features/home/domain/usecases/request_bus.dart';
-import '../../features/home/presentation/map_controller.dart';
 import '../../features/location/data/repositories/location_repository_impl.dart';
 import '../../features/location/domain/usecases/get_current_location.dart'
     as location;
@@ -44,18 +40,11 @@ class AppDependencies {
   static final NotificationsRepository notificationsRepository = NotificationsApiRepository(apiClient);
   static final RideHistoryRepository rideHistoryRepository = RideHistoryApiRepository(apiClient);
 
-  static final _mapRepository = MapRepositoryImpl();
   static final _busRepository = BusApiRepository(apiClient);
   static const _locationRepository = LocationRepositoryImpl();
   static final _savedPlacesRepository = SavedPlacesRepositoryImpl();
   static final _tripRepository = TripApiRepository(apiClient);
 
-  static MapController createMapController() {
-    return MapController(
-      getCurrentLocation: GetCurrentLocation(_mapRepository),
-      requestBus: RequestBus(_mapRepository),
-    );
-  }
 
   static BusController createBusController() =>
       BusController(GetNearbyBuses(_busRepository));

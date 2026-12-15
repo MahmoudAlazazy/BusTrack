@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:bustrcker/core/usecase/usecase.dart';
-import 'package:bustrcker/features/home/domain/repositories/map_repository.dart';
-import 'package:bustrcker/features/home/domain/usecases/get_current_location.dart';
-import 'package:bustrcker/features/home/domain/usecases/request_bus.dart';
+import 'package:bustrcker/features/trip/domain/entities/bus_request.dart';
+import 'package:bustrcker/features/trip/domain/repositories/trip_repository.dart';
+import 'package:bustrcker/features/trip/domain/usecases/request_bus.dart';
 import 'package:bustrcker/features/transport/domain/entities/bus.dart';
 import 'package:bustrcker/features/transport/domain/repositories/bus_repository.dart';
 import 'package:bustrcker/features/transport/domain/usecases/get_nearby_buses.dart';
@@ -27,21 +27,18 @@ class _FakeSettingsStorage implements SettingsStorage {
   Future<void> write(String key, String value) async => values[key] = value;
 }
 
-class _FakeMapRepository implements MapRepository {
-  bool locationRequested = false;
+class _FakeTripRepository implements TripRepository {
   String? requestedLine;
+  RideRequestStatus status = RideRequestStatus.pending;
 
   @override
-  Future<bool> requestLocationPermission() async {
-    locationRequested = true;
-    return true;
+  Future<String?> requestBus(BusRequest request) async {
+    requestedLine = request.line;
+    return request.line.isEmpty ? null : 'request-1';
   }
 
   @override
-  Future<bool> requestBus(String line) async {
-    requestedLine = line;
-    return line.isNotEmpty;
-  }
+  Future<RideRequestStatus> requestStatus(String requestId) async => status;
 }
 
 class _FakeBusRepository implements BusRepository {
@@ -68,29 +65,22 @@ class _FakeSavedPlacesRepository implements SavedPlacesRepository {
 }
 
 void main() {
-  test('GetCurrentLocation delegates to the repository', () async {
-    final repository = _FakeMapRepository();
+  test('RequestBus creates a request for the selected line', () async {
+    final repository = _FakeTripRepository();
 
-    expect(await GetCurrentLocation(repository)(), isTrue);
-    expect(repository.locationRequested, isTrue);
+    expect(await RequestBus(repository)(const BusRequest(line: 'R1', destination: 'x')), 'request-1');
+    expect(repository.requestedLine, 'R1');
   });
 
-  test('RequestBus forwards the selected line', () async {
-    final repository = _FakeMapRepository();
+  test('RequestBus rejects a blank line before reaching the data layer', () async {
+    final repository = _FakeTripRepository();
 
-    expect(await RequestBus(repository)('245'), isTrue);
-    expect(repository.requestedLine, '245');
+    await expectLater(
+      () => RequestBus(repository)(const BusRequest(line: '   ', destination: 'x')),
+      throwsA(isA<ArgumentError>()),
+    );
+    expect(repository.requestedLine, isNull);
   });
-
-  test(
-    'RequestBus rejects blank lines before reaching the data layer',
-    () async {
-      final repository = _FakeMapRepository();
-
-      expect(await RequestBus(repository)('   '), isFalse);
-      expect(repository.requestedLine, isNull);
-    },
-  );
 
   test('SavedPlacesController delegates mutations through use cases', () async {
     final repository = _FakeSavedPlacesRepository();
