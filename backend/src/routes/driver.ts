@@ -106,6 +106,40 @@ async function advanceStation(
 }
 
 route({
+  method: 'patch',
+  path: '/api/driver/application/documents',
+  tag: 'Driver',
+  summary: 'Replace one or more of my document images',
+  description:
+    'Updates only the documents sent and leaves the application where it stands: an approved driver who renews a licence does not fall back into the review queue. Upload the files first through POST /api/uploads.',
+  auth: 'driver',
+  body: z.object({
+    national_id_front_url: z.string().trim().url().optional(),
+    national_id_back_url: z.string().trim().url().optional(),
+    license_front_url: z.string().trim().url().optional(),
+    license_back_url: z.string().trim().url().optional(),
+    photo_url: z.string().trim().url().optional(),
+  }),
+  handler: async ({ user, body }) => {
+    const existing = await myApplication(user!.id);
+    if (!existing) throw notFound('مفيش ملف سائق');
+    const fields = ['national_id_front_url', 'national_id_back_url', 'license_front_url', 'license_back_url', 'photo_url'] as const;
+    const provided = fields.filter((field) => (body as any)[field]);
+    if (!provided.length) throw badRequest('مفيش مستندات في الطلب');
+    const row = await one<any>(
+      `update wasalni.driver_applications set
+         ${provided.map((field, index) => `${field} = $${index + 2}`).join(', ')}, updated_at = now()
+       where driver_id = $1 returning *`,
+      [user!.id, ...provided.map((field) => (body as any)[field])],
+    );
+    if (row?.photo_url) {
+      await q(`update wasalni.users set avatar_url = $2, updated_at = now() where id = $1`, [user!.id, row.photo_url]);
+    }
+    return { application: applicationDto(row) };
+  },
+});
+
+route({
   method: 'get',
   path: '/api/driver/application',
   tag: 'Driver',
