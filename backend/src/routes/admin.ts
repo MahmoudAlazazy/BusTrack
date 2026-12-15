@@ -375,6 +375,81 @@ route({
 });
 
 route({
+  method: 'post',
+  path: '/api/admin/trips',
+  tag: 'Admin',
+  summary: 'Put a driver on a route with a vehicle',
+  description:
+    'Creates a scheduled trip: the admin picks the route, an approved driver and a vehicle. The seats come from the vehicle capacity.',
+  auth: 'admin',
+  body: z.object({
+    route_id: z.string().uuid(),
+    driver_id: z.string().uuid(),
+    vehicle_id: z.string().uuid(),
+    scheduled_for: z.string().datetime().optional(),
+  }),
+  handler: async ({ body }) => {
+    const route = await one<any>(`select id from wasalni.bus_routes where id = $1 and is_active`, [body.route_id]);
+    if (!route) throw notFound('الخط غير موجود أو مش متاح');
+    const driver = await one<any>(
+      `select u.id, a.status as application_status
+         from wasalni.users u
+         left join wasalni.driver_applications a on a.driver_id = u.id
+        where u.id = $1 and u.role = 'driver'`,
+      [body.driver_id],
+    );
+    if (!driver) throw notFound('السائق غير موجود');
+    if (driver.application_status !== 'approved') throw badRequest('السائق لسه مااتوافقش عليه');
+    const vehicle = await one<any>(`select id, capacity from wasalni.vehicles where id = $1`, [body.vehicle_id]);
+    if (!vehicle) throw notFound('الأتوبيس غير موجود');
+    const open = await one(
+      `select 1 from wasalni.trips where driver_id = $1 and status in ('scheduled','active')`,
+      [body.driver_id],
+    );
+    if (open) throw conflict('السائق عنده رحلة مفتوحة بالفعل', 'driver_busy');
+    const row = await one<any>(
+      `insert into wasalni.trips (route_id, driver_id, vehicle_id, status, seats_total, seats_taken, scheduled_for)
+       values ($1, $2, $3, 'scheduled', $4, 0, $5) returning id`,
+      [body.route_id, body.driver_id, body.vehicle_id, Number(vehicle.capacity), body.scheduled_for ?? null],
+    );
+    return { trip: await loadTrip(row!.id) };
+  },
+});
+
+route({
+  method: 'post',
+  path: '/api/admin/trips/:id/board',
+  tag: 'Admin',
+  summary: 'Board one passenger on a trip (admin override)',
+  auth: 'admin',
+  params: z.object({ id: z.string().uuid() }),
+  handler: async ({ params }) => {
+    const trip = await one<any>(`select id, seats_total, seats_taken, status from wasalni.trips where id = $1`, [params.id]);
+    if (!trip) throw notFound('الرحلة غير موجودة');
+    if (trip.status === 'completed' || trip.status === 'cancelled') throw badRequest('الرحلة خلصت');
+    if (Number(trip.seats_taken) + 1 > Number(trip.seats_total)) throw badRequest('الأتوبيس مليان');
+    await q(`update wasalni.trips set seats_taken = seats_taken + 1 where id = $1`, [params.id]);
+    return { trip: await loadTrip(params.id) };
+  },
+});
+
+route({
+  method: 'post',
+  path: '/api/admin/trips/:id/alight',
+  tag: 'Admin',
+  summary: 'Take one passenger off a trip (admin override)',
+  auth: 'admin',
+  params: z.object({ id: z.string().uuid() }),
+  handler: async ({ params }) => {
+    const trip = await one<any>(`select id, seats_taken from wasalni.trips where id = $1`, [params.id]);
+    if (!trip) throw notFound('الرحلة غير موجودة');
+    if (Number(trip.seats_taken) <= 0) throw badRequest('مفيش ركاب على الرحلة');
+    await q(`update wasalni.trips set seats_taken = greatest(0, seats_taken - 1) where id = $1`, [params.id]);
+    return { trip: await loadTrip(params.id) };
+  },
+});
+
+route({
   method: 'get',
   path: '/api/admin/trips/:id',
   tag: 'Admin',

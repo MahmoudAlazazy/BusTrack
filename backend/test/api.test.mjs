@@ -321,3 +321,57 @@ test('admin creates a route and a station, and the reference endpoint shows them
   assert.equal(found.stations.length, 1);
   assert.equal(found.stations[0].name, 'محطة تجريبية');
 });
+
+test('admin puts a driver on a route with a vehicle, then boards and alights a passenger', async () => {
+  const admin = await login('admin@wasalni.local');
+  const routes = await api('GET', '/routes', { token: admin });
+  const routeId = routes.body.data.items[0].id;
+  const vehicles = await api('GET', '/admin/vehicles', { token: admin });
+  const vehicle = vehicles.body.data.items[0];
+  const drivers = await api('GET', '/admin/drivers', { token: admin });
+  let free = drivers.body.data.items.find(
+    (d) => d.application_status === 'approved' && d.email !== 'driver1@wasalni.local',
+  );
+  if (!free) {
+    const pending = await api('GET', '/admin/driver-applications?status=pending', { token: admin });
+    const application = pending.body.data.items[0];
+    assert.ok(application, 'a driver to approve exists');
+    await api('POST', `/admin/driver-applications/${application.id}/approve`, { token: admin });
+    const refreshed = await api('GET', '/admin/drivers', { token: admin });
+    free = refreshed.body.data.items.find((d) => d.email === application.driver.email || d.id === application.driver_id);
+  }
+  assert.ok(free, 'a second approved driver exists');
+
+  const created = await api('POST', '/admin/trips', {
+    token: admin,
+    body: { route_id: routeId, driver_id: free.id, vehicle_id: vehicle.id },
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.body));
+  const trip = created.body.data.trip;
+  assert.equal(trip.status, 'scheduled');
+  assert.equal(trip.seats_total, vehicle.capacity);
+  assert.equal(trip.seats_taken, 0);
+
+  const again = await api('POST', '/admin/trips', {
+    token: admin,
+    body: { route_id: routeId, driver_id: free.id, vehicle_id: vehicle.id },
+  });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.error.code, 'driver_busy');
+
+  const boarded = await api('POST', `/admin/trips/${trip.id}/board`, { token: admin });
+  assert.equal(boarded.status, 200);
+  assert.equal(boarded.body.data.trip.seats_taken, 1);
+
+  const alighted = await api('POST', `/admin/trips/${trip.id}/alight`, { token: admin });
+  assert.equal(alighted.body.data.trip.seats_taken, 0);
+
+  const empty = await api('POST', `/admin/trips/${trip.id}/alight`, { token: admin });
+  assert.equal(empty.status, 400);
+
+  const notApproved = await api('POST', '/admin/trips', {
+    token: admin,
+    body: { route_id: routeId, driver_id: '00000000-0000-4000-8000-000000000000', vehicle_id: vehicle.id },
+  });
+  assert.equal(notApproved.status, 404);
+});
