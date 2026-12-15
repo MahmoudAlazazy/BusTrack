@@ -128,7 +128,7 @@ route({
     if (!provided.length) throw badRequest('مفيش مستندات في الطلب');
     const row = await one<any>(
       `update wasalni.driver_applications set
-         ${provided.map((field, index) => `${field} = $${index + 2}`).join(', ')}, updated_at = now()
+         ${provided.map((field, index) => `${field} = $${index + 2}`).join(', ')}
        where driver_id = $1 returning *`,
       [user!.id, ...provided.map((field) => (body as any)[field])],
     );
